@@ -176,6 +176,14 @@
         margin-bottom: 0.5rem;
         color: #ffeb3b;
     }
+
+    .leaderboard-subtitle {
+        margin: 0.25rem 0 0 0;
+    }
+
+    .empty-actions {
+        margin-top: 1rem;
+    }
 </style>
 {% endblock %}
 
@@ -184,7 +192,7 @@
     <div class="leaderboard-header">
         <div>
             <h1 class="leaderboard-title">Hall of Determination</h1>
-            <p class="muted" style="margin: 0.25rem 0 0 0;">Pacifist honors, speedrun milestones, and recorded souls</p>
+            <p class="muted leaderboard-subtitle">Pacifist honors, speedrun milestones, and recorded souls</p>
         </div>
         <div class="leaderboard-actions">
             <a href="{{ base_url }}game" class="retro-btn">Play Game</a>
@@ -198,7 +206,7 @@
                 <div class="empty-icon">★</div>
                 <h3>No Souls Recorded Yet</h3>
                 <p>No determination records found. Venture into the ruins to claim your spot in the Hall!</p>
-                <div style="margin-top: 1rem;">
+                <div class="empty-actions">
                     <a href="{{ base_url }}game" class="retro-btn">Begin Journey</a>
                 </div>
             </div>

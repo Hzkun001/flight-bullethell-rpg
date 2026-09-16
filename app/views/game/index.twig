@@ -332,7 +332,7 @@
 
         function triggerKey(code, type) {
             const key = code.startsWith('Arrow')
-                ? code.replace('Arrow', '')
+                ? code
                 : code.replace('Key', '').toLowerCase();
 
             const ev = new KeyboardEvent(type, {
@@ -341,7 +341,6 @@
                 bubbles: true,
                 cancelable: true
             });
-            window.dispatchEvent(ev);
             document.dispatchEvent(ev);
         }
 
