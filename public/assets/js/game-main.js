@@ -418,6 +418,9 @@
         startNewGame() {
             safeAudioChime('bell');
             if (this.overworld) {
+                if (typeof this.overworld.reset === 'function') {
+                    this.overworld.reset();
+                }
                 this.overworld.player = {
                     name: 'FRISK',
                     lv: 1,
@@ -443,8 +446,6 @@
                 };
                 this.overworld.currentRoomId = 1;
                 this.overworld.playtimeSeconds = 0;
-                this.overworld.puzzleSolved = false;
-                this.overworld.puzzleSequence = [];
             }
 
             safeStartBgm('overworld');

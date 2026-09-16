@@ -448,6 +448,53 @@
         }
 
         /**
+         * Reset overworld entities, puzzles, and states for a fresh game session
+         */
+        reset() {
+            this.puzzleSequence = [];
+            this.puzzleSolved = false;
+            this.gateOffset = 0;
+
+            if (this.monsters) {
+                if (this.monsters.hopkins) {
+                    this.monsters.hopkins.alive = true;
+                    this.monsters.hopkins.defeated = false;
+                    this.monsters.hopkins.spared = false;
+                    this.monsters.hopkins.talkCount = 0;
+                    this.monsters.hopkins.x = 230;
+                    this.monsters.hopkins.y = 230;
+                    this.monsters.hopkins.baseY = 230;
+                    this.monsters.hopkins.isHopping = false;
+                }
+                if (this.monsters.phantasma) {
+                    this.monsters.phantasma.alive = true;
+                    this.monsters.phantasma.defeated = false;
+                    this.monsters.phantasma.spared = false;
+                    this.monsters.phantasma.talkCount = 0;
+                    this.monsters.phantasma.x = 430;
+                    this.monsters.phantasma.y = 260;
+                    this.monsters.phantasma.baseY = 260;
+                }
+            }
+
+            if (this.ignis) {
+                this.ignis.encountered = false;
+                this.ignis.defeated = false;
+                this.ignis.spared = false;
+                this.ignis.talkCount = 0;
+            }
+
+            this.initRooms();
+            this.currentRoomId = 1;
+            this.player.x = 160;
+            this.player.y = 280;
+            this.player.direction = 'down';
+            this.dialogueQueue = [];
+            this.isDialogueComplete = true;
+            this.state = OVERWORLD_STATES.EXPLORING;
+        }
+
+        /**
          * Initialize ambient floating particles
          */
         initParticles() {
