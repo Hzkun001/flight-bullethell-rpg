@@ -514,8 +514,10 @@
                     filter.connect(gain);
                     gain.connect(this.bgmGain);
 
+                    const stopTime = time + stepDuration;
+                    osc._stopTime = stopTime;
                     osc.start(time);
-                    osc.stop(time + stepDuration);
+                    osc.stop(stopTime);
                     this.activeBgmNodes.push(osc);
                 }
 
@@ -534,8 +536,10 @@
                     bOsc.connect(bGain);
                     bGain.connect(this.bgmGain);
 
+                    const bStopTime = time + stepDuration;
+                    bOsc._stopTime = bStopTime;
                     bOsc.start(time);
-                    bOsc.stop(time + stepDuration);
+                    bOsc.stop(bStopTime);
                     this.activeBgmNodes.push(bOsc);
                 }
 
@@ -555,8 +559,10 @@
                         kOsc.connect(kGain);
                         kGain.connect(this.bgmGain);
 
+                        const kStopTime = time + 0.09;
+                        kOsc._stopTime = kStopTime;
                         kOsc.start(time);
-                        kOsc.stop(time + 0.09);
+                        kOsc.stop(kStopTime);
                         this.activeBgmNodes.push(kOsc);
                     } else if (drumType === 2) { // Snare / noise crack
                         const nSrc = this.ctx.createBufferSource();
@@ -573,8 +579,10 @@
                         nFilter.connect(nGain);
                         nGain.connect(this.bgmGain);
 
+                        const nStopTime = time + 0.08;
+                        nSrc._stopTime = nStopTime;
                         nSrc.start(time);
-                        nSrc.stop(time + 0.08);
+                        nSrc.stop(nStopTime);
                         this.activeBgmNodes.push(nSrc);
                     }
                 }
@@ -586,21 +594,23 @@
                     return;
                 }
 
+                // Background tab resync check: prevent scheduling all missed notes at once when tab refocused
+                if (this.bgmNextNoteTime < this.ctx.currentTime) {
+                    const missed = Math.ceil((this.ctx.currentTime - this.bgmNextNoteTime) / stepDuration);
+                    this.bgmStep += missed;
+                    this.bgmNextNoteTime += missed * stepDuration;
+                }
+
                 while (this.bgmNextNoteTime < this.ctx.currentTime + lookahead) {
                     scheduleStep(this.bgmStep, this.bgmNextNoteTime);
                     this.bgmNextNoteTime += stepDuration;
                     this.bgmStep++;
                 }
 
-                // Prune dead nodes from tracking list
-                if (this.activeBgmNodes.length > 30) {
-                    this.activeBgmNodes = this.activeBgmNodes.filter(node => {
-                        try {
-                            return node.playbackState !== 3; // Finished
-                        } catch {
-                            return false;
-                        }
-                    });
+                // Prune dead nodes from tracking list based on stop time
+                if (this.activeBgmNodes.length > 20) {
+                    const now = this.ctx.currentTime;
+                    this.activeBgmNodes = this.activeBgmNodes.filter(node => (node._stopTime || 0) > now);
                 }
             };
 
