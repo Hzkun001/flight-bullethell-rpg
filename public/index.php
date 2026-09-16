@@ -24,5 +24,13 @@
    Cessna 402  (Wings)
    by Dick Williams, rjw1@tyrell.net
 */
+// If running under PHP's built-in CLI web server, serve existing files directly
+if (PHP_SAPI === 'cli-server') {
+    $url = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if ($url !== '/' && !empty($url) && is_file(__DIR__ . $url)) {
+        return false;
+    }
+}
+
 $ds = DIRECTORY_SEPARATOR;
 require(__DIR__. $ds . '..' . $ds . 'app' . $ds . 'config' . $ds . 'bootstrap.php');
