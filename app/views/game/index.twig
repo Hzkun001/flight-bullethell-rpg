@@ -1,401 +1,417 @@
-{% extends 'layout.twig' %}
-
-{% block title %}{{ title }}{% endblock %}
-
-{% block head %}
-<style nonce="{{ csp_nonce }}">
-    .game-page-container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        width: 100%;
-    }
-
-    .game-header {
-        width: 100%;
-        max-width: 640px;
-        margin-bottom: 0.75rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .game-title {
-        font-size: 1.25rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        color: #ffeb3b;
-        text-transform: uppercase;
-        margin: 0;
-        font-family: 'Courier New', Courier, monospace;
-    }
-
-    .game-links {
-        display: flex;
-        gap: 0.75rem;
-        font-size: 0.85rem;
-    }
-
-    .game-links a {
-        color: #8b9bb4;
-        text-decoration: none;
-        padding: 0.2rem 0.5rem;
-        border: 1px solid #2a3548;
-        border-radius: 4px;
-        transition: all 0.2s;
-    }
-
-    .game-links a:hover {
-        color: #e7ecf3;
-        border-color: #3d8bfd;
-        text-decoration: none;
-    }
-
-    /* CRT Monitor and Viewport Container */
-    .viewport-container {
-        position: relative;
-        width: 640px;
-        height: 480px;
-        max-width: 100%;
-        aspect-ratio: 4 / 3;
-        background: #000000;
-        border: 4px solid #333333;
-        border-radius: 8px;
-        box-shadow: 0 0 25px rgba(0, 0, 0, 0.9), inset 0 0 10px rgba(0, 0, 0, 0.8);
-        overflow: hidden;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-
-    #game-canvas {
-        width: 100%;
-        height: 100%;
-        display: block;
-        image-rendering: pixelated;
-        image-rendering: -moz-crisp-edges;
-        image-rendering: crisp-edges;
-        background: #000000;
-    }
-
-    /* CRT Scanline and Vignette Overlays */
-    .crt-scanlines {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        pointer-events: none;
-        background: repeating-linear-gradient(
-            0deg,
-            rgba(0, 0, 0, 0.22) 0px,
-            rgba(0, 0, 0, 0.22) 1px,
-            transparent 1px,
-            transparent 2px
-        );
-        z-index: 5;
-    }
-
-    .crt-vignette {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        pointer-events: none;
-        box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.75);
-        background: radial-gradient(
-            circle at 50% 50%,
-            rgba(0, 0, 0, 0) 65%,
-            rgba(0, 0, 0, 0.35) 85%,
-            rgba(0, 0, 0, 0.75) 100%
-        );
-        z-index: 6;
-    }
-
-    /* Touch Controls Container */
-    #touch-controls {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-        max-width: 640px;
-        margin-top: 1rem;
-        padding: 0.75rem 1rem;
-        background: #151b23;
-        border: 2px solid #2a3548;
-        border-radius: 6px;
-        box-sizing: border-box;
-        touch-action: manipulation;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-
-    /* D-Pad */
-    .d-pad {
-        display: grid;
-        grid-template-columns: 44px 44px 44px;
-        grid-template-rows: 44px 44px 44px;
-        gap: 3px;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .dpad-btn {
-        background: #212836;
-        color: #ffffff;
-        font-size: 1.1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        border: 2px solid #3d4a60;
-        border-radius: 4px;
-        touch-action: manipulation;
-        transition: background-color 0.1s, transform 0.05s;
-    }
-
-    .dpad-btn:active, .dpad-btn.active {
-        background: #3d8bfd;
-        color: #ffffff;
-        transform: scale(0.95);
-        border-color: #ffffff;
-    }
-
-    .dpad-up { grid-column: 2; grid-row: 1; }
-    .dpad-left { grid-column: 1; grid-row: 2; }
-    .dpad-center {
-        grid-column: 2;
-        grid-row: 2;
-        background: #181f2b;
-        border-radius: 4px;
-    }
-    .dpad-right { grid-column: 3; grid-row: 2; }
-    .dpad-down { grid-column: 2; grid-row: 3; }
-
-    /* Action Buttons */
-    .action-pad {
-        display: flex;
-        gap: 0.75rem;
-    }
-
-    .action-btn {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 60px;
-        height: 60px;
-        background: #212836;
-        color: #ffffff;
-        cursor: pointer;
-        border: 2px solid #ffffff;
-        box-shadow: inset -2px -2px 0px 0px #000, inset 2px 2px 0px 0px rgba(255,255,255,0.4);
-        border-radius: 6px;
-        touch-action: manipulation;
-        transition: background-color 0.1s, transform 0.05s;
-    }
-
-    .action-btn .btn-key {
-        font-family: 'Courier New', monospace;
-        font-weight: 700;
-        font-size: 1.2rem;
-        line-height: 1;
-    }
-
-    .action-btn .btn-name {
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-top: 2px;
-        color: #8b9bb4;
-    }
-
-    .action-btn[data-key="KeyZ"]:active, .action-btn[data-key="KeyZ"].active {
-        background: #e67e22;
-        border-color: #ffeb3b;
-        transform: scale(0.95);
-    }
-
-    .action-btn[data-key="KeyX"]:active, .action-btn[data-key="KeyX"].active {
-        background: #2980b9;
-        border-color: #3498db;
-        transform: scale(0.95);
-    }
-
-    .action-btn[data-key="KeyC"]:active, .action-btn[data-key="KeyC"].active {
-        background: #27ae60;
-        border-color: #2ecc71;
-        transform: scale(0.95);
-    }
-
-    /* Controls Legend */
-    .controls-legend {
-        width: 100%;
-        max-width: 640px;
-        margin-top: 0.75rem;
-        font-size: 0.8rem;
-        color: #8b9bb4;
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        font-family: 'Courier New', monospace;
-    }
-
-    .legend-item span {
-        color: #ffffff;
-        font-weight: bold;
-    }
-
-    @media (max-width: 660px) {
-        .viewport-container {
-            width: 100%;
-            height: auto;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style nonce="{{ csp_nonce }}">
+        :root {
+            --bg:      #0a0d12;
+            --panel:   #111820;
+            --text:    #e7ecf3;
+            --muted:   #8b9bb4;
+            --accent:  #ffeb3b;
+            --border:  #1e2a3a;
+            --blue:    #3d8bfd;
         }
 
-        #touch-controls {
-            flex-direction: row;
-            justify-content: space-around;
-            padding: 0.5rem;
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 100%; height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
         }
 
-        .action-pad {
+        /* ── Fullscreen game wrapper ── */
+        #game-shell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            width: 100vw;
+            height: 100vh;
+            padding: 0.6rem 0.5rem 0.4rem;
             gap: 0.5rem;
         }
 
-        .action-btn {
-            width: 52px;
-            height: 52px;
+        /* ── Thin top bar ── */
+        #game-topbar {
+            width: 100%;
+            max-width: 640px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
         }
-    }
-</style>
-{% endblock %}
 
-{% block body %}
-<div class="game-page-container">
-    <div class="game-header">
-        <h1 class="game-title">{{ title }}</h1>
-        <div class="game-links">
-            <a href="{{ base_url }}leaderboard">Leaderboard</a>
-            <a href="{{ base_url }}">Exit</a>
-        </div>
+        #game-topbar .game-title {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+
+        #game-topbar .game-nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        #game-topbar .game-nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.78rem;
+            padding: 0.2rem 0.55rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        #game-topbar .game-nav a:hover {
+            color: var(--text);
+            border-color: var(--blue);
+        }
+
+        /* ── Viewport / CRT monitor ── */
+        #viewport-container {
+            position: relative;
+            width: 640px;
+            height: 480px;
+            max-width: 100%;
+            background: #000;
+            border: 3px solid #2a3548;
+            border-radius: 6px;
+            box-shadow:
+                0 0 0 1px #0d1520,
+                0 0 30px rgba(0,0,0,0.9),
+                inset 0 0 12px rgba(0,0,0,0.85);
+            overflow: hidden;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            background: #000;
+        }
+
+        /* CRT overlays */
+        .crt-scanlines {
+            position: absolute; inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0,0,0,0.20) 0px,
+                rgba(0,0,0,0.20) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            z-index: 5;
+        }
+        .crt-vignette {
+            position: absolute; inset: 0;
+            pointer-events: none;
+            background: radial-gradient(
+                ellipse at 50% 50%,
+                transparent 60%,
+                rgba(0,0,0,0.30) 82%,
+                rgba(0,0,0,0.70) 100%
+            );
+            z-index: 6;
+        }
+
+        /* ── Welcome / splash overlay ── */
+        #welcome-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            padding: 1.5rem;
+            transition: opacity 0.6s ease;
+        }
+
+        #welcome-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-pre {
+            font-size: 0.7rem;
+            color: #3d5070;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .splash-logo {
+            font-size: clamp(1.1rem, 3vw, 1.5rem);
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            text-align: center;
+            line-height: 1.3;
+            text-shadow: 0 0 18px rgba(255,235,59,0.45);
+        }
+
+        .splash-subtitle {
+            margin-top: 0.4rem;
+            font-size: 0.75rem;
+            color: #4a607e;
+            letter-spacing: 0.08em;
+            text-align: center;
+        }
+
+        .splash-divider {
+            width: 160px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #2a3548, transparent);
+            margin: 1.1rem 0;
+        }
+
+        .splash-prompt {
+            font-size: 0.82rem;
+            color: var(--text);
+            letter-spacing: 0.06em;
+            animation: blink 1.1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0; }
+        }
+
+        .splash-hint {
+            position: absolute;
+            bottom: 1rem;
+            font-size: 0.65rem;
+            color: #2e3f55;
+            letter-spacing: 0.07em;
+        }
+
+        /* ── Touch controls ── */
+        #touch-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 640px;
+            padding: 0.6rem 1rem;
+            background: #0e151f;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            touch-action: manipulation;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        /* D-Pad */
+        .d-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 42px);
+            grid-template-rows:    repeat(3, 42px);
+            gap: 3px;
+        }
+
+        .dpad-btn {
+            background: #1a2233;
+            color: #fff;
+            font-size: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            border: 1px solid #2e3f55;
+            border-radius: 4px;
+            touch-action: manipulation;
+            transition: background 0.08s, transform 0.05s;
+        }
+        .dpad-btn:active, .dpad-btn.active {
+            background: var(--blue);
+            transform: scale(0.93);
+            border-color: #fff;
+        }
+        .dpad-up    { grid-column: 2; grid-row: 1; }
+        .dpad-left  { grid-column: 1; grid-row: 2; }
+        .dpad-center{ grid-column: 2; grid-row: 2; background: #111820; border-radius: 4px; }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .dpad-down  { grid-column: 2; grid-row: 3; }
+
+        /* Action buttons */
+        .action-pad { display: flex; gap: 0.6rem; }
+
+        .action-btn {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            width: 56px; height: 56px;
+            background: #1a2233;
+            color: #fff;
+            cursor: pointer;
+            border: 2px solid #fff;
+            box-shadow: inset -2px -2px 0 #000, inset 2px 2px 0 rgba(255,255,255,0.35);
+            border-radius: 6px;
+            touch-action: manipulation;
+            transition: background 0.08s, transform 0.05s;
+        }
+        .action-btn .btn-key  { font-weight: 700; font-size: 1.1rem; line-height: 1; }
+        .action-btn .btn-name { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; color: var(--muted); }
+
+        .action-btn[data-key="KeyZ"]:active, .action-btn[data-key="KeyZ"].active { background: #c0392b; border-color: var(--accent); transform: scale(0.93); }
+        .action-btn[data-key="KeyX"]:active, .action-btn[data-key="KeyX"].active { background: #2471a3; border-color: #5dade2; transform: scale(0.93); }
+        .action-btn[data-key="KeyC"]:active, .action-btn[data-key="KeyC"].active { background: #1e8449; border-color: #27ae60; transform: scale(0.93); }
+
+        /* ── Controls legend ── */
+        #controls-legend {
+            width: 100%;
+            max-width: 640px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem 1.2rem;
+            font-size: 0.72rem;
+            color: var(--muted);
+            flex-shrink: 0;
+        }
+        #controls-legend .legend-item span { color: #fff; font-weight: 700; }
+
+        /* ── Responsive: squeeze viewport on small screens ── */
+        @media (max-height: 700px) {
+            #game-shell { padding: 0.3rem 0.5rem 0.3rem; gap: 0.3rem; }
+            #controls-legend { display: none; }
+        }
+
+        @media (max-width: 660px) {
+            #viewport-container { width: 100%; height: auto; aspect-ratio: 4/3; }
+            #touch-controls { padding: 0.4rem 0.6rem; }
+            .action-btn { width: 48px; height: 48px; }
+            .d-pad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); }
+        }
+    </style>
+</head>
+<body>
+<div id="game-shell">
+
+    <!-- Top bar: title + nav links -->
+    <div id="game-topbar">
+        <span class="game-title">{{ title }}</span>
+        <nav class="game-nav">
+            <a href="{{ base_url }}leaderboard">⚑ Leaderboard</a>
+            <a href="{{ base_url }}">✕ Exit</a>
+        </nav>
     </div>
 
-    <!-- Viewport container 640x480 (integer 2x scale from 320x240) -->
-    <div class="viewport-container" id="viewport-container">
+    <!-- CRT viewport -->
+    <div id="viewport-container">
         <canvas id="game-canvas" width="640" height="480"></canvas>
         <div class="crt-scanlines"></div>
         <div class="crt-vignette"></div>
+
+        <!-- Welcome / splash screen (hidden once engine loads) -->
+        <div id="welcome-overlay">
+            <p class="splash-pre">— Determination Engine —</p>
+            <h1 class="splash-logo">{{ title }}</h1>
+            <p class="splash-subtitle">An Adventure Awaits Beyond the Ruins</p>
+            <div class="splash-divider"></div>
+            <p class="splash-prompt">▶ Press [Z] or Touch to Begin</p>
+            <p class="splash-hint">Use Arrow / WASD to move &nbsp;·&nbsp; Z Confirm &nbsp;·&nbsp; X Cancel &nbsp;·&nbsp; C Menu</p>
+        </div>
     </div>
 
-    <!-- On-screen touch controller pad for mobile and touch devices -->
+    <!-- On-screen touch pad (mobile) -->
     <div id="touch-controls">
-        <div class="d-pad" aria-label="Directional Pad">
-            <button type="button" class="dpad-btn dpad-up" data-key="ArrowUp" aria-label="Move Up">▲</button>
-            <button type="button" class="dpad-btn dpad-left" data-key="ArrowLeft" aria-label="Move Left">◀</button>
+        <div class="d-pad" aria-label="Directional pad">
+            <button type="button" class="dpad-btn dpad-up"    data-key="ArrowUp"    aria-label="Up">▲</button>
+            <button type="button" class="dpad-btn dpad-left"  data-key="ArrowLeft"  aria-label="Left">◀</button>
             <div class="dpad-center"></div>
-            <button type="button" class="dpad-btn dpad-right" data-key="ArrowRight" aria-label="Move Right">▶</button>
-            <button type="button" class="dpad-btn dpad-down" data-key="ArrowDown" aria-label="Move Down">▼</button>
+            <button type="button" class="dpad-btn dpad-right" data-key="ArrowRight" aria-label="Right">▶</button>
+            <button type="button" class="dpad-btn dpad-down"  data-key="ArrowDown"  aria-label="Down">▼</button>
         </div>
-
-        <div class="action-pad" aria-label="Action Buttons">
-            <button type="button" class="action-btn" data-key="KeyZ" aria-label="Confirm Action">
-                <span class="btn-key">Z</span>
-                <span class="btn-name">Confirm</span>
+        <div class="action-pad" aria-label="Action buttons">
+            <button type="button" class="action-btn" data-key="KeyZ" aria-label="Confirm">
+                <span class="btn-key">Z</span><span class="btn-name">Confirm</span>
             </button>
-            <button type="button" class="action-btn" data-key="KeyX" aria-label="Cancel or Focus Mode">
-                <span class="btn-key">X</span>
-                <span class="btn-name">Cancel</span>
+            <button type="button" class="action-btn" data-key="KeyX" aria-label="Cancel">
+                <span class="btn-key">X</span><span class="btn-name">Cancel</span>
             </button>
-            <button type="button" class="action-btn" data-key="KeyC" aria-label="Open Menu">
-                <span class="btn-key">C</span>
-                <span class="btn-name">Menu</span>
+            <button type="button" class="action-btn" data-key="KeyC" aria-label="Menu">
+                <span class="btn-key">C</span><span class="btn-name">Menu</span>
             </button>
         </div>
     </div>
 
-    <div class="controls-legend">
+    <!-- Controls legend -->
+    <div id="controls-legend">
         <div class="legend-item"><span>[↑↓←→ / WASD]</span> Move</div>
         <div class="legend-item"><span>[Z / Enter]</span> Confirm / Interact</div>
         <div class="legend-item"><span>[X / Shift]</span> Cancel / Focus Soul</div>
         <div class="legend-item"><span>[C / Ctrl]</span> Menu / Stats</div>
     </div>
-</div>
+
+</div><!-- #game-shell -->
 
 <script nonce="{{ csp_nonce }}">
     window.GAME_BASE_URL = "{{ base_url }}";
 
-    // Touch controls: simulate KeyboardEvents for game engine compatibility
-    (function() {
-        const touchContainer = document.getElementById('touch-controls');
-        if (!touchContainer) return;
+    // Dismiss welcome overlay on any key or touch
+    (function () {
+        const overlay = document.getElementById('welcome-overlay');
+        if (!overlay) return;
 
-        function triggerKey(code, type) {
-            const key = code.startsWith('Arrow')
-                ? code
-                : code.replace('Key', '').toLowerCase();
-
-            const ev = new KeyboardEvent(type, {
-                code: code,
-                key: key,
-                bubbles: true,
-                cancelable: true
-            });
-            document.dispatchEvent(ev);
+        function dismiss() {
+            overlay.classList.add('hidden');
+            setTimeout(() => overlay.remove(), 650);
         }
 
-        const buttons = touchContainer.querySelectorAll('[data-key]');
-        buttons.forEach(btn => {
-            const code = btn.getAttribute('data-key');
-            if (!code) return;
-
-            const handleStart = (e) => {
-                e.preventDefault();
-                btn.classList.add('active');
-                triggerKey(code, 'keydown');
-            };
-
-            const handleEnd = (e) => {
-                e.preventDefault();
-                btn.classList.remove('active');
-                triggerKey(code, 'keyup');
-            };
-
-            btn.addEventListener('pointerdown', handleStart);
-            btn.addEventListener('pointerup', handleEnd);
-            btn.addEventListener('pointercancel', handleEnd);
-            btn.addEventListener('pointerleave', handleEnd);
+        document.addEventListener('keydown', function onKey(e) {
+            if (['KeyZ', 'Enter', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                document.removeEventListener('keydown', onKey);
+                dismiss();
+            }
         });
 
-        // Crisp retro placeholder test pattern before engine assets load
-        window.addEventListener('DOMContentLoaded', () => {
-            const canvas = document.getElementById('game-canvas');
-            if (canvas && !window.__GAME_ENGINE_LOADED__) {
-                const ctx = canvas.getContext('2d');
-                if (ctx) {
-                    ctx.fillStyle = '#000000';
-                    ctx.fillRect(0, 0, 640, 480);
-                    ctx.fillStyle = '#ffff00';
-                    ctx.font = '24px monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('* DETERMINATION ENGINE *', 320, 210);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '16px monospace';
-                    ctx.fillText('Canvas Initialized [640x480]', 320, 250);
-                    ctx.fillStyle = '#8b9bb4';
-                    ctx.font = '14px monospace';
-                    ctx.fillText('Press [Z] or Touch to Interact', 320, 290);
-                }
-            }
+        // Tap on canvas / touch-controls also dismisses
+        document.getElementById('viewport-container').addEventListener('pointerdown', function onTap() {
+            this.removeEventListener('pointerdown', onTap);
+            dismiss();
+        });
+    })();
+
+    // Touch controls → simulate KeyboardEvents for game-engine compatibility
+    (function () {
+        const pad = document.getElementById('touch-controls');
+        if (!pad) return;
+
+        function triggerKey(code, type) {
+            const key = code.startsWith('Arrow') ? code : code.replace('Key', '').toLowerCase();
+            document.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
+        }
+
+        pad.querySelectorAll('[data-key]').forEach(btn => {
+            const code = btn.getAttribute('data-key');
+            if (!code) return;
+            btn.addEventListener('pointerdown',   e => { e.preventDefault(); btn.classList.add('active');    triggerKey(code, 'keydown'); });
+            btn.addEventListener('pointerup',     e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
+            btn.addEventListener('pointercancel', e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
+            btn.addEventListener('pointerleave',  e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
         });
     })();
 </script>
 
-<!-- Engine Modules (loaded in Tasks 5-8) -->
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/audio-synth.js" defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/asset-manager.js" defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/bullet-engine.js" defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/battle-engine.js" defer></script>
+<!-- Engine modules -->
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/audio-synth.js"     defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/asset-manager.js"   defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/bullet-engine.js"   defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/battle-engine.js"   defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/overworld-engine.js" defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/game-main.js" defer></script>
-{% endblock %}
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/game-main.js"       defer></script>
+</body>
+</html>
