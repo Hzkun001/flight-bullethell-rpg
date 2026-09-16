@@ -332,6 +332,7 @@
             this.isDialogueComplete = true;
             this.dialogueQueue = [];
             this.dialogueCallback = null;
+            this.dialogueFastForwarded = false;
 
             // Monster Speech Bubble
             this.bubbleText = '';
@@ -538,6 +539,7 @@
             this.dialogueSpeaker = speaker;
             this.isDialogueComplete = false;
             this.dialogueCallback = onDone;
+            this.dialogueFastForwarded = false;
         }
 
         /**
@@ -662,6 +664,9 @@
                 this.dialogueDisplayed = this.dialogueText;
                 this.dialogueCharIndex = this.dialogueText.length;
                 this.isDialogueComplete = true;
+                if (input.confirm) {
+                    this.dialogueFastForwarded = true;
+                }
                 return;
             }
 
@@ -1044,11 +1049,7 @@
          * Show ACT text result and transition to enemy turn on confirm
          */
         showActResult(text) {
-            this.setDialogue(text, 'narrator', () => {
-                // Wait for player to press confirm
-            });
-
-            // Set state to await confirmation before starting enemy turn
+            this.setDialogue(text, 'narrator', null);
             this.state = 'ACT_RESULT';
         }
 
@@ -1293,6 +1294,12 @@
          * Advances to next phase after player confirms ACT result dialogue
          */
         updateActResult(input) {
+            // If dialogue was fast-forwarded on this frame, require next press to advance
+            if (this.dialogueFastForwarded) {
+                this.dialogueFastForwarded = false;
+                return;
+            }
+
             if (input.confirm && !this.prevInput.confirm) {
                 if (typeof this.dialogueCallback === 'function') {
                     const cb = this.dialogueCallback;
@@ -1330,8 +1337,11 @@
 
             if (f.x < -30) {
                 f.active = false;
+                this.state = BATTLE_STATES.MENU_SELECT;
                 if (typeof this.onComplete === 'function') {
-                    this.onComplete({ result: 'fled', kills: 0, spares: 0 });
+                    const cb = this.onComplete;
+                    this.onComplete = null;
+                    cb({ result: 'fled', kills: 0, spares: 0 });
                 }
             }
         }
@@ -1508,8 +1518,10 @@
         updateVictory(input, dt) {
             if (input.confirm && !this.prevInput.confirm) {
                 if (typeof this.onComplete === 'function') {
+                    const cb = this.onComplete;
+                    this.onComplete = null;
                     const result = this.enemy.isDead ? 'won' : 'spared';
-                    this.onComplete({
+                    cb({
                         result,
                         monster: this.enemy.key,
                         kills: this.enemy.isDead ? 1 : 0,
@@ -1580,15 +1592,19 @@
                     `You cannot give up just yet...\n\n${this.player.name}! Stay determined!`,
                     'narrator'
                 );
-            } else if (this.gameOverStep === 3) {
-                // Soul Shards movement
+            }
+
+            // Soul Shards movement runs continuously whenever shattered (step >= 2)
+            if (this.gameOverStep >= 2) {
                 for (let shard of this.soulShards) {
                     shard.x += shard.vx * dt;
                     shard.y += shard.vy * dt;
                     shard.vy += 120 * dt; // Shard gravity
                     shard.angle += shard.rotSpeed * dt;
                 }
+            }
 
+            if (this.gameOverStep === 3) {
                 // Retry prompt navigation [Left / Right]
                 if (input.left && !this.prevInput.left) {
                     this.subIndex = 0; // RETRY
@@ -1615,7 +1631,9 @@
                     } else {
                         // QUIT
                         if (typeof this.onComplete === 'function') {
-                            this.onComplete({ result: 'game_over' });
+                            const cb = this.onComplete;
+                            this.onComplete = null;
+                            cb({ result: 'game_over' });
                         }
                     }
                 }
@@ -2193,13 +2211,10 @@
         }
 
         /**
-         * Render Fleeing Soul Heart with animated legs
+         * Render Fleeing Soul Heart with animated legs (strictly read-only)
          */
         renderFleeingHeart(ctx) {
             const f = this.fleeAnimation;
-            f.timer += 0.016;
-            f.x -= 240 * 0.016; // Dash leftwards
-
             this.renderSoulHeart(ctx, f.x, f.y, 'red');
 
             // Running legs
@@ -2207,13 +2222,6 @@
             ctx.fillStyle = '#ff0000';
             ctx.fillRect(f.x + 3, f.y + 15, 3, 6 + leg);
             ctx.fillRect(f.x + 10, f.y + 15, 3, 6 - leg);
-
-            if (f.x < -30) {
-                f.active = false;
-                if (typeof this.onComplete === 'function') {
-                    this.onComplete({ result: 'fled', kills: 0, spares: 0 });
-                }
-            }
         }
 
         /**
