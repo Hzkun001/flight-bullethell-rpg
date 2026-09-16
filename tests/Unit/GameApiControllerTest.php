@@ -9,6 +9,7 @@ use App\Service\GameIntegrityValidator;
 use App\Service\SaveRepository;
 use App\Utils\Config;
 use flight\Engine;
+use flight\Session;
 use flight\net\Request;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +30,9 @@ class GameApiControllerTest extends TestCase
             ->method('json')
             ->with(['error' => 'Save slot not found'], 404);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->loadSave('unknown');
     }
 
@@ -49,7 +52,9 @@ class GameApiControllerTest extends TestCase
             ->method('json')
             ->with(['success' => true, 'data' => $saveData], 200);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->loadSave('FRISK');
     }
 
@@ -84,7 +89,9 @@ class GameApiControllerTest extends TestCase
                 return isset($res['success']) && $res['success'] === true;
             }), 200);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->storeSave();
     }
 
@@ -116,7 +123,9 @@ class GameApiControllerTest extends TestCase
                     && isset($res['details']) && is_array($res['details']);
             }), 422);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->storeSave();
     }
 
@@ -145,7 +154,9 @@ class GameApiControllerTest extends TestCase
             ->method('json')
             ->with(['error' => 'Failed to persist save state'], 500);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->storeSave();
     }
 
@@ -175,7 +186,9 @@ class GameApiControllerTest extends TestCase
             ->method('json')
             ->with(['success' => true, 'slot' => 'CHARA'], 200);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->storeSave();
     }
 
@@ -200,7 +213,9 @@ class GameApiControllerTest extends TestCase
             ->method('json')
             ->with(['success' => true, 'leaderboard' => $entries], 200);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->leaderboard();
     }
 
@@ -236,7 +251,9 @@ class GameApiControllerTest extends TestCase
             ->method('json')
             ->with(['success' => true, 'slot' => 'FRISK'], 200);
 
-        $controller = new GameApiController($app, $repo, $validator);
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn("test-token");
+        $controller = new GameApiController($app, $repo, $validator, $session);
         $controller->storeSave();
 
         $loaded = $repo->load('FRISK');
@@ -249,5 +266,66 @@ class GameApiControllerTest extends TestCase
         // Cleanup
         @unlink($tempDir . '/FRISK.json');
         @rmdir($tempDir);
+    }
+
+    public function testStoreSaveRejectsMissingOwnerToken(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['json', 'request'])
+            ->getMock();
+        $repo = $this->createMock(SaveRepository::class);
+        $validator = new GameIntegrityValidator();
+        $request = $this->createMock(Request::class);
+        $request->data = new \flight\util\Collection(['player_name' => 'FRISK']);
+        $app->method('request')->willReturn($request);
+        
+        $app->expects($this->once())
+            ->method('json')
+            ->with(['error' => 'Missing session owner token'], 403);
+            
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn(null);
+        $controller = new GameApiController($app, $repo, $validator, $session);
+        $controller->storeSave();
+    }
+
+    public function testStoreSaveRejectsInvalidContinuity(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['json', 'request'])
+            ->getMock();
+        $repo = $this->createMock(SaveRepository::class);
+        $validator = new GameIntegrityValidator();
+        
+        $existingSave = [
+            'player_name' => 'FRISK',
+            'owner_token' => 'test-token',
+            'playtime_seconds' => 100,
+            'kills' => 5,
+        ];
+        $repo->method('load')->with('FRISK')->willReturn($existingSave);
+        
+        $payload = [
+            'player_name' => 'FRISK',
+            'playtime_seconds' => 50, // Decreased
+            'kills' => 5,
+            'hp' => 20,
+            'lv' => 1,
+        ];
+        
+        $request = $this->createMock(Request::class);
+        $request->data = new \flight\util\Collection($payload);
+        $app->method('request')->willReturn($request);
+        
+        $app->expects($this->once())
+            ->method('json')
+            ->with(['error' => 'Invalid save state: playtime cannot decrease'], 422);
+            
+        $session = $this->createMock(Session::class);
+        $session->method("get")->with("owner_token")->willReturn('test-token');
+        $controller = new GameApiController($app, $repo, $validator, $session);
+        $controller->storeSave();
     }
 }

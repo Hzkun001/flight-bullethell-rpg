@@ -8,20 +8,25 @@ use App\Service\GameIntegrityValidator;
 use App\Service\SaveRepository;
 use flight\Engine;
 
+use flight\Session;
+
 class GameApiController
 {
     private Engine $app;
     private SaveRepository $repository;
     private GameIntegrityValidator $validator;
+    private Session $session;
 
     public function __construct(
         Engine $app,
         SaveRepository $repository,
-        GameIntegrityValidator $validator
+        GameIntegrityValidator $validator,
+        Session $session
     ) {
         $this->app = $app;
         $this->repository = $repository;
         $this->validator = $validator;
+        $this->session = $session;
     }
 
     public function loadSave(string $name): void
@@ -60,6 +65,40 @@ class GameApiController
         }
 
         $slotName = isset($payload['player_name']) ? (string) $payload['player_name'] : 'FRISK';
+        
+        $ownerToken = $this->session->get('owner_token');
+        if (!$ownerToken) {
+            $this->app->json(['error' => 'Missing session owner token'], 403);
+            return;
+        }
+
+        $existingSave = $this->repository->load($slotName);
+        if ($existingSave !== null) {
+            if (!isset($existingSave['owner_token']) || $existingSave['owner_token'] !== $ownerToken) {
+                $this->app->json(['error' => 'Not authorized to overwrite this save slot'], 403);
+                return;
+            }
+            if (isset($existingSave['playtime_seconds'], $payload['playtime_seconds']) && $payload['playtime_seconds'] < $existingSave['playtime_seconds']) {
+                $this->app->json(['error' => 'Invalid save state: playtime cannot decrease'], 422);
+                return;
+            }
+            if (isset($existingSave['kills'], $payload['kills']) && $payload['kills'] < $existingSave['kills']) {
+                $this->app->json(['error' => 'Invalid save state: kills cannot decrease'], 422);
+                return;
+            }
+            if (isset($existingSave['spares'], $payload['spares']) && $payload['spares'] < $existingSave['spares']) {
+                $this->app->json(['error' => 'Invalid save state: spares cannot decrease'], 422);
+                return;
+            }
+            if (isset($payload['previous_signature'])) {
+                if (!$this->validator->verifySignature($existingSave) || $payload['previous_signature'] !== $existingSave['signature']) {
+                    $this->app->json(['error' => 'Invalid previous signature'], 422);
+                    return;
+                }
+            }
+        }
+        
+        $payload['owner_token'] = $ownerToken;
         $payload['signature'] = $this->validator->generateSignature($payload);
 
         $ok = $this->repository->save($slotName, $payload);

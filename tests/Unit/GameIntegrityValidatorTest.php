@@ -21,6 +21,9 @@ class GameIntegrityValidatorTest extends TestCase
         $this->assertSame(20, $this->validator->calculateMaxHp(1));
         $this->assertSame(24, $this->validator->calculateMaxHp(2));
         $this->assertSame(28, $this->validator->calculateMaxHp(3));
+        $this->assertSame(92, $this->validator->calculateMaxHp(19));
+        $this->assertSame(99, $this->validator->calculateMaxHp(20));
+        $this->assertSame(99, $this->validator->calculateMaxHp(21));
     }
 
     public function testValidPacifistSaveState(): void
@@ -121,5 +124,30 @@ class GameIntegrityValidatorTest extends TestCase
         $this->assertFalse($result['valid']);
         $this->assertContains('Player name must be between 1 and 20 characters', $result['errors']);
         $this->assertContains('LV must be at least 1', $result['errors']);
+    }
+
+    public function testRejectsLvOver20(): void
+    {
+        $data = [
+            'player_name' => 'FRISK',
+            'lv' => 21,
+            'hp' => 99,
+            'kills' => 100,
+        ];
+        $result = $this->validator->validateSaveState($data);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('LV cannot exceed 20', $result['errors']);
+    }
+
+    public function testRejectsNonAlphanumericName(): void
+    {
+        $data = [
+            'player_name' => '!!!@@@',
+            'lv' => 1,
+            'hp' => 20,
+        ];
+        $result = $this->validator->validateSaveState($data);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Player name must contain at least one alphanumeric character', $result['errors']);
     }
 }

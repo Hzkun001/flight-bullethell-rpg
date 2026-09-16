@@ -10,6 +10,8 @@ use App\Utils\Config;
 use flight\Engine;
 use PHPUnit\Framework\TestCase;
 
+use flight\Session;
+
 class GameControllerTest extends TestCase
 {
     public function testIndexRendersTwigViewWithNonce(): void
@@ -21,10 +23,13 @@ class GameControllerTest extends TestCase
             ->getMock();
         $config = new Config(['app' => ['base_url' => '/']]);
         $repo = $this->createMock(SaveRepository::class);
+        $session = $this->createMock(Session::class);
 
         $app->method('get')->willReturnCallback(function (string $key) {
             return $key === 'csp_nonce' ? 'test-nonce-123' : null;
         });
+        
+        $session->method('get')->with('owner_token')->willReturn('test-token');
 
         $app->expects($this->once())
             ->method('render')
@@ -33,11 +38,12 @@ class GameControllerTest extends TestCase
                 $this->callback(function (array $params) {
                     return isset($params['csp_nonce']) && $params['csp_nonce'] === 'test-nonce-123'
                         && isset($params['title'])
-                        && isset($params['base_url']) && $params['base_url'] === '/';
+                        && isset($params['base_url']) && $params['base_url'] === '/'
+                        && isset($params['owner_token']) && $params['owner_token'] === 'test-token';
                 })
             );
 
-        $controller = new GameController($app, $config, $repo);
+        $controller = new GameController($app, $config, $repo, $session);
         $controller->index();
     }
 
@@ -50,6 +56,7 @@ class GameControllerTest extends TestCase
             ->getMock();
         $config = new Config(['app' => ['base_url' => '/']]);
         $repo = $this->createMock(SaveRepository::class);
+        $session = $this->createMock(Session::class);
 
         $app->method('get')->willReturnCallback(function (string $key) {
             return $key === 'csp_nonce' ? 'test-nonce-456' : null;
@@ -74,7 +81,7 @@ class GameControllerTest extends TestCase
                 })
             );
 
-        $controller = new GameController($app, $config, $repo);
+        $controller = new GameController($app, $config, $repo, $session);
         $controller->leaderboard();
     }
 }

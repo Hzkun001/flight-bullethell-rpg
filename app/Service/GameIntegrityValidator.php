@@ -16,6 +16,9 @@ class GameIntegrityValidator
     public function calculateMaxHp(int $lv): int
     {
         $clampedLv = max(1, $lv);
+        if ($clampedLv >= 20) {
+            return 99;
+        }
         return 20 + ($clampedLv - 1) * 4;
     }
 
@@ -30,11 +33,18 @@ class GameIntegrityValidator
         $playerName = is_string($data['player_name'] ?? null) ? (string) $data['player_name'] : '';
         if (trim($playerName) === '' || strlen($playerName) > 20) {
             $errors[] = 'Player name must be between 1 and 20 characters';
+        } else {
+            $sanitizedName = preg_replace('/[^a-zA-Z0-9_-]/', '', $playerName);
+            if ($sanitizedName === null || strlen($sanitizedName) === 0) {
+                $errors[] = 'Player name must contain at least one alphanumeric character';
+            }
         }
 
         $lv = isset($data['lv']) ? (int) $data['lv'] : 1;
         if (isset($data['lv']) && (int) $data['lv'] < 1) {
             $errors[] = 'LV must be at least 1';
+        } elseif ($lv > 20) {
+            $errors[] = 'LV cannot exceed 20';
         }
 
         $kills = isset($data['kills']) ? (int) $data['kills'] : 0;
