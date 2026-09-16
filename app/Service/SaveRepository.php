@@ -37,9 +37,15 @@ class SaveRepository
         if ($safeSlot === null || $safeSlot === '') {
             return false;
         }
+        $safeSlot = substr($safeSlot, 0, 64);
 
         $data['slot_name'] = $safeSlot;
         $data['updated_at'] = time();
+
+        $encoded = json_encode($data);
+        if ($encoded === false) {
+            return false;
+        }
 
         // Database write if PDO is provided and operational
         if ($this->pdo !== null) {
@@ -68,7 +74,6 @@ class SaveRepository
 
                 $stmt = $this->pdo->prepare($sql);
                 if ($stmt instanceof PDOStatement) {
-                    $encoded = (string) json_encode($data);
                     $success = $stmt->execute([
                         ':slot' => $safeSlot,
                         ':player' => (string) ($data['player_name'] ?? 'HUMAN'),
@@ -78,7 +83,7 @@ class SaveRepository
                         ':room' => (int) ($data['room_id'] ?? 1),
                         ':playtime' => (int) ($data['playtime_seconds'] ?? 0),
                         ':data' => $encoded,
-                        ':updated' => time(),
+                        ':updated' => (int) $data['updated_at'],
                         ':player2' => (string) ($data['player_name'] ?? 'HUMAN'),
                         ':lv2' => (int) ($data['lv'] ?? 1),
                         ':kills2' => (int) ($data['kills'] ?? 0),
@@ -86,7 +91,7 @@ class SaveRepository
                         ':room2' => (int) ($data['room_id'] ?? 1),
                         ':playtime2' => (int) ($data['playtime_seconds'] ?? 0),
                         ':data2' => $encoded,
-                        ':updated2' => time(),
+                        ':updated2' => (int) $data['updated_at'],
                     ]);
                     if ($success) {
                         return true;
@@ -104,7 +109,10 @@ class SaveRepository
 
         $filePath = $this->storagePath . '/' . $safeSlot . '.json';
         $tempPath = $filePath . '.' . uniqid('tmp', true);
-        $encoded = (string) json_encode($data, JSON_PRETTY_PRINT);
+        $encodedPretty = json_encode($data, JSON_PRETTY_PRINT);
+        if ($encodedPretty === false) {
+            return false;
+        }
 
         $fp = @fopen($tempPath, 'wb');
         if ($fp === false) {
@@ -112,7 +120,7 @@ class SaveRepository
         }
 
         if (flock($fp, LOCK_EX)) {
-            fwrite($fp, $encoded);
+            fwrite($fp, $encodedPretty);
             fflush($fp);
             flock($fp, LOCK_UN);
             fclose($fp);
@@ -137,6 +145,7 @@ class SaveRepository
         if ($safeSlot === null || $safeSlot === '') {
             return null;
         }
+        $safeSlot = substr($safeSlot, 0, 64);
 
         if ($this->pdo !== null) {
             try {

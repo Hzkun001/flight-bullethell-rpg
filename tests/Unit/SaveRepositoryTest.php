@@ -244,4 +244,45 @@ class SaveRepositoryTest extends TestCase
         $this->assertSame('SPEED_RUNNER', $board[0]['player_name']);
         $this->assertSame('CASUAL', $board[1]['player_name']);
     }
+
+    public function testSaveRejectsSerializationFailure(): void
+    {
+        // Non-UTF8 byte sequence causes json_encode() to return false
+        $payload = [
+            'player_name' => "\xB1\x31",
+            'lv' => 1,
+        ];
+
+        $this->assertFalse($this->repository->save('bad_json_slot', $payload));
+        $this->assertNull($this->repository->load('bad_json_slot'));
+    }
+
+    public function testOversizedSlotNameCappedTo64Chars(): void
+    {
+        $oversizedSlot = str_repeat('a', 100);
+        $expectedSlot = str_repeat('a', 64);
+
+        $payload = [
+            'player_name' => 'FLOWEY',
+            'lv' => 1,
+            'hp' => 20,
+        ];
+
+        $saved = $this->repository->save($oversizedSlot, $payload);
+        $this->assertTrue($saved);
+
+        // File name on disk must be capped to 64 chars
+        $this->assertFileExists($this->storageDir . '/' . $expectedSlot . '.json');
+        $this->assertFileDoesNotExist($this->storageDir . '/' . $oversizedSlot . '.json');
+
+        // Loading with the oversized slot name or the 64-char slot name should both work
+        $loaded = $this->repository->load($oversizedSlot);
+        $this->assertNotNull($loaded);
+        $this->assertSame($expectedSlot, $loaded['slot_name']);
+
+        $loadedShort = $this->repository->load($expectedSlot);
+        $this->assertNotNull($loadedShort);
+        $this->assertSame('FLOWEY', $loadedShort['player_name']);
+    }
 }
+
