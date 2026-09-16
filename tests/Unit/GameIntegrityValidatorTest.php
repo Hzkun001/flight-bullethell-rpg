@@ -82,4 +82,24 @@ class GameIntegrityValidatorTest extends TestCase
         $data['hp'] = 999; // Tampered
         $this->assertFalse($this->validator->verifySignature($data, 'secret-test-key'));
     }
+
+    public function testHandlesInvalidTypesAndLevelGracefully(): void
+    {
+        $data = [
+            'player_name' => ['invalid', 'array'],
+            'lv' => 0,
+            'exp' => 0,
+            'hp' => 20,
+            'room_id' => 1,
+            'kills' => 0,
+            'spares' => 0,
+            'playtime_seconds' => 45,
+            'inventory' => [],
+        ];
+
+        $result = $this->validator->validateSaveState($data);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Player name must be between 1 and 20 characters', $result['errors']);
+        $this->assertContains('LV must be at least 1', $result['errors']);
+    }
 }

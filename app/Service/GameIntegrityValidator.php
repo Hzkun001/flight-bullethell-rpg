@@ -27,12 +27,16 @@ class GameIntegrityValidator
     {
         $errors = [];
 
-        $playerName = isset($data['player_name']) ? (string) $data['player_name'] : '';
+        $playerName = is_string($data['player_name'] ?? null) ? (string) $data['player_name'] : '';
         if (trim($playerName) === '' || strlen($playerName) > 20) {
             $errors[] = 'Player name must be between 1 and 20 characters';
         }
 
         $lv = isset($data['lv']) ? (int) $data['lv'] : 1;
+        if (isset($data['lv']) && (int) $data['lv'] < 1) {
+            $errors[] = 'LV must be at least 1';
+        }
+
         $kills = isset($data['kills']) ? (int) $data['kills'] : 0;
         $hp = isset($data['hp']) ? (int) $data['hp'] : 20;
         $expectedMaxHp = $this->calculateMaxHp($lv);
