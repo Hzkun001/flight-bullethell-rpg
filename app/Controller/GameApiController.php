@@ -37,6 +37,9 @@ class GameApiController
             return;
         }
 
+        // Do not leak internal session owner token to client
+        unset($save['owner_token']);
+
         $this->app->json(['success' => true, 'data' => $save], 200);
     }
 
@@ -74,24 +77,36 @@ class GameApiController
 
         $existingSave = $this->repository->load($slotName);
         if ($existingSave !== null) {
-            if (!isset($existingSave['owner_token']) || $existingSave['owner_token'] !== $ownerToken) {
+            // Allow claiming legacy saves that had no owner_token set
+            if (isset($existingSave['owner_token']) && $existingSave['owner_token'] !== $ownerToken) {
                 $this->app->json(['error' => 'Not authorized to overwrite this save slot'], 403);
                 return;
             }
-            if (isset($existingSave['playtime_seconds'], $payload['playtime_seconds']) && $payload['playtime_seconds'] < $existingSave['playtime_seconds']) {
+
+            // Enforce monotonic continuity even if field omitted in payload
+            $oldPlaytime = (int) ($existingSave['playtime_seconds'] ?? 0);
+            $newPlaytime = (int) ($payload['playtime_seconds'] ?? 0);
+            if ($newPlaytime < $oldPlaytime) {
                 $this->app->json(['error' => 'Invalid save state: playtime cannot decrease'], 422);
                 return;
             }
-            if (isset($existingSave['kills'], $payload['kills']) && $payload['kills'] < $existingSave['kills']) {
+
+            $oldKills = (int) ($existingSave['kills'] ?? 0);
+            $newKills = (int) ($payload['kills'] ?? 0);
+            if ($newKills < $oldKills) {
                 $this->app->json(['error' => 'Invalid save state: kills cannot decrease'], 422);
                 return;
             }
-            if (isset($existingSave['spares'], $payload['spares']) && $payload['spares'] < $existingSave['spares']) {
+
+            $oldSpares = (int) ($existingSave['spares'] ?? 0);
+            $newSpares = (int) ($payload['spares'] ?? 0);
+            if ($newSpares < $oldSpares) {
                 $this->app->json(['error' => 'Invalid save state: spares cannot decrease'], 422);
                 return;
             }
+
             if (isset($payload['previous_signature'])) {
-                if (!$this->validator->verifySignature($existingSave) || $payload['previous_signature'] !== $existingSave['signature']) {
+                if (!$this->validator->verifySignature($existingSave) || $payload['previous_signature'] !== ($existingSave['signature'] ?? '')) {
                     $this->app->json(['error' => 'Invalid previous signature'], 422);
                     return;
                 }
