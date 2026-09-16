@@ -57,11 +57,15 @@ if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExten
 // ---------------------------------------------------------------------------
 $db = null;
 if (DatabaseFactory::isEnabled($config)) {
-    $db = DatabaseFactory::create($config);
-    // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
-    $app->map('db', function () use ($db) {
-        return $db;
-    });
+    try {
+        $db = DatabaseFactory::create($config);
+        // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
+        $app->map('db', function () use ($db) {
+            return $db;
+        });
+    } catch (\Throwable $e) {
+        $db = null;
+    }
 }
 
 // ---------------------------------------------------------------------------
