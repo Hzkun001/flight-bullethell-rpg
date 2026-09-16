@@ -71,7 +71,7 @@ class GameIntegrityValidator
     {
         $key = $secret ?? $this->secretKey;
         $signable = $data;
-        unset($signable['signature']);
+        unset($signable['signature'], $signable['slot_name'], $signable['updated_at']);
         ksort($signable);
         $serialized = (string) json_encode($signable);
 

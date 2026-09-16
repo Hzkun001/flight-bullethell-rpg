@@ -83,6 +83,26 @@ class GameIntegrityValidatorTest extends TestCase
         $this->assertFalse($this->validator->verifySignature($data, 'secret-test-key'));
     }
 
+    public function testSignatureVerificationIgnoresStorageMetadataKeys(): void
+    {
+        $data = [
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'exp' => 0,
+            'hp' => 20,
+            'room_id' => 1,
+        ];
+
+        $sig = $this->validator->generateSignature($data, 'secret-test-key');
+        $data['signature'] = $sig;
+
+        // Injected by SaveRepository on persist
+        $data['slot_name'] = 'FRISK';
+        $data['updated_at'] = 1726480000;
+
+        $this->assertTrue($this->validator->verifySignature($data, 'secret-test-key'));
+    }
+
     public function testHandlesInvalidTypesAndLevelGracefully(): void
     {
         $data = [

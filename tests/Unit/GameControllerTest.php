@@ -32,7 +32,8 @@ class GameControllerTest extends TestCase
                 'game/index',
                 $this->callback(function (array $params) {
                     return isset($params['csp_nonce']) && $params['csp_nonce'] === 'test-nonce-123'
-                        && isset($params['title']);
+                        && isset($params['title'])
+                        && isset($params['base_url']) && $params['base_url'] === '/';
                 })
             );
 
