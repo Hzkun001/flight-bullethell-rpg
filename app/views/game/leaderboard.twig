@@ -1,0 +1,268 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .leaderboard-container {
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+    }
+
+    .leaderboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .leaderboard-title {
+        margin: 0;
+        font-size: 1.6rem;
+        color: #ffeb3b;
+        font-family: 'Courier New', Courier, monospace;
+        letter-spacing: 0.03em;
+    }
+
+    .leaderboard-actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .retro-btn {
+        display: inline-block;
+        background: #ffeb3b;
+        color: #000000;
+        font-weight: 700;
+        padding: 0.4rem 0.9rem;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
+        transition: transform 0.1s, background-color 0.2s;
+    }
+
+    .retro-btn:hover {
+        background: #f1c40f;
+        text-decoration: none;
+        transform: translateY(-1px);
+    }
+
+    .retro-btn-secondary {
+        display: inline-block;
+        background: #1a2332;
+        color: #8b9bb4;
+        border: 1px solid var(--border);
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        transition: color 0.2s, border-color 0.2s;
+    }
+
+    .retro-btn-secondary:hover {
+        color: #ffffff;
+        border-color: var(--accent);
+        text-decoration: none;
+    }
+
+    /* Leaderboard Table */
+    .table-wrapper {
+        overflow-x: auto;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+
+    .leaderboard-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .leaderboard-table th {
+        background: #141b27;
+        color: #8b9bb4;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+    }
+
+    .leaderboard-table td {
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid #222c3d;
+        font-size: 0.9rem;
+        color: var(--text);
+        white-space: nowrap;
+    }
+
+    .leaderboard-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .leaderboard-table tr:hover td {
+        background: rgba(61, 139, 253, 0.05);
+    }
+
+    .rank-col {
+        font-weight: 700;
+        font-family: 'Courier New', monospace;
+        width: 48px;
+        color: #ffeb3b;
+    }
+
+    .player-name {
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+        letter-spacing: 0.05em;
+    }
+
+    /* Route Badges */
+    .badge {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-family: 'Courier New', monospace;
+    }
+
+    .badge-pacifist {
+        background: rgba(255, 235, 59, 0.15);
+        color: #ffeb3b;
+        border: 1px solid rgba(255, 235, 59, 0.4);
+    }
+
+    .badge-genocide {
+        background: rgba(231, 76, 60, 0.15);
+        color: #e74c3c;
+        border: 1px solid rgba(231, 76, 60, 0.4);
+    }
+
+    .badge-neutral {
+        background: rgba(52, 152, 219, 0.15);
+        color: #3498db;
+        border: 1px solid rgba(52, 152, 219, 0.4);
+    }
+
+    /* Achievement tag */
+    .achievement-tag {
+        font-size: 0.75rem;
+        color: #a0aec0;
+        display: block;
+        margin-top: 2px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        color: var(--muted);
+    }
+
+    .empty-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        color: #ffeb3b;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="leaderboard-container">
+    <div class="leaderboard-header">
+        <div>
+            <h1 class="leaderboard-title">Hall of Determination</h1>
+            <p class="muted" style="margin: 0.25rem 0 0 0;">Pacifist honors, speedrun milestones, and recorded souls</p>
+        </div>
+        <div class="leaderboard-actions">
+            <a href="{{ base_url }}game" class="retro-btn">Play Game</a>
+            <a href="{{ base_url }}api/game/leaderboard" class="retro-btn-secondary">JSON API</a>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        {% if entries is empty %}
+            <div class="empty-state">
+                <div class="empty-icon">★</div>
+                <h3>No Souls Recorded Yet</h3>
+                <p>No determination records found. Venture into the ruins to claim your spot in the Hall!</p>
+                <div style="margin-top: 1rem;">
+                    <a href="{{ base_url }}game" class="retro-btn">Begin Journey</a>
+                </div>
+            </div>
+        {% else %}
+            <table class="leaderboard-table" aria-label="Hall of Determination Leaderboard">
+                <thead>
+                    <tr>
+                        <th class="rank-col">#</th>
+                        <th>Player</th>
+                        <th>LV</th>
+                        <th>Kills</th>
+                        <th>Spares</th>
+                        <th>Playtime</th>
+                        <th>Route &amp; Achievements</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                        <tr>
+                            <td class="rank-col">{{ loop.index }}</td>
+                            <td>
+                                <span class="player-name">{{ entry.player_name|default('HUMAN') }}</span>
+                            </td>
+                            <td>{{ entry.lv|default(1) }}</td>
+                            <td>{{ entry.kills|default(0) }}</td>
+                            <td>{{ entry.spares|default(0) }}</td>
+                            <td>
+                                {% set playSeconds = entry.playtime_seconds|default(0) %}
+                                {% set mins = playSeconds // 60 %}
+                                {% set secs = playSeconds % 60 %}
+                                <code>{{ mins }}:{{ "%02d"|format(secs) }}</code>
+                            </td>
+                            <td>
+                                {% set kills = entry.kills|default(0) %}
+                                {% set spares = entry.spares|default(0) %}
+                                {% set routeName = entry.route|default('') %}
+
+                                {% if routeName is not empty %}
+                                    <span class="badge {% if routeName == 'pacifist' %}badge-pacifist{% elseif routeName == 'genocide' %}badge-genocide{% else %}badge-neutral{% endif %}">
+                                        {{ routeName|upper }}
+                                    </span>
+                                {% elseif kills == 0 %}
+                                    <span class="badge badge-pacifist">PACIFIST</span>
+                                {% elseif spares == 0 and kills > 0 %}
+                                    <span class="badge badge-genocide">GENOCIDE</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">NEUTRAL</span>
+                                {% endif %}
+
+                                {# Achievements #}
+                                {% if kills == 0 and spares >= 3 %}
+                                    <span class="achievement-tag">💛 Pure Pacifist</span>
+                                {% elseif kills == 0 %}
+                                    <span class="achievement-tag">💛 Pacifist</span>
+                                {% endif %}
+                                {% if playSeconds > 0 and playSeconds <= 180 %}
+                                    <span class="achievement-tag">⚡ Speedrunner</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
