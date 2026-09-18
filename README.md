@@ -4,6 +4,20 @@ A lightweight, standalone 2D Retro RPG & Bullet-Hell web game powered by **HTML5
 
 ---
 
+## 🎮 Live Demo & Screenshots
+
+> 🚀 **Play Online (GitHub Pages):** [https://hzkun001.github.io/flight-bullethell-rpg/](https://hzkun001.github.io/flight-bullethell-rpg/)
+
+| Overworld Exploration (The Petal Bed) | Bullet-Hell Encounter (Boss: Ignis) |
+| :---: | :---: |
+| ![Overworld Exploration](docs/screenshots/gameplay_overworld.png) | ![Bullet-Hell Battle](docs/screenshots/gameplay_battle.png) |
+
+<p align="center">
+  <em>Eksplorasi Overworld 10 Ruangan & Bullet-Hell Battle System dengan Swept-Sphere Continuous Collision Detection (CCD)</em>
+</p>
+
+---
+
 ## Overview & Key Features
 
 - **Custom 2D Canvas Engine:** 60 FPS pixel-art rendering with full delta-time physics (`game-main.js`, `overworld-engine.js`).
