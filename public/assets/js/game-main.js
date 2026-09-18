@@ -19,8 +19,15 @@
         TITLE: 'TITLE',
         OVERWORLD: 'OVERWORLD',
         BATTLE: 'BATTLE',
+        PAUSED: 'PAUSED',
+        GAME_OVER: 'GAME_OVER',
         ENDING: 'ENDING'
     };
+
+    /**
+     * Pause menu entries (index-stable)
+     */
+    const PAUSE_MENU_ITEMS = ['RESUME', 'SAVE', 'STATS', 'RETURN TO TITLE'];
 
     /**
      * Get Base API URL from environment or global
@@ -31,6 +38,22 @@
             base += '/';
         }
         return base;
+    }
+
+    /**
+     * Debug-gated logger for swallowed errors.
+     *
+     * Silent fallbacks hide real failures. Surface them when debug is on
+     * (window.GAME_DEBUG or APP_ENV=development) without spamming in prod.
+     */
+    function safeLog(category, err) {
+        try {
+            const debugOn = (typeof window !== 'undefined' && window.GAME_DEBUG === true);
+            if (!debugOn) return;
+            if (typeof console !== 'undefined' && console.warn) {
+                console.warn('[game:' + category + ']', err);
+            }
+        } catch (_) {}
     }
 
     /**
@@ -119,6 +142,7 @@
                 selectedIndex: 0, // 0: NEW GAME, 1: CONTINUE, 2: LEADERBOARD
                 hasExistingSave: false,
                 saveSummary: null,
+                signatureValid: true,
                 soulTimer: 0,
                 flashTimer: 0
             };
@@ -127,8 +151,26 @@
             this.endingData = null;
             this.endingTimer = 0;
 
+            // Transient HUD notice (cloud/local load, tampered warning)
+            this.loadedFrom = null;
+            this.saveTampered = false;
+            this.hudNotice = '';
+            this.hudNoticeTimer = 0;
+
+            // Pause menu state
+            this.pauseMenu = {
+                selectedIndex: 0,
+                statsVisible: false
+            };
+
+            // Game over state
+            this.gameOverTimer = 0;
+
             // Audio unlocked flag
             this.audioUnlocked = false;
+
+            // Store the stable session id used for API requests
+            this.sessionId = null;
 
             // Bindings
             this.loop = this.loop.bind(this);
@@ -178,6 +220,9 @@
 
             // Bind Event Listeners
             this.bindEvents();
+
+            // Establish the stable session owner token before any save/load
+            this.ensureSessionToken();
 
             // Check for existing save slot
             this.checkExistingSave();
@@ -231,6 +276,34 @@
         }
 
         /**
+         * Fetch (and cache) the session owner token from the backend.
+         *
+         * The backend mints the token on first contact, so saves work even if
+         * the player never opened the /game page (the only other mint point).
+         */
+        async ensureSessionToken() {
+            if (this.sessionId) return this.sessionId;
+
+            try {
+                const url = getApiBaseUrl() + 'api/game/session';
+                if (typeof window === 'undefined' && !url.startsWith('http')) {
+                    return null;
+                }
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                if (res.ok) {
+                    const json = await res.json();
+                    if (json && json.success && json.owner_token) {
+                        this.sessionId = json.owner_token;
+                    }
+                }
+            } catch (err) {
+                safeLog('session', err);
+            }
+
+            return this.sessionId;
+        }
+
+        /**
          * Check for existing save in localStorage and Backend API
          */
         async checkExistingSave(name = 'FRISK') {
@@ -251,7 +324,9 @@
                         }
                     }
                 }
-            } catch (_) {}
+            } catch (err) {
+                safeLog('local-save-check', err);
+            }
 
             // 2. Fetch from FlightPHP Backend API: GET /api/game/save/@name
             try {
@@ -265,6 +340,7 @@
                     if (json && json.success && json.data) {
                         const backendSave = json.data;
                         this.titleMenu.hasExistingSave = true;
+                        this.titleMenu.signatureValid = json.signature_valid !== false;
                         this.titleMenu.saveSummary = {
                             name: backendSave.player_name || name,
                             lv: backendSave.lv || 1,
@@ -273,7 +349,9 @@
                         };
                     }
                 }
-            } catch (_) {}
+            } catch (err) {
+                safeLog('backend-save-check', err);
+            }
         }
 
         /**
@@ -355,11 +433,24 @@
         update(dt = FIXED_DT) {
             this.totalPlaytime += dt;
 
+            // Decay the transient HUD notice
+            if (this.hudNoticeTimer > 0) {
+                this.hudNoticeTimer = Math.max(0, this.hudNoticeTimer - dt);
+                if (this.hudNoticeTimer === 0) {
+                    this.hudNotice = '';
+                }
+            }
+
             switch (this.state) {
                 case GAME_STATES.TITLE:
                     this.updateTitle(dt);
                     break;
                 case GAME_STATES.OVERWORLD:
+                    // [C] opens the pause menu instead of going straight to stats
+                    if (this.input.menu && !this.prevInput.menu) {
+                        this.openPauseMenu();
+                        break;
+                    }
                     if (this.overworld && typeof this.overworld.update === 'function') {
                         this.overworld.update(this.input, dt);
                     }
@@ -369,10 +460,131 @@
                         this.battle.update(this.input, dt);
                     }
                     break;
+                case GAME_STATES.PAUSED:
+                    this.updatePauseMenu(dt);
+                    break;
+                case GAME_STATES.GAME_OVER:
+                    this.updateGameOver(dt);
+                    break;
                 case GAME_STATES.ENDING:
                     this.updateEnding(dt);
                     break;
             }
+        }
+
+        /**
+         * Open the in-game pause menu (freezes the world underneath).
+         */
+        openPauseMenu() {
+            this.pauseMenu.selectedIndex = 0;
+            this.pauseMenu.statsVisible = false;
+            this.resumeState = this.overworld && this.overworld.state ? this.state : GAME_STATES.OVERWORLD;
+            this.state = GAME_STATES.PAUSED;
+            safeAudioChime('graze');
+        }
+
+        /**
+         * Pause menu navigation + actions.
+         */
+        updatePauseMenu(dt) {
+            const pm = this.pauseMenu;
+
+            // [X] closes the stats overlay, or the pause menu itself
+            if (this.input.cancel && !this.prevInput.cancel) {
+                if (pm.statsVisible) {
+                    pm.statsVisible = false;
+                } else {
+                    this.closePauseMenu();
+                }
+                return;
+            }
+
+            if (pm.statsVisible) return;
+
+            if (this.input.up && !this.prevInput.up) {
+                pm.selectedIndex = (pm.selectedIndex - 1 + PAUSE_MENU_ITEMS.length) % PAUSE_MENU_ITEMS.length;
+                safeAudioChime('graze');
+            }
+            if (this.input.down && !this.prevInput.down) {
+                pm.selectedIndex = (pm.selectedIndex + 1) % PAUSE_MENU_ITEMS.length;
+                safeAudioChime('graze');
+            }
+
+            if (this.input.confirm && !this.prevInput.confirm) {
+                switch (PAUSE_MENU_ITEMS[pm.selectedIndex]) {
+                    case 'RESUME':
+                        this.closePauseMenu();
+                        break;
+                    case 'SAVE':
+                        // Manual save into the player's primary slot
+                        if (this.overworld && typeof this.overworld.performSave === 'function') {
+                            this.overworld.performSave();
+                        } else if (this.overworld && typeof this.overworld.autosave === 'function') {
+                            this.overworld.autosave();
+                        }
+                        this.hudNotice = 'Progress saved';
+                        this.hudNoticeTimer = 2.0;
+                        safeAudioChime('save');
+                        break;
+                    case 'STATS':
+                        pm.statsVisible = true;
+                        break;
+                    case 'RETURN TO TITLE':
+                        safeStopBgm();
+                        this.state = GAME_STATES.TITLE;
+                        this.checkExistingSave();
+                        break;
+                }
+            }
+        }
+
+        closePauseMenu() {
+            safeAudioChime('bell');
+            this.state = GAME_STATES.OVERWORLD;
+        }
+
+        /**
+         * Game over screen (player wiped out in battle).
+         */
+        updateGameOver(dt) {
+            this.gameOverTimer += dt;
+
+            if (this.gameOverTimer > 0.8 && this.input.confirm && !this.prevInput.confirm) {
+                // Retry from the last autosave if one exists, else go to title
+                const hasAuto = this.hasLocalAutosave();
+                if (hasAuto) {
+                    this.retryFromAutosave();
+                } else {
+                    this.state = GAME_STATES.TITLE;
+                    this.checkExistingSave();
+                }
+            }
+        }
+
+        hasLocalAutosave() {
+            try {
+                if (typeof localStorage === 'undefined') return false;
+                return localStorage.getItem('undertale_autosave_FRISK') !== null
+                    || localStorage.getItem('undertale_save_FRISK') !== null;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        /**
+         * Retry from the last checkpoint: prefer the dedicated autosave slot,
+         * then fall back to the manual slot. If nothing can be restored, go
+         * back to the title screen rather than resuming an empty world.
+         */
+        async retryFromAutosave() {
+            const ok = await this.continueSavedGame('FRISK');
+            if (!ok) {
+                this.state = GAME_STATES.TITLE;
+                this.checkExistingSave();
+                return;
+            }
+            this.hudNotice = 'Resumed from last checkpoint';
+            this.hudNoticeTimer = 3.0;
         }
 
         /**
@@ -431,7 +643,7 @@
                     gold: 0,
                     exp: 0,
                     dp: 0,
-                    inventory: ['Monster Candy', 'Butterscotch Pie'],
+                    inventory: ['Monster Candy', 'Monster Candy', 'Butterscotch Pie'],
                     x: 160,
                     y: 280,
                     width: 22,
@@ -454,44 +666,91 @@
 
         /**
          * Continue game from saved slot
+         *
+         * Slot priority: manual cloud → autosave cloud → manual local →
+         * autosave local. Tracks the origin so the HUD can tell the player
+         * whether they are on the cloud copy or the local one.
          */
         async continueSavedGame(name = 'FRISK') {
             safeAudioChime('bell');
             let loaded = false;
+            let source = null;
+            let tampered = false;
 
-            // 1. Try Backend API first
-            try {
-                const url = getApiBaseUrl() + 'api/game/save/' + encodeURIComponent(name);
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                if (res.ok) {
-                    const json = await res.json();
-                    if (json && json.success && json.data) {
-                        if (this.overworld) {
-                            this.overworld.deserializeState(json.data);
-                        }
-                        loaded = true;
-                    }
-                }
-            } catch (_) {}
+            const autoSlot = name + '_auto';
+            const cloudSlots = [name, autoSlot];
 
-            // 2. Fall back to localStorage
-            if (!loaded) {
+            // 1. Try Backend API first (manual slot, then autosave slot)
+            for (const slot of cloudSlots) {
+                if (loaded) break;
                 try {
-                    if (typeof localStorage !== 'undefined') {
-                        const localRaw = localStorage.getItem('undertale_save_' + name);
-                        if (localRaw) {
-                            const localData = JSON.parse(localRaw);
+                    const url = getApiBaseUrl() + 'api/game/save/' + encodeURIComponent(slot);
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json && json.success && json.data) {
+                            tampered = json.signature_valid === false;
                             if (this.overworld) {
-                                this.overworld.deserializeState(localData);
+                                this.overworld.deserializeState(json.data);
                             }
                             loaded = true;
+                            source = slot === autoSlot ? 'cloud-autosave' : 'cloud';
                         }
                     }
-                } catch (_) {}
+                } catch (err) {
+                    safeLog('continue-cloud', err);
+                }
             }
+
+            // 2. Fall back to localStorage (manual slot, then autosave slot)
+            if (!loaded) {
+                const localKeys = ['undertale_save_' + name, 'undertale_autosave_' + name];
+                for (const key of localKeys) {
+                    if (loaded) break;
+                    try {
+                        if (typeof localStorage !== 'undefined') {
+                            const localRaw = localStorage.getItem(key);
+                            if (localRaw) {
+                                const localData = JSON.parse(localRaw);
+                                if (this.overworld) {
+                                    this.overworld.deserializeState(localData);
+                                }
+                                loaded = true;
+                                source = key.indexOf('autosave') !== -1 ? 'local-autosave' : 'local';
+                            }
+                        }
+                    } catch (err) {
+                        safeLog('continue-local', err);
+                    }
+                }
+            }
+
+            this.loadedFrom = source;
+            this.saveTampered = tampered;
+
+            // Nothing could be restored: do not drop the player into an empty
+            // world. Report failure so callers (e.g. game-over retry) can fall
+            // back to the title screen instead.
+            if (!loaded) {
+                this.hudNotice = 'No save data found';
+                this.hudNoticeTimer = 3.0;
+                return false;
+            }
+
+            if (tampered) {
+                this.hudNotice = 'Warning: save signature invalid — this save may have been modified.';
+            } else if (source === 'cloud-autosave') {
+                this.hudNotice = 'Loaded from Cloud (autosave)';
+            } else if (source === 'local-autosave') {
+                this.hudNotice = 'Loaded from Local Save (autosave)';
+            } else {
+                this.hudNotice = source === 'cloud' ? 'Loaded from Cloud' : 'Loaded from Local Save';
+            }
+            this.hudNoticeTimer = 4.0;
 
             safeStartBgm('overworld');
             this.state = GAME_STATES.OVERWORLD;
+            return true;
         }
 
         /**
@@ -513,9 +772,15 @@
          */
         handleBattleComplete(monsterKey, result) {
             if (result && result.result === 'game_over') {
-                // Return to Title Screen on Quit
+                // Remember the death so the boss can acknowledge it next time
+                // (Ignis "death memory" meta-dialogue).
+                if (this.overworld && this.overworld.player) {
+                    this.overworld.player.deathCount = (this.overworld.player.deathCount || 0) + 1;
+                }
+                // Show the game-over screen with a retry-from-checkpoint option
                 safeStopBgm();
-                this.state = GAME_STATES.TITLE;
+                this.gameOverTimer = 0;
+                this.state = GAME_STATES.GAME_OVER;
                 return;
             }
 
@@ -531,6 +796,10 @@
 
         /**
          * Save game to FlightPHP backend: POST /api/game/save
+         *
+         * Forwards the full payload (including the rich nested engine
+         * snapshot) so the backend can persist puzzle/monster progress, while
+         * guaranteeing the flat leaderboard/validation fields exist.
          */
         async saveGameToBackend(saveData) {
             try {
@@ -538,7 +807,7 @@
                 if (typeof window === 'undefined' && !url.startsWith('http')) {
                     return;
                 }
-                const payload = {
+                const payload = Object.assign({}, saveData, {
                     player_name: saveData.player_name || 'FRISK',
                     lv: saveData.lv || 1,
                     hp: saveData.hp !== undefined ? saveData.hp : 20,
@@ -547,7 +816,11 @@
                     spares: saveData.spares || 0,
                     playtime_seconds: saveData.playtime_seconds || 0,
                     inventory: saveData.inventory || ['Monster Candy']
-                };
+                });
+
+                // Make sure the session token exists even if this is an
+                // autosave triggered before the boot fetch completed.
+                await this.ensureSessionToken();
 
                 const res = await fetch(url, {
                     method: 'POST',
@@ -568,7 +841,7 @@
                     };
                 }
             } catch (err) {
-                console.warn('Backend save synchronization notice:', err);
+                safeLog('backend-save', err);
             }
         }
 
@@ -616,6 +889,9 @@
             if (this.endingTimer > 2.0 && this.input.confirm && !this.prevInput.confirm) {
                 safeAudioChime('bell');
                 this.state = GAME_STATES.TITLE;
+                // The completed run was submitted to the backend — refresh the
+                // slot so CONTINUE is offered immediately without a reload.
+                this.checkExistingSave();
             }
         }
 
@@ -643,10 +919,136 @@
                         this.battle.render(ctx);
                     }
                     break;
+                case GAME_STATES.PAUSED:
+                    // Draw the frozen world underneath, then the dark overlay
+                    if (this.overworld && typeof this.overworld.render === 'function') {
+                        this.overworld.render(ctx);
+                    }
+                    this.renderPauseMenu(ctx);
+                    break;
+                case GAME_STATES.GAME_OVER:
+                    this.renderGameOver(ctx);
+                    break;
                 case GAME_STATES.ENDING:
                     this.renderEnding(ctx);
                     break;
             }
+
+            this.renderHudNotice(ctx);
+        }
+
+        /**
+         * Render the pause menu overlay with the current player stats.
+         */
+        renderPauseMenu(ctx) {
+            const pm = this.pauseMenu;
+            const p = (this.overworld && this.overworld.player) ? this.overworld.player : {};
+
+            // Dim the frozen world
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+            ctx.fillRect(0, 0, 640, 480);
+
+            // Panel
+            ctx.fillStyle = 'rgba(17, 24, 32, 0.98)';
+            ctx.fillRect(160, 90, 320, 300);
+            ctx.strokeStyle = '#3d8bfd';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(160, 90, 320, 300);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffeb3b';
+            ctx.font = 'bold 20px monospace';
+            ctx.fillText('PAUSED', 320, 128);
+
+            ctx.font = '16px monospace';
+            PAUSE_MENU_ITEMS.forEach((item, idx) => {
+                const isSel = (pm.selectedIndex === idx) && !pm.statsVisible;
+                ctx.fillStyle = isSel ? '#ffff00' : '#c8d3e0';
+                const oy = 175 + idx * 40;
+                ctx.fillText((isSel ? '> ' : '  ') + item, 320, oy);
+            });
+
+            if (pm.statsVisible) {
+                ctx.fillStyle = 'rgba(6, 10, 16, 0.96)';
+                ctx.fillRect(190, 160, 260, 180);
+                ctx.strokeStyle = '#333344';
+                ctx.strokeRect(190, 160, 260, 180);
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '14px monospace';
+                ctx.fillText(`NAME:  ${p.name || 'FRISK'}`, 210, 190);
+                ctx.fillText(`LV:    ${p.lv || 1}`, 210, 214);
+                ctx.fillText(`HP:    ${p.hp || 0}/${p.maxHp || 20}`, 210, 238);
+                ctx.fillText(`KILLS: ${p.kills || 0}`, 210, 262);
+                ctx.fillText(`SPARES:${p.spares || 0}`, 210, 286);
+                const playtime = (this.overworld && this.overworld.playtimeSeconds) || 0;
+                ctx.fillText(`TIME:  ${formatPlaytime(playtime)}`, 210, 310);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#555555';
+            ctx.font = '13px monospace';
+            ctx.fillText('[Z] Select   [X] Back', 320, 372);
+        }
+
+        /**
+         * Render the game over screen.
+         */
+        renderGameOver(ctx) {
+            const grad = ctx.createLinearGradient(0, 0, 0, 480);
+            grad.addColorStop(0, '#0a0000');
+            grad.addColorStop(1, '#2a0000');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 640, 480);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ff3333';
+            ctx.font = 'bold 34px monospace';
+            ctx.fillText('GAME OVER', 320, 200);
+
+            ctx.fillStyle = '#a0a0a0';
+            ctx.font = '15px monospace';
+            ctx.fillText('* Your soul shattered... but determination persists.', 320, 250);
+
+            if (this.gameOverTimer > 0.8) {
+                const bounce = Math.sin(this.gameOverTimer * 5) * 3;
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 16px monospace';
+                const prompt = this.hasLocalAutosave()
+                    ? '[ Press Z / Enter to Load Last Checkpoint ]'
+                    : '[ Press Z / Enter to Return to Title ]';
+                ctx.fillText(prompt, 320, 310 + bounce);
+            }
+        }
+
+        /**
+         * Render the transient top-center HUD notice (cloud/local/tampered).
+         */
+        renderHudNotice(ctx) {
+            if (!this.hudNotice || this.hudNoticeTimer <= 0) return;
+
+            // Fade out over the final second
+            const alpha = Math.min(1, this.hudNoticeTimer);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 13px monospace';
+
+            const text = this.hudNotice;
+            const width = ctx.measureText(text).width + 24;
+            const x = 320 - width / 2;
+            const y = 16;
+
+            ctx.fillStyle = 'rgba(6, 10, 16, 0.85)';
+            ctx.fillRect(x, y, width, 26);
+            ctx.strokeStyle = this.saveTampered ? '#e74c3c' : '#3d8bfd';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, width, 26);
+
+            ctx.fillStyle = this.saveTampered ? '#ff6b6b' : '#e7ecf3';
+            ctx.fillText(text, 320, y + 18);
+            ctx.restore();
         }
 
         /**

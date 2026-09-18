@@ -1,26 +1,17 @@
-# Flight PHP Skeleton
+# UNDERTALE: The Sunken Ruins
 
-Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
-
-This repository is what you get from:
-
-```bash
-composer create-project flightphp/skeleton cool-project-name
-```
-
-It is built so **you can write every line yourself**, following one clear application pattern, and so **AI coding tools succeed** when you choose to use them. Same codebase either way.
+A lightweight, standalone 2D Retro RPG & Bullet-Hell web game powered by **HTML5 Canvas**, **Web Audio API procedural chiptune synthesis**, and a high-performance **Flight PHP REST API** backend with cryptographic save-state verification.
 
 ---
 
-## Who this is for
+## Overview & Key Features
 
-| You… | Start here |
-|------|------------|
-| Want to code the app yourself | [Quick start](#quick-start) → [How you work day to day](#how-you-work-day-to-day) → [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-| Use any AI coding agent | Same as above, then [AI-assisted development](#ai-assisted-development), root **`AGENTS.md`**, and **`SECURITY.md`** |
-| Are comparing to older Flight demos | [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-
-Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. This skeleton’s job is a **default application layout** (folders, DI, config, views, models) so you are not inventing structure on day one.
+- **Custom 2D Canvas Engine:** 60 FPS pixel-art rendering with full delta-time physics (`game-main.js`, `overworld-engine.js`).
+- **Bullet-Hell & Danmaku Battle System:** Bounding arena (Battle Box), Continuous Collision Detection (CCD), 4-color collision matrix, and procedural projectile trajectories (`bullet-engine.js`, `battle-engine.js`).
+- **Procedural Chiptune Audio Synth:** 100% dynamic audio synthesis via Web Audio API without pre-recorded MP3/WAV files, reducing audio asset footprint by 99.8% (`audio-synth.js`).
+- **Exploration & Progression:** 10-room map with puzzles, secret vaults (The Sunken Shrine), NPC dialogue trees, and in-game Journal/Bestiary.
+- **Robust REST API Backend:** FlightPHP 3.x backend providing save/load slots, multi-category leaderboards (Pacifist, Neutral, Genocide), monotonic progression validation, cryptographic token ownership, and rate limiting (`GameApiController.php`, `SaveRepository.php`).
+- **Comprehensive Quality Assurance:** PHPUnit suite + PHPStan Level 8 static analysis + automated headless JavaScript verification & empirical performance benchmark.
 
 ---
 
@@ -163,9 +154,11 @@ Full env→config map: **`AGENTS.md`**.
 | Command | Purpose |
 |---------|---------|
 | `composer start` | PHP built-in server on port 8000 |
-| `composer test` | PHPUnit |
-| `composer analyse` | PHPStan level 8 |
-| `composer check` | PHPUnit + PHPStan |
+| `composer test` | PHPUnit test suite (57 tests) |
+| `composer analyse` | PHPStan static analysis (Level 8) |
+| `composer check` | PHPUnit + PHPStan combined gate |
+| `node tests/test-overworld-engine.js` | Headless 26-test JavaScript verification suite |
+| `node tests/benchmark-engine.js` | Empirical performance, FPS stress & audio benchmark suite |
 | `php runway migrate` | Apply migrations for active driver (`.sql` / `.mysql.sql`) |
 | `php runway --help` | List CLI commands |
 | `php runway config:get` / `config:set` | File config helpers |

@@ -129,6 +129,85 @@ class SaveRepositoryTest extends TestCase
         $this->assertSame('PLAYER_3', $limited[2]['player_name']);
     }
 
+    public function testLeaderboardDeduplicatesByPlayerName(): void
+    {
+        // Same player, two slots — only the best (fastest pacifist) survives.
+        $this->repository->save('alice_slow', [
+            'player_name' => 'ALICE',
+            'kills' => 0,
+            'spares' => 2,
+            'playtime_seconds' => 300,
+        ]);
+        $this->repository->save('alice_fast', [
+            'player_name' => 'ALICE',
+            'kills' => 0,
+            'spares' => 2,
+            'playtime_seconds' => 100,
+        ]);
+        $this->repository->save('bob_slot', [
+            'player_name' => 'BOB',
+            'kills' => 0,
+            'spares' => 1,
+            'playtime_seconds' => 150,
+        ]);
+
+        $board = $this->repository->getLeaderboard(10);
+        $names = array_column($board, 'player_name');
+        $this->assertCount(2, $board, 'Duplicate player names must collapse');
+        $this->assertSame(['ALICE', 'BOB'], $names);
+        $this->assertSame(100, $board[0]['playtime_seconds'], 'Best ALICE run wins');
+    }
+
+    public function testLeaderboardFiltersByRouteCategory(): void
+    {
+        $this->repository->save('paci', [
+            'player_name' => 'PACI',
+            'kills' => 0,
+            'spares' => 3,
+            'playtime_seconds' => 100,
+        ]);
+        $this->repository->save('neut', [
+            'player_name' => 'NEUT',
+            'kills' => 1,
+            'spares' => 1,
+            'playtime_seconds' => 100,
+        ]);
+        $this->repository->save('geno', [
+            'player_name' => 'GENO',
+            'kills' => 5,
+            'spares' => 0,
+            'playtime_seconds' => 100,
+        ]);
+
+        $pacifist = $this->repository->getLeaderboard(10, 'pacifist');
+        $this->assertCount(1, $pacifist);
+        $this->assertSame('PACI', $pacifist[0]['player_name']);
+        $this->assertSame('pacifist', $pacifist[0]['route']);
+
+        $genocide = $this->repository->getLeaderboard(10, 'genocide');
+        $this->assertCount(1, $genocide);
+        $this->assertSame('GENO', $genocide[0]['player_name']);
+
+        $neutral = $this->repository->getLeaderboard(10, 'neutral');
+        $this->assertCount(1, $neutral);
+        $this->assertSame('NEUT', $neutral[0]['player_name']);
+
+        // Unknown category is ignored (returns all)
+        $all = $this->repository->getLeaderboard(10, 'bogus');
+        $this->assertCount(3, $all);
+    }
+
+    public function testLeaderboardEntriesCarryRankAndRoute(): void
+    {
+        $this->repository->save('r1', ['player_name' => 'A', 'kills' => 0, 'spares' => 1, 'playtime_seconds' => 10]);
+        $this->repository->save('r2', ['player_name' => 'B', 'kills' => 0, 'spares' => 1, 'playtime_seconds' => 20]);
+
+        $board = $this->repository->getLeaderboard(10);
+        $this->assertSame(1, $board[0]['rank']);
+        $this->assertSame(2, $board[1]['rank']);
+        $this->assertSame('pacifist', $board[0]['route']);
+    }
+
     public function testSaveAndLoadWithPdoSuccess(): void
     {
         $mockPdo = $this->createMock(SimplePdo::class);

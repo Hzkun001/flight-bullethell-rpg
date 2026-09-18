@@ -19,81 +19,37 @@
 
         html, body {
             width: 100%; height: 100%;
-            background: var(--bg);
+            background: #000;
             color: var(--text);
             font-family: 'Courier New', Courier, monospace;
             overflow: hidden;
         }
 
-        /* ── Fullscreen game wrapper ── */
+        /* ── Fullscreen game wrapper (PS2-style, no chrome) ── */
         #game-shell {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
+            position: fixed;
+            inset: 0;
             width: 100vw;
             height: 100vh;
-            padding: 0.6rem 0.5rem 0.4rem;
-            gap: 0.5rem;
-        }
-
-        /* ── Thin top bar ── */
-        #game-topbar {
-            width: 100%;
-            max-width: 640px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-shrink: 0;
-        }
-
-        #game-topbar .game-title {
-            font-size: 1rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--accent);
-            text-transform: uppercase;
-        }
-
-        #game-topbar .game-nav {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        #game-topbar .game-nav a {
-            color: var(--muted);
-            text-decoration: none;
-            font-size: 0.78rem;
-            padding: 0.2rem 0.55rem;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            transition: color 0.15s, border-color 0.15s;
-        }
-
-        #game-topbar .game-nav a:hover {
-            color: var(--text);
-            border-color: var(--blue);
-        }
-
-        /* ── Viewport / CRT monitor ── */
-        #viewport-container {
-            position: relative;
-            width: 640px;
-            height: 480px;
-            max-width: 100%;
+            height: 100dvh;
             background: #000;
-            border: 3px solid #2a3548;
-            border-radius: 6px;
-            box-shadow:
-                0 0 0 1px #0d1520,
-                0 0 30px rgba(0,0,0,0.9),
-                inset 0 0 12px rgba(0,0,0,0.85);
+            overflow: hidden;
+        }
+
+        /* ── Viewport / CRT monitor — fills the entire screen ── */
+        #viewport-container {
+            position: absolute;
+            inset: 0;
+            background: #000;
             overflow: hidden;
             user-select: none;
-            flex-shrink: 0;
         }
 
         #game-canvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             width: 100%;
             height: 100%;
             display: block;
@@ -201,20 +157,51 @@
             letter-spacing: 0.07em;
         }
 
-        /* ── Touch controls ── */
+        .splash-links {
+            margin-top: 0.9rem;
+            font-size: 0.72rem;
+        }
+
+        .splash-links a {
+            color: var(--muted);
+            text-decoration: none;
+            letter-spacing: 0.08em;
+            border-bottom: 1px solid rgba(46,63,85,0.7);
+            padding-bottom: 1px;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .splash-links a:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* ── Touch controls — floating overlay, hidden until used ── */
         #touch-controls {
-            display: flex;
+            display: none; /* only for coarse-pointer (touch) devices, see media query */
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 30;
             justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            max-width: 640px;
-            padding: 0.6rem 1rem;
-            background: #0e151f;
-            border: 1px solid var(--border);
-            border-radius: 6px;
+            align-items: flex-end;
+            padding: 0.6rem 0.9rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+            background: linear-gradient(to top, rgba(6,10,16,0.72), rgba(6,10,16,0));
             touch-action: manipulation;
             user-select: none;
-            flex-shrink: 0;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+        }
+
+        #touch-controls.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @media (pointer: coarse) {
+            #touch-controls { display: flex; }
         }
 
         /* D-Pad */
@@ -270,28 +257,39 @@
         .action-btn[data-key="KeyX"]:active, .action-btn[data-key="KeyX"].active { background: #2471a3; border-color: #5dade2; transform: scale(0.93); }
         .action-btn[data-key="KeyC"]:active, .action-btn[data-key="KeyC"].active { background: #1e8449; border-color: #27ae60; transform: scale(0.93); }
 
-        /* ── Controls legend ── */
-        #controls-legend {
-            width: 100%;
-            max-width: 640px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.35rem 1.2rem;
-            font-size: 0.72rem;
+        /* ── In-game ESC hint (appears briefly on hover, non-intrusive) ── */
+        #exit-hint {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            z-index: 25;
+            font-size: 0.68rem;
+            letter-spacing: 0.08em;
             color: var(--muted);
-            flex-shrink: 0;
+            text-decoration: none;
+            padding: 0.25rem 0.6rem;
+            border: 1px solid rgba(46,63,85,0.6);
+            border-radius: 4px;
+            background: rgba(6,10,16,0.45);
+            opacity: 0;
+            transition: opacity 0.25s ease, color 0.15s;
+            pointer-events: none;
         }
-        #controls-legend .legend-item span { color: #fff; font-weight: 700; }
 
-        /* ── Responsive: squeeze viewport on small screens ── */
-        @media (max-height: 700px) {
-            #game-shell { padding: 0.3rem 0.5rem 0.3rem; gap: 0.3rem; }
-            #controls-legend { display: none; }
+        #game-shell:hover #exit-hint,
+        #exit-hint:focus-visible {
+            opacity: 1;
+            pointer-events: auto;
         }
 
+        #exit-hint:hover {
+            color: var(--accent);
+            border-color: var(--blue);
+        }
+
+        /* ── Responsive (small screens) ── */
         @media (max-width: 660px) {
-            #viewport-container { width: 100%; height: auto; aspect-ratio: 4/3; }
-            #touch-controls { padding: 0.4rem 0.6rem; }
+            #touch-controls { padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
             .action-btn { width: 48px; height: 48px; }
             .d-pad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); }
         }
@@ -300,16 +298,7 @@
 <body>
 <div id="game-shell">
 
-    <!-- Top bar: title + nav links -->
-    <div id="game-topbar">
-        <span class="game-title">{{ title }}</span>
-        <nav class="game-nav">
-            <a href="{{ base_url }}leaderboard">⚑ Leaderboard</a>
-            <a href="{{ base_url }}">✕ Exit</a>
-        </nav>
-    </div>
-
-    <!-- CRT viewport -->
+    <!-- CRT viewport — fills the whole screen -->
     <div id="viewport-container">
         <canvas id="game-canvas" width="640" height="480"></canvas>
         <div class="crt-scanlines"></div>
@@ -322,11 +311,17 @@
             <p class="splash-subtitle">An Adventure Awaits Beyond the Ruins</p>
             <div class="splash-divider"></div>
             <p class="splash-prompt">▶ Press [Z] or Touch to Begin</p>
-            <p class="splash-hint">Use Arrow / WASD to move &nbsp;·&nbsp; Z Confirm &nbsp;·&nbsp; X Cancel &nbsp;·&nbsp; C Menu</p>
+            <p class="splash-hint">Arrows / WASD move &nbsp;·&nbsp; Z confirm &nbsp;·&nbsp; X cancel &nbsp;·&nbsp; C menu &nbsp;·&nbsp; Esc exit</p>
+            <p class="splash-links">
+                <a href="{{ base_url }}leaderboard">⚑ Hall of Determination</a>
+            </p>
         </div>
     </div>
 
-    <!-- On-screen touch pad (mobile) -->
+    <!-- ESC hint + exit link (opacity 0 until hover) -->
+    <a id="exit-hint" href="{{ base_url }}" title="Exit game">ESC · Exit</a>
+
+    <!-- On-screen touch pad (touch devices only, fades in when used) -->
     <div id="touch-controls">
         <div class="d-pad" aria-label="Directional pad">
             <button type="button" class="dpad-btn dpad-up"    data-key="ArrowUp"    aria-label="Up">▲</button>
@@ -348,18 +343,11 @@
         </div>
     </div>
 
-    <!-- Controls legend -->
-    <div id="controls-legend">
-        <div class="legend-item"><span>[↑↓←→ / WASD]</span> Move</div>
-        <div class="legend-item"><span>[Z / Enter]</span> Confirm / Interact</div>
-        <div class="legend-item"><span>[X / Shift]</span> Cancel / Focus Soul</div>
-        <div class="legend-item"><span>[C / Ctrl]</span> Menu / Stats</div>
-    </div>
-
 </div><!-- #game-shell -->
 
 <script nonce="{{ csp_nonce }}">
     window.GAME_BASE_URL = "{{ base_url }}";
+    window.GAME_DEBUG = {{ app_env == 'development' ? 'true' : 'false' }};
 
     // Dismiss welcome overlay on any key or touch
     (function () {
@@ -385,6 +373,26 @@
         });
     })();
 
+    // Esc = exit to site home (kept out of the visible chrome, PS2-style)
+    (function () {
+        document.addEventListener('keydown', function (e) {
+            if (e.code === 'Escape') {
+                e.preventDefault();
+                window.location.href = "{{ base_url }}";
+            }
+        });
+    })();
+
+    // Reveal floating touch controls the moment a touch device is used
+    (function () {
+        const pad = document.getElementById('touch-controls');
+        if (!pad) return;
+
+        const show = () => pad.classList.add('visible');
+        document.addEventListener('touchstart', show, { once: true, passive: true });
+        document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') show(); }, { passive: true });
+    })();
+
     // Touch controls → simulate KeyboardEvents for game-engine compatibility
     (function () {
         const pad = document.getElementById('touch-controls');
@@ -402,16 +410,37 @@
             btn.addEventListener('pointerup',     e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
             btn.addEventListener('pointercancel', e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
             btn.addEventListener('pointerleave',  e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
+            btn.addEventListener('contextmenu',   e => e.preventDefault());
         });
+    })();
+
+    // Keep the 4:3 canvas centered & letterboxed inside the fullscreen viewport
+    (function () {
+        const canvas = document.getElementById('game-canvas');
+        const viewport = document.getElementById('viewport-container');
+        if (!canvas || !viewport) return;
+
+        function fit() {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            if (!vw || !vh) return;
+            const scale = Math.min(vw / 640, vh / 480);
+            canvas.style.width = Math.round(640 * scale) + 'px';
+            canvas.style.height = Math.round(480 * scale) + 'px';
+        }
+
+        fit();
+        window.addEventListener('resize', fit);
+        window.addEventListener('orientationchange', fit);
     })();
 </script>
 
-<!-- Engine modules -->
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/audio-synth.js"     defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/asset-manager.js"   defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/bullet-engine.js"   defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/battle-engine.js"   defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/overworld-engine.js" defer></script>
-<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/game-main.js"       defer></script>
+<!-- Engine modules (versioned to defeat stale-cache black screens) -->
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/audio-synth.js?v={{ asset_version }}"     defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/asset-manager.js?v={{ asset_version }}"   defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/bullet-engine.js?v={{ asset_version }}"   defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/battle-engine.js?v={{ asset_version }}"   defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/overworld-engine.js?v={{ asset_version }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ base_url }}assets/js/game-main.js?v={{ asset_version }}"       defer></script>
 </body>
 </html>

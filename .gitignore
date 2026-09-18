@@ -16,3 +16,5 @@
 /clover.xml
 /app/storage/saves/*
 !/app/storage/saves/.gitkeep
+/.atl/
+/.codebase-memory/

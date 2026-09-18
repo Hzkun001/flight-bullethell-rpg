@@ -33,6 +33,8 @@ final class Config
         'DB_USERNAME' => 'database.user',
         'DB_PASSWORD' => 'database.password',
         'DB_SQLITE_PATH' => 'database.file_path',
+        'GAME_SIGNATURE_SECRET' => 'game.signature_secret',
+        'GAME_MAX_SAVE_BYTES' => 'game.max_save_bytes',
     ];
 
     /**

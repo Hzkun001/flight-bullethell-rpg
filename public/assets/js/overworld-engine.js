@@ -128,7 +128,8 @@
                 gold: 0,
                 exp: 0,
                 dp: 0,
-                inventory: ['Monster Candy', 'Butterscotch Pie'],
+                deathCount: 0,
+                inventory: ['Monster Candy', 'Monster Candy', 'Butterscotch Pie'],
                 x: 160,
                 y: 280,
                 width: 22,
@@ -171,9 +172,11 @@
             // In-Game Menu State
             this.menu = {
                 active: false,
-                category: 'main', // 'main' | 'item' | 'stat'
+                category: 'main', // 'main' | 'item' | 'stat' | 'journal'
                 selectedIndex: 0,
-                itemIndex: 0
+                itemIndex: 0,
+                journalTab: 0, // 0: Rooms, 1: Monsters, 2: Lore
+                journalScroll: 0
             };
 
             // Puzzle System State (Room 2: Hall of the Prism)
@@ -181,6 +184,12 @@
             this.puzzleExpected = ['red', 'blue', 'orange'];
             this.puzzleSolved = false;
             this.gateOffset = 0; // Animates gate opening
+
+            // Encounter grace period. After any battle ends we ignore touch
+            // encounters for a short window and nudge the player away from the
+            // monster, so a fled fight cannot instantly re-trigger (soft-lock).
+            this.encounterCooldown = 0;
+            this.postBattleMonsterKey = null;
 
             // Monsters roaming in overworld (Room 3)
             this.monsters = {
@@ -232,10 +241,48 @@
                 talkCount: 0
             };
 
+            // Lumen Wisp (Room 6 roaming encounter)
+            this.wisp = {
+                key: 'wisp',
+                name: 'Lumen Wisp',
+                x: 500,
+                y: 200,
+                baseY: 200,
+                width: 28,
+                height: 28,
+                vx: -26,
+                floatTimer: 0,
+                alive: true,
+                defeated: false,
+                spared: false,
+                talkCount: 0
+            };
+
             // Interactive Save Stars
             this.saveStars = {
                 1: { x: 380, y: 260, width: 24, height: 24, animTimer: 0, animFrame: 0 },
                 4: { x: 120, y: 260, width: 24, height: 24, animTimer: 0, animFrame: 0 }
+            };
+
+            // Hidden Vault treasure (optional reward for explorers)
+            this.treasureClaimed = false;
+            this.treasureReward = {
+                item: 'Butterscotch Pie',
+                exp: 15,
+                gold: 25
+            };
+
+            // Per-room collectibles for the expanded map (keyed "roomId:itemId")
+            this.claimedRewards = {};
+            this.claimedSprings = {};
+
+            // Visited rooms (for the mini-map) — start room is always known
+            this.visitedRooms = { 1: true };
+
+            // Journal (in-game log): monsters fought + lore entries read
+            this.journal = {
+                seenMonsters: {},   // key -> { encounters, spared, slain }
+                readLore: {}        // loreId -> true
             };
 
             // Ambient particle systems (petal specks, flame embers, mist)
@@ -275,6 +322,22 @@
                         { x: 600, y: 310, width: 40, height: 170 }, // Right wall bottom
                         { x: 300, y: 80, width: 44, height: 50 } // Delta Rune Pillar
                     ],
+                    npcs: [
+                        {
+                            id: 'froggit_elder',
+                            name: 'Froggit Elder',
+                            x: 480, y: 250, width: 26, height: 26,
+                            color: '#4e9a06',
+                            // Repeatable dialogue after the first hint
+                            dialogue: [
+                                '* "Ribbit, ribbit. A human, here in the Ruins?"',
+                                '* "I am old, but I still remember the way."',
+                                '* "To the east lies the Prism Hall. Mind the colored stones."',
+                                '* "South of the Crossroad is a cavern. The brave find what the timid miss."',
+                                '* "press [C] to open your JOURNAL, little one. Stay determined."'
+                            ]
+                        }
+                    ],
                     doors: [
                         {
                             x: 600, y: 210, width: 40, height: 100,
@@ -308,7 +371,8 @@
                     height: 480,
                     walls: [
                         { x: 0, y: 0, width: 640, height: 100 }, // Top wall
-                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 420, width: 220, height: 60 }, // Bottom wall left
+                        { x: 420, y: 420, width: 220, height: 60 }, // Bottom wall right (gap = grotto door)
                         { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
                         { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
                         { x: 600, y: 0, width: 40, height: 210 }, // Right wall top
@@ -324,6 +388,10 @@
                             x: 600, y: 210, width: 40, height: 100,
                             targetRoom: 3, targetX: 70, targetY: 260,
                             isLocked: () => !this.puzzleSolved
+                        },
+                        {
+                            x: 220, y: 420, width: 200, height: 60,
+                            targetRoom: 8, targetX: 320, targetY: 150
                         }
                     ],
                     inspectables: [
@@ -364,8 +432,10 @@
                     width: 640,
                     height: 480,
                     walls: [
-                        { x: 0, y: 0, width: 640, height: 100 }, // Top wall
-                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 0, width: 250, height: 100 }, // Top wall left
+                        { x: 390, y: 0, width: 250, height: 100 }, // Top wall right (gap = north vault door)
+                        { x: 0, y: 420, width: 240, height: 60 }, // Bottom wall left
+                        { x: 400, y: 420, width: 240, height: 60 }, // Bottom wall right (gap = south cavern door)
                         { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
                         { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
                         { x: 600, y: 0, width: 40, height: 210 }, // Right wall top
@@ -384,6 +454,14 @@
                         {
                             x: 600, y: 210, width: 40, height: 100,
                             targetRoom: 4, targetX: 70, targetY: 260
+                        },
+                        {
+                            x: 250, y: 0, width: 140, height: 100,
+                            targetRoom: 5, targetX: 320, targetY: 360
+                        },
+                        {
+                            x: 240, y: 420, width: 160, height: 60,
+                            targetRoom: 6, targetX: 320, targetY: 150
                         }
                     ],
                     inspectables: [
@@ -393,7 +471,321 @@
                             dialogue: [
                                 '* A weathered signpost reads:',
                                 '* "North-East: Hearth Chamber of the Guardian."',
+                                '* "North: The Hidden Vault — for those who seek."',
+                                '* "South: Whispering Cavern — deeper into the dark."',
                                 '* "Listen closely to the echoes. Not all who wander wish to fight."'
+                            ]
+                        }
+                    ]
+                },
+                5: {
+                    id: 5,
+                    name: 'The Hidden Vault',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 640, height: 100 }, // Top wall
+                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
+                        { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
+                        { x: 600, y: 0, width: 40, height: 480 } // Right wall (solid)
+                    ],
+                    doors: [
+                        {
+                            x: 270, y: 420, width: 100, height: 60,
+                            targetRoom: 3, targetX: 320, targetY: 140
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'vault_plaque',
+                            x: 250, y: 80, width: 140, height: 40,
+                            dialogue: [
+                                '* A tarnished plaque is bolted above the treasure:',
+                                '* "To the kind soul who spares rather than slays —',
+                                '*  the Ruins return your mercy, tenfold."'
+                            ]
+                        },
+                        {
+                            id: 'vault_chest',
+                            x: 300, y: 250, width: 44, height: 40,
+                            isTreasure: true,
+                            dialogue: () => {
+                                if (this.treasureClaimed) {
+                                    return ['* The empty chest stands open. Its gift is already yours.'];
+                                }
+                                return [];
+                            }
+                        }
+                    ]
+                },
+                6: {
+                    id: 6,
+                    name: 'Whispering Cavern',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 220, height: 100 }, // Top wall left
+                        { x: 420, y: 0, width: 220, height: 100 }, // Top wall right (gap = north crossroad door)
+                        { x: 0, y: 420, width: 220, height: 60 }, // Bottom wall left
+                        { x: 420, y: 420, width: 220, height: 60 }, // Bottom wall right (gap = locked gate)
+                        { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
+                        { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
+                        { x: 600, y: 0, width: 40, height: 210 }, // Right wall top
+                        { x: 600, y: 310, width: 40, height: 170 }, // Right wall bottom
+                        // Cavern rock formations
+                        { x: 120, y: 180, width: 60, height: 40 },
+                        { x: 460, y: 300, width: 70, height: 40 }
+                    ],
+                    doors: [
+                        {
+                            x: 220, y: 0, width: 200, height: 100,
+                            targetRoom: 3, targetX: 320, targetY: 380
+                        },
+                        {
+                            x: 600, y: 210, width: 40, height: 100,
+                            targetRoom: 7, targetX: 70, targetY: 260
+                        },
+                        {
+                            x: 220, y: 420, width: 200, height: 60,
+                            targetRoom: 10, targetX: 320, targetY: 150,
+                            requiresItem: 'Rusty Key'
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'cavern_pool',
+                            x: 280, y: 220, width: 120, height: 70,
+                            dialogue: [
+                                '* A still, black pool reflects nothing at all.',
+                                '* Faint whispers seem to rise from its depths:',
+                                '* "...turn back... or go deeper..."',
+                                '* (Something glimmers beneath the surface.)'
+                            ]
+                        },
+                        {
+                            id: 'cavern_echo',
+                            x: 150, y: 120, width: 60, height: 45,
+                            dialogue: [
+                                '* You call out — your voice echoes seven times.',
+                                '* On the seventh echo, a different voice answers.',
+                                '* It sounds... grateful that you came this far.'
+                            ]
+                        }
+                    ]
+                },
+                7: {
+                    id: 7,
+                    name: 'The Forgotten Library',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 640, height: 100 }, // Top wall
+                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
+                        { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
+                        { x: 600, y: 0, width: 40, height: 210 }, // Right wall top
+                        { x: 600, y: 310, width: 40, height: 170 }, // Right wall bottom
+                        // Bookshelf rows
+                        { x: 120, y: 130, width: 140, height: 40 },
+                        { x: 380, y: 130, width: 140, height: 40 },
+                        { x: 120, y: 320, width: 140, height: 40 },
+                        { x: 380, y: 320, width: 140, height: 40 }
+                    ],
+                    doors: [
+                        {
+                            x: 0, y: 210, width: 40, height: 100,
+                            targetRoom: 6, targetX: 560, targetY: 260
+                        }
+                    ],
+                    npcs: [
+                        {
+                            id: 'scribe',
+                            name: 'The Scribe',
+                            x: 320, y: 240, width: 26, height: 26,
+                            color: '#c8b8e8',
+                            dialogue: () => {
+                                const lines = [
+                                    '* A translucent figure pores over the shelves.',
+                                    '* "I have catalogued these Ruins for a thousand years."'
+                                ];
+                                if (!this.claimedRewards['7:library_shelf']) {
+                                    lines.push('* "A loose board near the lower shelf hides something. Look closely."');
+                                } else {
+                                    lines.push('* "You found the stash. Knowledge rewards the curious."');
+                                }
+                                lines.push('* "The Guardian below is not evil. He is only afraid."');
+                                return lines;
+                            }
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'library_tome',
+                            x: 280, y: 120, width: 80, height: 45,
+                            dialogue: [
+                                '* A heavy tome lies open, untouched by dust:',
+                                '* "Chapter VII — The Hearth Guardian\'s Oath."',
+                                '* "Ignis swore to bar the surface from the dead,',
+                                '*  never knowing the barrier would outlive his grief."'
+                            ]
+                        },
+                        {
+                            id: 'library_shelf',
+                            x: 470, y: 300, width: 80, height: 50,
+                            isTreasure: true,
+                            reward: { item: 'Rusty Key', exp: 12, gold: 40 },
+                            dialogue: [
+                                '* Behind a loose shelf board you find a hidden stash!',
+                                '* You gained a Rusty Key, 12 EXP, and 40 GOLD!',
+                                '* (A gate in the Whispering Cavern might want this.)'
+                            ]
+                        }
+                    ]
+                },
+                8: {
+                    id: 8,
+                    name: 'Crystal Grotto',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 220, height: 100 }, // Top wall left
+                        { x: 420, y: 0, width: 220, height: 100 }, // Top wall right (gap = north hall door)
+                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
+                        { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
+                        { x: 600, y: 0, width: 40, height: 210 }, // Right wall top
+                        { x: 600, y: 310, width: 40, height: 170 }, // Right wall bottom
+                        // Crystal clusters
+                        { x: 100, y: 150, width: 50, height: 50 },
+                        { x: 480, y: 150, width: 50, height: 50 }
+                    ],
+                    doors: [
+                        {
+                            x: 220, y: 0, width: 200, height: 100,
+                            targetRoom: 2, targetX: 320, targetY: 380
+                        },
+                        {
+                            x: 270, y: 420, width: 100, height: 60,
+                            targetRoom: 9, targetX: 320, targetY: 150
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'grotto_crystal',
+                            x: 280, y: 200, width: 80, height: 80,
+                            dialogue: [
+                                '* A great azure crystal hums with quiet power.',
+                                '* It seems to resonate with your determination.',
+                                '* (Touching it restores you — but only once.)'
+                            ]
+                        }
+                    ]
+                },
+                9: {
+                    id: 9,
+                    name: 'The Deep Spring',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 220, height: 100 }, // Top wall left
+                        { x: 420, y: 0, width: 220, height: 100 }, // Top wall right (gap = north grotto door)
+                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 0, width: 40, height: 480 },  // Left wall (solid)
+                        { x: 600, y: 0, width: 40, height: 480 } // Right wall (solid)
+                    ],
+                    doors: [
+                        {
+                            x: 220, y: 0, width: 200, height: 100,
+                            targetRoom: 8, targetX: 320, targetY: 380
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'deep_spring',
+                            x: 270, y: 240, width: 100, height: 80,
+                            isSpring: true,
+                            dialogue: [
+                                '* A warm spring glows at the heart of the cavern.',
+                                '* Stepping into it, your wounds close and hope returns.',
+                                '* (HP fully restored. Save your progress.)'
+                            ]
+                        },
+                        {
+                            id: 'spring_stele',
+                            x: 280, y: 100, width: 80, height: 45,
+                            dialogue: [
+                                '* A mossy stele is carved with an old promise:',
+                                '* "Even underground, kindness finds its way to the light."'
+                            ]
+                        }
+                    ],
+                    npcs: [
+                        {
+                            id: 'spring_spirit',
+                            name: 'Spring Spirit',
+                            x: 460, y: 260, width: 24, height: 24,
+                            color: '#8affd8',
+                            dialogue: [
+                                '* A gentle light coalesces into a small, smiling form.',
+                                '* "You carry much weight for one so small."',
+                                '* "Drink from the spring. It remembers every kind soul."',
+                                '* "When your heart is heavy, return here. It will always welcome you."'
+                            ]
+                        }
+                    ]
+                },
+                10: {
+                    id: 10,
+                    name: 'The Sunken Shrine',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 220, height: 100 }, // Top wall left
+                        { x: 420, y: 0, width: 220, height: 100 }, // Top wall right (gap = north cavern gate)
+                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        { x: 0, y: 0, width: 40, height: 480 },  // Left wall (solid)
+                        { x: 600, y: 0, width: 40, height: 480 }, // Right wall (solid)
+                        // Shrine columns
+                        { x: 140, y: 160, width: 30, height: 120 },
+                        { x: 470, y: 160, width: 30, height: 120 }
+                    ],
+                    doors: [
+                        {
+                            x: 220, y: 0, width: 200, height: 100,
+                            targetRoom: 6, targetX: 320, targetY: 380
+                        }
+                    ],
+                    npcs: [
+                        {
+                            id: 'shrine_guardian',
+                            name: 'Forgotten Idol',
+                            x: 320, y: 200, width: 28, height: 28,
+                            color: '#ffb86b',
+                            dialogue: () => {
+                                const keys = [
+                                    '* The idol\'s hollow eyes flicker to life.',
+                                    '* "Few descend this far. Fewer still return with kindness intact."'
+                                ];
+                                if (!this.claimedRewards['10:shrine_altar']) {
+                                    keys.push('* "The altar before me holds one final gift. Take it, determined one."');
+                                } else {
+                                    keys.push('* "You have claimed the Shrine\'s blessing. Walk with light."');
+                                }
+                                return keys;
+                            }
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'shrine_altar',
+                            x: 290, y: 300, width: 60, height: 50,
+                            isTreasure: true,
+                            reward: { item: 'Heart Locket', exp: 30, gold: 80 },
+                            dialogue: [
+                                '* The ancient altar opens, releasing a warm golden light.',
+                                '* You gained a Heart Locket, 30 EXP, and 80 GOLD!',
+                                '* (A treasure for those who truly explored every path.)'
                             ]
                         }
                     ]
@@ -454,6 +846,13 @@
             this.puzzleSequence = [];
             this.puzzleSolved = false;
             this.gateOffset = 0;
+            this.treasureClaimed = false;
+            this.claimedRewards = {};
+            this.claimedSprings = {};
+            this.visitedRooms = { 1: true };
+            this.journal = { seenMonsters: {}, readLore: {} };
+            this.encounterCooldown = 0;
+            this.postBattleMonsterKey = null;
 
             if (this.monsters) {
                 if (this.monsters.hopkins) {
@@ -482,6 +881,16 @@
                 this.ignis.defeated = false;
                 this.ignis.spared = false;
                 this.ignis.talkCount = 0;
+            }
+
+            if (this.wisp) {
+                this.wisp.alive = true;
+                this.wisp.defeated = false;
+                this.wisp.spared = false;
+                this.wisp.talkCount = 0;
+                this.wisp.x = 500;
+                this.wisp.baseY = 200;
+                this.wisp.vx = -26;
             }
 
             this.initRooms();
@@ -534,6 +943,11 @@
 
             // Update Ambient Particles
             this.updateParticles(timeDelta);
+
+            // Decay the post-battle encounter grace period
+            if (this.encounterCooldown > 0) {
+                this.encounterCooldown = Math.max(0, this.encounterCooldown - timeDelta);
+            }
 
             // State Machine Handling
             if (this.state === OVERWORLD_STATES.TRANSITION) {
@@ -779,8 +1193,8 @@
                         }
                     }
 
-                    // Touch encounter check
-                    if (distance(p.x, p.y, hop.x, hop.y) < 26) {
+                    // Touch encounter check (respects post-battle grace period)
+                    if (this.encounterCooldown <= 0 && distance(p.x, p.y, hop.x, hop.y) < 26) {
                         this.triggerEncounter('hopkins');
                         return;
                     }
@@ -797,9 +1211,28 @@
                     if (ghost.x < 370) { ghost.x = 370; ghost.vx = Math.abs(ghost.vx); }
                     if (ghost.x > 530) { ghost.x = 530; ghost.vx = -Math.abs(ghost.vx); }
 
-                    // Touch encounter check
-                    if (distance(p.x, p.y, ghost.x, ghost.y) < 26) {
+                    // Touch encounter check (respects post-battle grace period)
+                    if (this.encounterCooldown <= 0 && distance(p.x, p.y, ghost.x, ghost.y) < 26) {
                         this.triggerEncounter('phantasma');
+                        return;
+                    }
+                }
+            }
+
+            // === ROOM 6: Roaming Lumen Wisp ===
+            if (this.currentRoomId === 6) {
+                const wisp = this.wisp;
+                if (wisp.alive && !wisp.defeated && !wisp.spared) {
+                    // Slow sine-wave drift
+                    wisp.floatTimer += dt * 1.6;
+                    wisp.x += wisp.vx * dt;
+                    wisp.y = wisp.baseY + Math.sin(wisp.floatTimer) * 18;
+
+                    if (wisp.x < 180) { wisp.x = 180; wisp.vx = Math.abs(wisp.vx); }
+                    if (wisp.x > 520) { wisp.x = 520; wisp.vx = -Math.abs(wisp.vx); }
+
+                    if (this.encounterCooldown <= 0 && distance(p.x, p.y, wisp.x, wisp.y) < 26) {
+                        this.triggerEncounter('wisp');
                         return;
                     }
                 }
@@ -809,7 +1242,7 @@
             if (this.currentRoomId === 4) {
                 // Guardian Ignis trigger
                 if (!this.ignis.encountered && !this.ignis.defeated && !this.ignis.spared) {
-                    if (distance(p.x, p.y, this.ignis.x, this.ignis.y) < 65) {
+                    if (this.encounterCooldown <= 0 && distance(p.x, p.y, this.ignis.x, this.ignis.y) < 65) {
                         this.triggerIgnisEncounter();
                         return;
                     }
@@ -847,9 +1280,36 @@
                 }
 
                 if (aabbIntersect(playerBox, door)) {
+                    // Item-gated door: require the key in inventory.
+                    if (door.requiresItem) {
+                        const hasItem = Array.isArray(this.player.inventory)
+                            && this.player.inventory.indexOf(door.requiresItem) !== -1;
+                        if (!hasItem) {
+                            // Only nag once per door until the player steps away.
+                            const nagKey = 'gate:' + this.currentRoomId + ':' + i;
+                            if (!this._gateNag || this._gateNag !== nagKey) {
+                                this._gateNag = nagKey;
+                                playAudioChime('hit');
+                                this.setDialogue([
+                                    '* The iron gate is sealed shut.',
+                                    `* (It needs a ${door.requiresItem} to open.)`
+                                ], 'narrator');
+                            }
+                            return;
+                        }
+                    }
+
+                    // No requirement (or requirement met): open it.
+                    this._gateNag = null;
                     this.startRoomTransition(door.targetRoom, door.targetX, door.targetY);
                     break;
                 }
+            }
+
+            // Clear the nag flag once the player is no longer touching any door.
+            const overlapping = room.doors.some(d => aabbIntersect(playerBox, d));
+            if (!overlapping) {
+                this._gateNag = null;
             }
         }
 
@@ -880,6 +1340,7 @@
                 if (this.transitionAlpha >= 1.0) {
                     this.transitionAlpha = 1.0;
                     this.currentRoomId = tr.roomId;
+                    this.visitedRooms[this.currentRoomId] = true;
                     this.player.x = tr.spawnX;
                     this.player.y = tr.spawnY;
                     tr.phase = 'fadeIn';
@@ -890,6 +1351,8 @@
                     this.transitionAlpha = 0;
                     this.targetTransition = null;
                     this.state = OVERWORLD_STATES.EXPLORING;
+                    // Autosave once we are safely settled in the new room.
+                    this.autosave();
                 }
             }
         }
@@ -932,13 +1395,51 @@
                 }
             }
 
-            // 2. Room Inspectable Props
+            // 2. Talkable NPCs (after the save star so it wins priority)
+            if (room && room.npcs) {
+                for (let i = 0; i < room.npcs.length; i++) {
+                    const npc = room.npcs[i];
+                    const npcBox = {
+                        x: npc.x - npc.width / 2,
+                        y: npc.y - npc.height / 2,
+                        width: npc.width,
+                        height: npc.height
+                    };
+                    if (aabbIntersect(sensorBox, npcBox) ||
+                        distance(p.x, p.y, npc.x, npc.y) < 40) {
+                        const lines = typeof npc.dialogue === 'function' ? npc.dialogue() : npc.dialogue;
+                        if (lines && lines.length > 0) {
+                            // Journal: meeting an NPC records a lore entry
+                            this.journal.readLore['npc:' + (npc.id || 'unknown')] = true;
+                            this.setDialogue(lines, npc.id || 'narrator');
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 3. Room Inspectable Props
             if (room && room.inspectables) {
                 for (let i = 0; i < room.inspectables.length; i++) {
                     const item = room.inspectables[i];
                     if (aabbIntersect(sensorBox, item)) {
+                        // Treasure (custom or the classic vault chest) grants
+                        // its reward once per room+id.
+                        if (item.isTreasure === true) {
+                            this.claimTreasure(item);
+                            return;
+                        }
+
+                        // Healing spring: full heal once per room+id.
+                        if (item.isSpring === true) {
+                            this.useSpring(item);
+                            return;
+                        }
+
                         let lines = typeof item.dialogue === 'function' ? item.dialogue() : item.dialogue;
                         if (lines && lines.length > 0) {
+                            // Journal: reading an inspectable records a lore entry
+                            this.journal.readLore['prop:' + this.currentRoomId + ':' + (item.id || i)] = true;
                             this.setDialogue(lines, 'narrator');
                             return;
                         }
@@ -994,9 +1495,22 @@
          */
         triggerEncounter(monsterKey) {
             playAudioChime('bell');
+            this.recordMonsterSeen(monsterKey);
             if (typeof this.onEncounter === 'function') {
                 this.onEncounter(monsterKey);
             }
+        }
+
+        /**
+         * Record that a monster has been encountered (for the journal).
+         */
+        recordMonsterSeen(monsterKey) {
+            const key = String(monsterKey || '').toLowerCase();
+            if (!key) return;
+            if (!this.journal.seenMonsters[key]) {
+                this.journal.seenMonsters[key] = { encounters: 0, spared: 0, slain: 0 };
+            }
+            this.journal.seenMonsters[key].encounters++;
         }
 
         /**
@@ -1021,6 +1535,15 @@
         resolveMonster(monsterKey, result) {
             const key = String(monsterKey || '').toLowerCase();
 
+            // Journal: remember the outcome for this species
+            this.recordMonsterSeen(key);
+            if (result) {
+                const entry = this.journal.seenMonsters[key] || { encounters: 0, spared: 0, slain: 0 };
+                if ((result.kills || 0) > 0) entry.slain++;
+                if ((result.spares || 0) > 0) entry.spared++;
+                this.journal.seenMonsters[key] = entry;
+            }
+
             // Sync Player Stats
             if (result) {
                 if (result.hp !== undefined) this.player.hp = result.hp;
@@ -1029,6 +1552,9 @@
                 if (result.spares) this.player.spares += result.spares;
                 if (result.gold) this.player.gold += result.gold;
                 if (result.exp) this.player.exp += result.exp;
+                // DP (determination points) is spent during battle and must
+                // carry back, otherwise it silently resets between fights.
+                if (result.dp !== undefined) this.player.dp = Number(result.dp);
 
                 // Level up based on kills
                 this.updatePlayerLevel();
@@ -1067,7 +1593,157 @@
                     this.ignis.x = 220;
                     this.ignis.y = 170;
                 }
+            } else if (key === 'wisp') {
+                if (result.kills > 0) {
+                    this.wisp.alive = false;
+                    this.wisp.defeated = true;
+                } else if (result.spares > 0) {
+                    this.wisp.spared = true;
+                    this.wisp.vx = 0;
+                    this.wisp.x = 420;
+                    this.wisp.baseY = 220;
+                }
             }
+
+            // Post-battle grace: ignore touch encounters briefly and push the
+            // player away from whatever they just fought. Without this, fleeing
+            // a battle leaves the player standing on the monster and the next
+            // frame re-triggers the fight (soft-lock loop).
+            this.encounterCooldown = 1.5;
+            this.postBattleMonsterKey = key;
+            this.nudgePlayerFromMonster(key);
+
+            // Autosave after every resolved battle so progress survives a
+            // closed tab even if the player never touches a SAVE star.
+            this.autosave();
+        }
+
+        /**
+         * Move the player a safe distance away from a monster after a battle
+         * so the encounter cannot immediately re-fire.
+         */
+        nudgePlayerFromMonster(monsterKey) {
+            const key = String(monsterKey || '').toLowerCase();
+            let target = null;
+
+            if (key === 'hopkins') target = this.monsters.hopkins;
+            else if (key === 'phantasma') target = this.monsters.phantasma;
+            else if (key === 'ignis') target = this.ignis;
+            else if (key === 'wisp') target = this.wisp;
+
+            if (!target) return;
+
+            const p = this.player;
+            const dx = p.x - target.x;
+            const dy = p.y - target.y;
+            const dist = Math.hypot(dx, dy) || 1;
+
+            // If already clear of the encounter radius, leave the player be.
+            if (dist >= 48) return;
+
+            const push = 52 - dist;
+            const nx = (dx / dist) * push;
+            const ny = (dy / dist) * push;
+
+            // Clamp inside the playable floor area (40..600 x 100..420).
+            p.x = Math.max(56, Math.min(584, p.x + nx));
+            p.y = Math.max(116, Math.min(404, p.y + ny));
+            p.isMoving = false;
+        }
+
+        /**
+         * Claim a treasure: grants an item, EXP, and gold once.
+         *
+         * Supports the original vault chest (no argument → uses
+         * `treasureClaimed` / `treasureReward`) and per-room custom rewards
+         * declared on the inspectable (`item.reward`), tracked in
+         * `claimedRewards` keyed by "roomId:id".
+         *
+         * @param {object} [item] Inspectable that declared `isTreasure: true`
+         */
+        claimTreasure(item) {
+            // Classic vault chest (no explicit inspectable passed)
+            if (!item) {
+                if (this.treasureClaimed) {
+                    this.setDialogue(['* The empty chest stands open. Its gift is already yours.'], 'narrator');
+                    return;
+                }
+                this.treasureClaimed = true;
+                this.grantReward(this.treasureReward, '* You open the weathered chest...');
+                this.autosave();
+                return;
+            }
+
+            const key = String(this.currentRoomId) + ':' + String(item.id || 'chest');
+            if (this.claimedRewards[key]) {
+                const already = typeof item.dialogue === 'function' ? item.dialogue() : (item.dialogue || []);
+                this.setDialogue(already.length ? already : ['* (This stash is already empty.)'], 'narrator');
+                return;
+            }
+
+            this.claimedRewards[key] = true;
+            this.grantReward(item.reward, '* You find a hidden stash...');
+
+            // Show the item's own dialogue if it supplied any, else a summary.
+            const lines = typeof item.dialogue === 'function' ? item.dialogue() : (item.dialogue || []);
+            if (!lines || lines.length === 0) {
+                const r = item.reward || {};
+                this.setDialogue([
+                    '* You find a hidden stash!',
+                    `* Inside: ${r.item || 'a small treasure'}!`
+                ], 'narrator');
+            }
+
+            this.autosave();
+        }
+
+        /**
+         * Apply a reward bundle (item / exp / gold) to the player with the
+         * given flavour lead-in.
+         *
+         * @param {object} [reward]
+         * @param {string} [lead]
+         */
+        grantReward(reward, lead) {
+            const r = reward || {};
+            playAudioChime('save');
+
+            if (r.item && this.player.inventory.length < 8) {
+                this.player.inventory.push(r.item);
+            }
+            if (r.exp) {
+                this.player.exp = (this.player.exp || 0) + r.exp;
+            }
+            if (r.gold) {
+                this.player.gold = (this.player.gold || 0) + r.gold;
+            }
+
+            this.setDialogue([
+                lead || '* You found something!',
+                `* Inside: ${r.item || 'a small treasure'}!`,
+                `* You gained ${r.exp || 0} EXP and ${r.gold || 0} GOLD.`
+            ], 'narrator');
+        }
+
+        /**
+         * Use a healing spring: restores full HP once per room+id.
+         *
+         * @param {object} item Inspectable that declared `isSpring: true`
+         */
+        useSpring(item) {
+            const key = String(this.currentRoomId) + ':' + String(item.id || 'spring');
+            const lines = typeof item.dialogue === 'function' ? item.dialogue() : (item.dialogue || []);
+
+            if (this.claimedSprings[key]) {
+                this.setDialogue(['* The spring is calm now. (Already restored here.)'], 'narrator');
+                return;
+            }
+
+            this.claimedSprings[key] = true;
+            this.player.hp = this.player.maxHp;
+            playAudioChime('heal');
+            this.setDialogue(lines, 'narrator');
+            this.autosave();
         }
 
         /**
@@ -1165,13 +1841,21 @@
         }
 
         /**
-         * Perform Save to Backend API and Local Storage
+         * Build a complete, rich save payload.
+         *
+         * Flat fields drive the leaderboard/validation; the nested engine
+         * snapshot (player, roomId, puzzle, monsters, ignis) lets CONTINUE
+         * restore real progress — puzzle state and defeated creatures.
+         *
+         * @param {string} slotName Target slot ("FRISK" manual, "FRISK_auto" autosave)
          */
-        performSave() {
-            playAudioChime('save');
-            this.savePrompt.isSaved = true;
-
-            const saveData = {
+        buildSavePayload(slotName) {
+            const snapshot = this.serializeState();
+            return {
+                // Target slot (autosave uses a distinct slot so it never
+                // clobbers the player's manual save)
+                slot: slotName || this.player.name,
+                // Flat fields (leaderboard + server validation)
                 player_name: this.player.name,
                 lv: this.player.lv,
                 hp: this.player.hp,
@@ -1182,10 +1866,42 @@
                 inventory: [...this.player.inventory],
                 gold: this.player.gold,
                 exp: this.player.exp,
-                puzzle_solved: this.puzzleSolved
+                puzzle_solved: this.puzzleSolved,
+                treasure_claimed: this.treasureClaimed,
+                claimed_rewards: { ...this.claimedRewards },
+                claimed_springs: { ...this.claimedSprings },
+                visited_rooms: { ...this.visitedRooms },
+                journal: {
+                    seenMonsters: { ...this.journal.seenMonsters },
+                    readLore: { ...this.journal.readLore }
+                },
+                // Rich nested snapshot (full restore fidelity)
+                player: snapshot.player,
+                roomId: snapshot.roomId,
+                puzzleSequence: snapshot.puzzleSequence,
+                monsters: snapshot.monsters,
+                ignis: snapshot.ignis,
+                dp: this.player.dp || 0
             };
+        }
 
-            // LocalStorage sync
+        /**
+         * Autosave slot key for a given player name.
+         */
+        autosaveSlotName(name) {
+            return (name || this.player.name) + '_auto';
+        }
+
+        /**
+         * Perform Save to Backend API and Local Storage (manual slot)
+         */
+        performSave() {
+            playAudioChime('save');
+            this.savePrompt.isSaved = true;
+
+            const saveData = this.buildSavePayload(this.player.name);
+
+            // LocalStorage sync (manual slot key)
             try {
                 if (typeof localStorage !== 'undefined') {
                     localStorage.setItem('undertale_save_' + this.player.name, JSON.stringify(saveData));
@@ -1193,6 +1909,30 @@
             } catch (_) {}
 
             // External callback for FlightPHP POST /api/game/save
+            if (typeof this.onSave === 'function') {
+                this.onSave(saveData);
+            }
+        }
+
+        /**
+         * Silent autosave at safe checkpoints (room transitions, battle end).
+         *
+         * Writes to a dedicated "<name>_auto" slot so an autosave never
+         * overwrites the player's manual save. No chime / dialog.
+         */
+        autosave() {
+            if (!this.player || !this.player.name) return;
+
+            const autoSlot = this.autosaveSlotName(this.player.name);
+            const saveData = this.buildSavePayload(autoSlot);
+            saveData.autosave = true;
+
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.setItem('undertale_autosave_' + this.player.name, JSON.stringify(saveData));
+                }
+            } catch (_) {}
+
             if (typeof this.onSave === 'function') {
                 this.onSave(saveData);
             }
@@ -1223,11 +1963,11 @@
 
             if (m.category === 'main') {
                 if (input.up && !this.prevInput.up) {
-                    m.selectedIndex = (m.selectedIndex - 1 + 3) % 3;
+                    m.selectedIndex = (m.selectedIndex - 1 + 4) % 4;
                     playAudioChime('graze');
                 }
                 if (input.down && !this.prevInput.down) {
-                    m.selectedIndex = (m.selectedIndex + 1) % 3;
+                    m.selectedIndex = (m.selectedIndex + 1) % 4;
                     playAudioChime('graze');
                 }
 
@@ -1240,6 +1980,11 @@
                         // STAT
                         m.category = 'stat';
                     } else if (m.selectedIndex === 2) {
+                        // JOURNAL
+                        m.category = 'journal';
+                        m.journalTab = 0;
+                        m.journalScroll = 0;
+                    } else if (m.selectedIndex === 3) {
                         // CLOSE
                         this.closeMenu();
                     }
@@ -1286,7 +2031,56 @@
                 if ((input.confirm && !this.prevInput.confirm) || (input.cancel && !this.prevInput.cancel)) {
                     m.category = 'main';
                 }
+            } else if (m.category === 'journal') {
+                this.updateJournal(input);
             }
+        }
+
+        /**
+         * Journal navigation: [left/right] switch tabs, [up/down] scroll.
+         */
+        updateJournal(input) {
+            const m = this.menu;
+
+            if (input.cancel && !this.prevInput.cancel) {
+                m.category = 'main';
+                playAudioChime('graze');
+                return;
+            }
+
+            // Left / Right cycle tabs (Rooms -> Monsters -> Lore)
+            if ((input.left && !this.prevInput.left)) {
+                m.journalTab = (m.journalTab - 1 + 3) % 3;
+                m.journalScroll = 0;
+                playAudioChime('graze');
+            }
+            if ((input.right && !this.prevInput.right)) {
+                m.journalTab = (m.journalTab + 1) % 3;
+                m.journalScroll = 0;
+                playAudioChime('graze');
+            }
+
+            const rows = this.journalRowCount(m.journalTab);
+            if (input.up && !this.prevInput.up) {
+                m.journalScroll = Math.max(0, m.journalScroll - 1);
+                playAudioChime('graze');
+            }
+            if (input.down && !this.prevInput.down) {
+                m.journalScroll = Math.min(Math.max(0, rows - 1), m.journalScroll + 1);
+                playAudioChime('graze');
+            }
+        }
+
+        /**
+         * Number of rows in a journal tab (for scroll clamping).
+         */
+        journalRowCount(tab) {
+            const roomIds = Object.keys(this.visitedRooms).map(Number).sort((a, b) => a - b);
+            const monsterKeys = Object.keys(this.journal.seenMonsters).sort();
+            const loreKeys = Object.keys(this.journal.readLore).sort();
+            if (tab === 0) return roomIds.length;
+            if (tab === 1) return monsterKeys.length;
+            return loreKeys.length;
         }
 
         closeMenu() {
@@ -1475,6 +2269,118 @@
                 ctx.fillStyle = `rgba(0, 0, 0, ${this.transitionAlpha})`;
                 ctx.fillRect(0, 0, 640, 480);
             }
+
+            // 10. Mini-map (exploration aid), hidden during menus/dialogue
+            if (this.state === OVERWORLD_STATES.EXPLORING || this.state === OVERWORLD_STATES.TRANSITION) {
+                this.renderMiniMap(ctx);
+            }
+        }
+
+        /**
+         * Mini-map of the Sunken Ruins, drawn top-right.
+         *
+         * Only visited rooms are revealed; the current room pulses. Layout is a
+         * hand-tuned grid that mirrors the in-game compass directions.
+         */
+        renderMiniMap(ctx) {
+            // Grid coordinates (col, row) for each room on the mini-map
+            const layout = {
+                1: { c: 0, r: 1, name: 'Petal Bed' },
+                2: { c: 1, r: 1, name: 'Hall of Prism' },
+                3: { c: 2, r: 1, name: 'Crossroad' },
+                4: { c: 3, r: 1, name: 'Hearth' },
+                5: { c: 2, r: 0, name: 'Vault' },
+                6: { c: 2, r: 2, name: 'Cavern' },
+                7: { c: 3, r: 2, name: 'Library' },
+                8: { c: 1, r: 2, name: 'Grotto' },
+                9: { c: 1, r: 3, name: 'Spring' },
+                10: { c: 2, r: 3, name: 'Shrine' }
+            };
+
+            const cell = 24;
+            const pad = 6;
+            const cols = 4;
+            const rows = 4;
+            const panelW = cols * cell + pad * 2;
+            const panelH = rows * cell + pad * 2 + 14;
+            const px = 640 - panelW - 10;
+            const py = 10;
+
+            // Panel background
+            ctx.fillStyle = 'rgba(6, 10, 16, 0.78)';
+            ctx.fillRect(px, py, panelW, panelH);
+            ctx.strokeStyle = 'rgba(76, 50, 110, 0.9)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px, py, panelW, panelH);
+
+            // Title
+            ctx.fillStyle = '#8b9bb4';
+            ctx.font = '9px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('MAP', px + pad, py + 10);
+
+            const pulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.5;
+
+            // Draw connection lines + room cells for visited rooms
+            for (const idStr of Object.keys(layout)) {
+                const id = Number(idStr);
+                const L = layout[id];
+                const cx = px + pad + L.c * cell + cell / 2;
+                const cy = py + 14 + pad + L.r * cell + cell / 2;
+                const visited = !!this.visitedRooms[id];
+                const isCurrent = (id === this.currentRoomId);
+
+                if (!visited && !isCurrent) {
+                    // Unknown room: faint dotted square
+                    ctx.strokeStyle = 'rgba(90, 100, 120, 0.25)';
+                    ctx.strokeRect(cx - 8, cy - 6, 16, 12);
+                    continue;
+                }
+
+                // Connections to adjacent visited rooms
+                const room = this.rooms[id];
+                if (room && room.doors) {
+                    ctx.strokeStyle = 'rgba(140, 160, 190, 0.5)';
+                    ctx.lineWidth = 1;
+                    room.doors.forEach(d => {
+                        const tL = layout[d.targetRoom];
+                        if (!tL) return;
+                        if (!this.visitedRooms[d.targetRoom] && d.targetRoom !== this.currentRoomId) return;
+                        const tx = px + pad + tL.c * cell + cell / 2;
+                        const ty = py + 14 + pad + tL.r * cell + cell / 2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+                        ctx.lineTo(tx, ty);
+                        ctx.stroke();
+                    });
+                }
+
+                // Room cell
+                let fill = '#221a34';
+                if (isCurrent) {
+                    fill = `rgba(255, 235, 59, ${0.55 + pulse * 0.4})`;
+                } else if (visited) {
+                    fill = '#3a2d55';
+                }
+                ctx.fillStyle = fill;
+                ctx.fillRect(cx - 8, cy - 6, 16, 12);
+                ctx.strokeStyle = isCurrent ? '#ffeb3b' : '#6a5a90';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cx - 8, cy - 6, 16, 12);
+
+                // Room number
+                ctx.fillStyle = isCurrent ? '#1a1a1a' : '#c8b8e8';
+                ctx.font = '8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(String(id), cx, cy + 3);
+            }
+
+            // Current room name label
+            const cur = layout[this.currentRoomId];
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#e7ecf3';
+            ctx.font = '8px "Courier New", monospace';
+            ctx.fillText(cur ? cur.name : '', px + panelW / 2, py + panelH - 4);
         }
 
         /**
@@ -1533,7 +2439,7 @@
          */
         renderDoorways(ctx, roomId) {
             // East Doorway Archway
-            if (roomId === 1 || roomId === 2 || roomId === 3) {
+            if (roomId === 1 || roomId === 2 || roomId === 3 || roomId === 6) {
                 ctx.fillStyle = '#0e0817';
                 ctx.fillRect(596, 210, 44, 100);
                 ctx.strokeStyle = '#4c326e';
@@ -1541,11 +2447,78 @@
             }
 
             // West Doorway Archway
-            if (roomId === 2 || roomId === 3 || roomId === 4) {
+            if (roomId === 2 || roomId === 3 || roomId === 4 || roomId === 7) {
                 ctx.fillStyle = '#0e0817';
                 ctx.fillRect(0, 210, 44, 100);
                 ctx.strokeStyle = '#4c326e';
                 ctx.strokeRect(0, 210, 44, 100);
+            }
+
+            // North Doorways: vault (3), cavern (6), grotto (8), spring (9)
+            if (roomId === 3 || roomId === 6 || roomId === 8 || roomId === 9) {
+                ctx.fillStyle = '#0e0817';
+                ctx.fillRect(250, 0, 140, 104);
+                ctx.strokeStyle = '#4c326e';
+                ctx.strokeRect(250, 0, 140, 104);
+                // Faint vault/grotto glow
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.06)';
+                ctx.fillRect(260, 0, 120, 100);
+            }
+
+            // South Doorways: vault back to 3 (5), crossroad→cavern (3),
+            // grotto→spring (8), spring/whispering back (9 & 6 opening handled below)
+            if (roomId === 5 || roomId === 9) {
+                ctx.fillStyle = '#0e0817';
+                ctx.fillRect(270, 416, 100, 64);
+                ctx.strokeStyle = '#4c326e';
+                ctx.strokeRect(270, 416, 100, 64);
+            }
+
+            // Room 3 south door to Whispering Cavern (wider opening)
+            if (roomId === 3) {
+                ctx.fillStyle = '#0e0817';
+                ctx.fillRect(240, 416, 160, 64);
+                ctx.strokeStyle = '#4c326e';
+                ctx.strokeRect(240, 416, 160, 64);
+            }
+
+            // Room 2 south door to Crystal Grotto
+            if (roomId === 2) {
+                ctx.fillStyle = '#0e0817';
+                ctx.fillRect(220, 416, 200, 64);
+                ctx.strokeStyle = '#4c326e';
+                ctx.strokeRect(220, 416, 200, 64);
+            }
+
+            // Room 6 south gate to the Sunken Shrine (iron portcullis look)
+            if (roomId === 6) {
+                const hasKey = Array.isArray(this.player.inventory)
+                    && this.player.inventory.indexOf('Rusty Key') !== -1;
+                ctx.fillStyle = hasKey ? '#0e0817' : '#2a1010';
+                ctx.fillRect(220, 416, 200, 64);
+                ctx.strokeStyle = hasKey ? '#4c326e' : '#c0392b';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(220, 416, 200, 64);
+                if (!hasKey) {
+                    // Portcullis bars
+                    ctx.strokeStyle = '#7a2f28';
+                    ctx.lineWidth = 3;
+                    for (let bx = 240; bx <= 400; bx += 20) {
+                        ctx.beginPath();
+                        ctx.moveTo(bx, 420);
+                        ctx.lineTo(bx, 478);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Room 10 north gate back to the Cavern
+            if (roomId === 10) {
+                ctx.fillStyle = '#0e0817';
+                ctx.fillRect(220, 0, 200, 100);
+                ctx.strokeStyle = '#6a5a90';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(220, 0, 200, 100);
             }
 
             // Room 4: North Grand Surface Gate
@@ -1732,6 +2705,258 @@
                     ctx.fillRect(318, 208, 3, 2);
                 }
             }
+
+            // === ROOM 5: The Hidden Vault — Plaque & Treasure Chest ===
+            if (roomId === 5) {
+                // Warm vault ambience glow
+                const vaultGlow = ctx.createRadialGradient(320, 260, 20, 320, 260, 240);
+                vaultGlow.addColorStop(0, 'rgba(255, 215, 0, 0.12)');
+                vaultGlow.addColorStop(1, 'rgba(255, 215, 0, 0)');
+                ctx.fillStyle = vaultGlow;
+                ctx.fillRect(40, 100, 560, 320);
+
+                // Tarnished plaque on the north wall
+                ctx.fillStyle = '#6b5a2e';
+                ctx.fillRect(250, 80, 140, 40);
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(250, 80, 140, 40);
+                ctx.fillStyle = '#2a2410';
+                for (let ly = 92; ly <= 106; ly += 7) {
+                    ctx.fillRect(262, ly, 116, 2);
+                }
+
+                // Treasure Chest
+                const chestX = 300;
+                const chestY = 250;
+                const isOpen = this.treasureClaimed;
+
+                // Chest body
+                ctx.fillStyle = isOpen ? '#4a3a1a' : '#7a5c24';
+                ctx.fillRect(chestX, chestY, 44, 30);
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(chestX, chestY, 44, 30);
+
+                if (isOpen) {
+                    // Open lid tilted back
+                    ctx.fillStyle = '#5a4520';
+                    ctx.fillRect(chestX - 4, chestY - 12, 52, 12);
+                    ctx.strokeRect(chestX - 4, chestY - 12, 52, 12);
+                    // Empty interior shadow
+                    ctx.fillStyle = '#1a1408';
+                    ctx.fillRect(chestX + 4, chestY + 4, 36, 20);
+                } else {
+                    // Closed lid
+                    ctx.fillStyle = '#8a6a2c';
+                    ctx.fillRect(chestX, chestY - 12, 44, 14);
+                    ctx.strokeRect(chestX, chestY - 12, 44, 14);
+                    // Lock plate + sparkle
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(chestX + 18, chestY - 4, 8, 10);
+                    const sparkle = Math.sin(this.playtimeSeconds * 4) > 0 ? 1 : 0;
+                    if (sparkle) {
+                        ctx.fillStyle = '#fffde7';
+                        ctx.fillRect(chestX + 40, chestY - 20, 4, 4);
+                        ctx.fillRect(chestX + 2, chestY - 18, 3, 3);
+                    }
+                }
+            }
+
+            // === ROOM 6: Whispering Cavern — dark pool & rock echo ===
+            if (roomId === 6) {
+                // Gloomier floor tint
+                ctx.fillStyle = 'rgba(10, 6, 20, 0.35)';
+                ctx.fillRect(40, 100, 560, 320);
+
+                // Rock formations
+                ctx.fillStyle = '#1a1725';
+                ctx.fillRect(120, 180, 60, 40);
+                ctx.fillRect(460, 300, 70, 40);
+                ctx.strokeStyle = '#2e2740';
+                ctx.strokeRect(120, 180, 60, 40);
+                ctx.strokeRect(460, 300, 70, 40);
+
+                // Still black pool
+                ctx.fillStyle = '#05030c';
+                ctx.beginPath();
+                ctx.ellipse(340, 255, 60, 34, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#3a2f55';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                // Glimmer beneath surface
+                const shimmer = 0.4 + Math.sin(this.playtimeSeconds * 3) * 0.3;
+                ctx.fillStyle = `rgba(120, 200, 255, ${shimmer})`;
+                ctx.fillRect(332, 248, 16, 3);
+            }
+
+            // === ROOM 7: The Forgotten Library — shelves & tomes ===
+            if (roomId === 7) {
+                // Warm lamp glow
+                const lamp = ctx.createRadialGradient(320, 200, 20, 320, 200, 260);
+                lamp.addColorStop(0, 'rgba(255, 200, 120, 0.10)');
+                lamp.addColorStop(1, 'rgba(255, 200, 120, 0)');
+                ctx.fillStyle = lamp;
+                ctx.fillRect(40, 100, 560, 320);
+
+                // Bookshelves
+                ctx.fillStyle = '#4a3520';
+                ctx.fillRect(120, 130, 140, 40);
+                ctx.fillRect(380, 130, 140, 40);
+                ctx.fillRect(120, 320, 140, 40);
+                ctx.fillRect(380, 320, 140, 40);
+                // Books (colored spines)
+                const spines = ['#8a3b2e', '#2e5c8a', '#3b7a3b', '#8a7a2e', '#6a2e8a'];
+                [120, 380].forEach(sx => {
+                    [130, 320].forEach(sy => {
+                        for (let b = 0; b < 8; b++) {
+                            ctx.fillStyle = spines[(b + Math.floor(sy / 10)) % spines.length];
+                            ctx.fillRect(sx + 6 + b * 16, sy + 6, 12, 28);
+                        }
+                    });
+                });
+
+                // Open tome display (center)
+                ctx.fillStyle = '#d8cba8';
+                ctx.fillRect(280, 120, 80, 45);
+                ctx.strokeStyle = '#5a4a2e';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(280, 120, 80, 45);
+                ctx.strokeStyle = '#8a7a55';
+                ctx.beginPath();
+                ctx.moveTo(320, 120);
+                ctx.lineTo(320, 165);
+                ctx.stroke();
+
+                // Hidden stash (drawn open if already claimed)
+                const stashKey = '7:library_shelf';
+                const claimed = !!this.claimedRewards[stashKey];
+                ctx.fillStyle = claimed ? '#3a2a12' : '#6a5024';
+                ctx.fillRect(470, 300, 80, 50);
+                ctx.strokeStyle = '#caa53d';
+                ctx.strokeRect(470, 300, 80, 50);
+                if (!claimed) {
+                    const gl = Math.sin(this.playtimeSeconds * 4) > 0;
+                    if (gl) {
+                        ctx.fillStyle = '#fffde7';
+                        ctx.fillRect(505, 315, 6, 6);
+                    }
+                }
+            }
+
+            // === ROOM 8: Crystal Grotto — azure crystals ===
+            if (roomId === 8) {
+                const glow = ctx.createRadialGradient(320, 240, 20, 320, 240, 260);
+                glow.addColorStop(0, 'rgba(80, 180, 255, 0.14)');
+                glow.addColorStop(1, 'rgba(80, 180, 255, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(40, 100, 560, 320);
+
+                // Crystal clusters
+                const drawCrystal = (cx, cy, h, col) => {
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy - h);
+                    ctx.lineTo(cx + 14, cy);
+                    ctx.lineTo(cx, cy + 6);
+                    ctx.lineTo(cx - 14, cy);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                };
+                drawCrystal(125, 175, 34, '#3d8bfd');
+                drawCrystal(150, 185, 24, '#5aa0ff');
+                drawCrystal(505, 175, 34, '#3d8bfd');
+                drawCrystal(480, 185, 24, '#5aa0ff');
+
+                // Central resonance crystal (heal indicator)
+                const pulse = 0.5 + Math.sin(this.playtimeSeconds * 3) * 0.3;
+                ctx.fillStyle = `rgba(140, 210, 255, ${0.35 + pulse * 0.3})`;
+                ctx.beginPath();
+                ctx.moveTo(320, 170);
+                ctx.lineTo(360, 240);
+                ctx.lineTo(320, 300);
+                ctx.lineTo(280, 240);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#cfe8ff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // === ROOM 9: The Deep Spring — glowing spring & stele ===
+            if (roomId === 9) {
+                // Serene green-cyan glow
+                const springGlow = ctx.createRadialGradient(320, 280, 20, 320, 280, 260);
+                springGlow.addColorStop(0, 'rgba(90, 255, 200, 0.16)');
+                springGlow.addColorStop(1, 'rgba(90, 255, 200, 0)');
+                ctx.fillStyle = springGlow;
+                ctx.fillRect(40, 100, 560, 320);
+
+                // Mossy stele
+                ctx.fillStyle = '#3f5a3f';
+                ctx.fillRect(280, 100, 80, 45);
+                ctx.strokeStyle = '#6a8a6a';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(280, 100, 80, 45);
+                ctx.fillStyle = '#9ab89a';
+                for (let ly = 112; ly <= 132; ly += 8) {
+                    ctx.fillRect(292, ly, 56, 2);
+                }
+
+                // Glowing spring pool
+                const ripple = Math.sin(this.playtimeSeconds * 2) * 4;
+                ctx.fillStyle = '#1a4a3a';
+                ctx.beginPath();
+                ctx.ellipse(320, 280, 50 + ripple, 30 + ripple * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(120, 255, 210, 0.55)';
+                ctx.beginPath();
+                ctx.ellipse(320, 280, 34 + ripple * 0.6, 20 + ripple * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#8affd8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(320, 280, 50 + ripple, 30 + ripple * 0.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // === ROOM 10: The Sunken Shrine — idol, columns & altar ===
+            if (roomId === 10) {
+                // Solemn amber glow
+                const shrineGlow = ctx.createRadialGradient(320, 240, 20, 320, 240, 260);
+                shrineGlow.addColorStop(0, 'rgba(255, 184, 107, 0.16)');
+                shrineGlow.addColorStop(1, 'rgba(255, 184, 107, 0)');
+                ctx.fillStyle = shrineGlow;
+                ctx.fillRect(40, 100, 560, 320);
+
+                // Ancient columns
+                ctx.fillStyle = '#5a4a2e';
+                ctx.fillRect(140, 160, 30, 120);
+                ctx.fillRect(470, 160, 30, 120);
+                ctx.strokeStyle = '#8a7a4e';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(140, 160, 30, 120);
+                ctx.strokeRect(470, 160, 30, 120);
+
+                // Altar
+                const claimed = !!this.claimedRewards['10:shrine_altar'];
+                ctx.fillStyle = claimed ? '#4a3a20' : '#7a6030';
+                ctx.fillRect(290, 300, 60, 50);
+                ctx.strokeStyle = '#e0b060';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(290, 300, 60, 50);
+                if (!claimed) {
+                    const pulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.5;
+                    ctx.fillStyle = `rgba(255, 220, 140, ${0.5 + pulse * 0.4})`;
+                    ctx.beginPath();
+                    ctx.arc(320, 290, 7 + pulse * 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
         }
 
         /**
@@ -1783,6 +3008,18 @@
                 render: () => this.renderPlayer(ctx)
             });
 
+            // 1b. NPCs in the current room
+            const curRoom = this.rooms[this.currentRoomId];
+            if (curRoom && curRoom.npcs) {
+                curRoom.npcs.forEach(npc => {
+                    renderables.push({
+                        type: 'npc',
+                        y: npc.y,
+                        render: () => this.renderNpc(ctx, npc)
+                    });
+                });
+            }
+
             // 2. Roaming Monsters (Room 3)
             if (this.currentRoomId === 3) {
                 const hop = this.monsters.hopkins;
@@ -1813,9 +3050,53 @@
                 });
             }
 
+            // 3b. Lumen Wisp (Room 6)
+            if (this.currentRoomId === 6 && !this.wisp.defeated) {
+                renderables.push({
+                    type: 'wisp',
+                    y: this.wisp.y,
+                    render: () => this.renderOverworldWisp(ctx, this.wisp)
+                });
+            }
+
             // Sort by Y position for standard 2.5D retro RPG depth sorting
             renderables.sort((a, b) => a.y - b.y);
             renderables.forEach(r => r.render());
+        }
+
+        /**
+         * Render the roaming Lumen Wisp (Room 6) — a soft glowing orb.
+         */
+        renderOverworldWisp(ctx, wisp) {
+            const pulse = 0.5 + Math.sin(this.playtimeSeconds * 5) * 0.5;
+
+            // Outer glow
+            const glow = ctx.createRadialGradient(wisp.x, wisp.y, 2, wisp.x, wisp.y, 22);
+            glow.addColorStop(0, `rgba(180, 230, 255, ${0.5 + pulse * 0.3})`);
+            glow.addColorStop(1, 'rgba(180, 230, 255, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(wisp.x, wisp.y, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Core
+            ctx.fillStyle = wisp.spared ? '#fff2a8' : '#dff2ff';
+            ctx.beginPath();
+            ctx.arc(wisp.x, wisp.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(wisp.x - 2, wisp.y - 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Golden aura when spared
+            if (wisp.spared) {
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(wisp.x, wisp.y, 16, 0, Math.PI * 2);
+                ctx.stroke();
+            }
         }
 
         /**
@@ -1853,6 +3134,50 @@
                 ctx.fillRect(p.x - 8, p.y - 16, 16, 20);
                 ctx.fillStyle = '#ffdbac';
                 ctx.fillRect(p.x - 6, p.y - 24, 12, 10);
+            }
+        }
+
+        /**
+         * Render a talkable NPC (friendly creature) with a gentle bob and a
+         * speech indicator when the player is close enough to interact.
+         */
+        renderNpc(ctx, npc) {
+            const bob = Math.sin(this.playtimeSeconds * 2 + npc.x) * 2;
+            const cx = npc.x;
+            const cy = npc.y + bob;
+            const w = npc.width;
+
+            // Drop shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(cx, npc.y + w / 2, w * 0.5, w * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body
+            ctx.fillStyle = npc.color || '#8affd8';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, w * 0.5, w * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#0a0f19';
+            ctx.fillRect(cx - w * 0.22, cy - w * 0.16, 3, 4);
+            ctx.fillRect(cx + w * 0.10, cy - w * 0.16, 3, 4);
+
+            // Soft glow aura
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, w * 0.62, w * 0.66, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Interaction hint when the player is nearby
+            const p = this.player;
+            if (distance(p.x, p.y, npc.x, npc.y) < 56) {
+                ctx.fillStyle = '#ffeb3b';
+                ctx.font = 'bold 12px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('!', cx, cy - w * 0.8);
             }
         }
 
@@ -2084,7 +3409,7 @@
             ctx.lineWidth = 3;
             ctx.strokeRect(40, 70, 130, 150);
 
-            const options = ['ITEM', 'STAT', 'CLOSE'];
+            const options = ['ITEM', 'STAT', 'JOURNAL', 'CLOSE'];
             ctx.font = '16px monospace';
             ctx.textAlign = 'left';
 
@@ -2145,6 +3470,171 @@
                 ctx.fillText(`GOLD  ${this.player.gold}`, 210, 260);
                 ctx.fillText(`KILLS: ${this.player.kills}  SPARES: ${this.player.spares}`, 210, 290);
             }
+
+            // Submenu: JOURNAL (full-width log)
+            if (m.category === 'journal') {
+                this.renderJournal(ctx);
+            }
+        }
+
+        /**
+         * Render the journal overlay: Rooms / Monsters / Lore tabs.
+         */
+        renderJournal(ctx) {
+            const m = this.menu;
+
+            // Full-width panel
+            ctx.fillStyle = '#0b0f16';
+            ctx.fillRect(30, 60, 580, 360);
+            ctx.strokeStyle = '#ffeb3b';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(30, 60, 580, 360);
+            ctx.strokeStyle = '#3a2d55';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(36, 66, 568, 348);
+
+            // Title
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffeb3b';
+            ctx.font = 'bold 16px "Courier New", monospace';
+            ctx.fillText('JOURNAL', 50, 86);
+
+            // Tabs
+            const tabs = ['ROOMS', 'MONSTERS', 'LORE'];
+            const tabX = [230, 330, 450];
+            ctx.font = '13px "Courier New", monospace';
+            tabs.forEach((tab, idx) => {
+                const active = (m.journalTab === idx);
+                ctx.fillStyle = active ? '#ffff00' : '#7a8aa4';
+                ctx.fillText(tab, tabX[idx], 86);
+                if (active) {
+                    ctx.fillRect(tabX[idx], 90, ctx.measureText(tab).width, 2);
+                }
+            });
+
+            // Divider
+            ctx.strokeStyle = '#3a2d55';
+            ctx.beginPath();
+            ctx.moveTo(44, 98);
+            ctx.lineTo(596, 98);
+            ctx.stroke();
+
+            ctx.font = '13px "Courier New", monospace';
+            const rowH = 26;
+            const top = 120;
+
+            if (m.journalTab === 0) {
+                this.renderJournalRooms(ctx, top, rowH);
+            } else if (m.journalTab === 1) {
+                this.renderJournalMonsters(ctx, top, rowH);
+            } else {
+                this.renderJournalLore(ctx, top, rowH);
+            }
+
+            // Footer hint
+            ctx.fillStyle = '#555f70';
+            ctx.font = '12px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('[<] [>] tabs   [^] [v] scroll   [X] back', 320, 408);
+        }
+
+        renderJournalRooms(ctx, top, rowH) {
+            const m = this.menu;
+            const ids = Object.keys(this.visitedRooms).map(Number).sort((a, b) => a - b);
+            const maxRows = 9;
+            const start = Math.min(m.journalScroll, Math.max(0, ids.length - maxRows));
+
+            if (ids.length === 0) {
+                ctx.fillStyle = '#7a8aa4';
+                ctx.fillText('(No rooms explored yet)', 60, top + 10);
+                return;
+            }
+
+            for (let r = 0; r < maxRows && (start + r) < ids.length; r++) {
+                const id = ids[start + r];
+                const room = this.rooms[id];
+                const y = top + r * rowH;
+                const isCurrent = (id === this.currentRoomId);
+
+                ctx.fillStyle = isCurrent ? '#ffff00' : '#d8d8d8';
+                ctx.textAlign = 'left';
+                ctx.fillText(`${String(id).padStart(2, ' ')}. ${room ? room.name : 'Unknown'}`, 60, y);
+
+                // Completion markers: treasure / spring / NPC present
+                const markers = [];
+                if (room && room.inspectables) {
+                    room.inspectables.forEach(it => {
+                        if (it.isTreasure && this.claimedRewards[id + ':' + it.id]) markers.push('★');
+                        if (it.isSpring && this.claimedSprings[id + ':' + it.id]) markers.push('♥');
+                    });
+                }
+                if (room && room.npcs) markers.push('☻');
+                if (markers.length) {
+                    ctx.fillStyle = '#8affd8';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(markers.join(' '), 590, y);
+                    ctx.textAlign = 'left';
+                }
+            }
+        }
+
+        renderJournalMonsters(ctx, top, rowH) {
+            const m = this.menu;
+            const keys = Object.keys(this.journal.seenMonsters).sort();
+            const names = {
+                hopkins: 'Hopkins',
+                phantasma: 'Phantasma',
+                wisp: 'Lumen Wisp',
+                ignis: 'Guardian Ignis'
+            };
+            const maxRows = 9;
+            const start = Math.min(m.journalScroll, Math.max(0, keys.length - maxRows));
+
+            if (keys.length === 0) {
+                ctx.fillStyle = '#7a8aa4';
+                ctx.fillText('(No monsters encountered yet)', 60, top + 10);
+                return;
+            }
+
+            for (let r = 0; r < maxRows && (start + r) < keys.length; r++) {
+                const key = keys[start + r];
+                const e = this.journal.seenMonsters[key];
+                const y = top + r * rowH;
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = (e.spared > 0 && e.slain === 0) ? '#8affd8' : '#d8d8d8';
+                ctx.fillText(names[key] || key, 60, y);
+
+                ctx.fillStyle = '#7a8aa4';
+                ctx.textAlign = 'right';
+                ctx.fillText(`seen ${e.encounters}  spared ${e.spared}  slain ${e.slain}`, 590, y);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        renderJournalLore(ctx, top, rowH) {
+            const m = this.menu;
+            const keys = Object.keys(this.journal.readLore).sort();
+            const maxRows = 9;
+            const start = Math.min(m.journalScroll, Math.max(0, keys.length - maxRows));
+
+            if (keys.length === 0) {
+                ctx.fillStyle = '#7a8aa4';
+                ctx.fillText('(No lore discovered yet — inspect objects & talk to NPCs)', 60, top + 10);
+                return;
+            }
+
+            for (let r = 0; r < maxRows && (start + r) < keys.length; r++) {
+                const key = keys[start + r];
+                const label = key.startsWith('npc:')
+                    ? 'Met ' + key.slice(4).replace(/_/g, ' ')
+                    : 'Read a relic in Room ' + (key.split(':')[1] || '?');
+                const y = top + r * rowH;
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#d8d8d8';
+                ctx.fillText('• ' + label, 60, y);
+            }
         }
 
         // ==========================================
@@ -2174,11 +3664,20 @@
                 playtimeSeconds: this.playtimeSeconds,
                 puzzleSolved: this.puzzleSolved,
                 puzzleSequence: [...this.puzzleSequence],
+                treasureClaimed: this.treasureClaimed,
+                claimedRewards: { ...this.claimedRewards },
+                claimedSprings: { ...this.claimedSprings },
+                visitedRooms: { ...this.visitedRooms },
+                journal: {
+                    seenMonsters: { ...this.journal.seenMonsters },
+                    readLore: { ...this.journal.readLore }
+                },
                 monsters: {
                     hopkins: { ...this.monsters.hopkins },
                     phantasma: { ...this.monsters.phantasma }
                 },
-                ignis: { ...this.ignis }
+                ignis: { ...this.ignis },
+                wisp: { ...this.wisp }
             };
         }
 
@@ -2211,6 +3710,35 @@
             if (data.puzzleSolved !== undefined) this.puzzleSolved = Boolean(data.puzzleSolved);
             if (data.puzzle_solved !== undefined) this.puzzleSolved = Boolean(data.puzzle_solved);
 
+            if (data.treasureClaimed !== undefined) this.treasureClaimed = Boolean(data.treasureClaimed);
+            if (data.treasure_claimed !== undefined) this.treasureClaimed = Boolean(data.treasure_claimed);
+
+            if (data.claimedRewards && typeof data.claimedRewards === 'object') {
+                this.claimedRewards = { ...data.claimedRewards };
+            }
+            if (data.claimed_springs && typeof data.claimed_springs === 'object') {
+                this.claimedSprings = { ...data.claimed_springs };
+            }
+            if (data.claimedSprings && typeof data.claimedSprings === 'object') {
+                this.claimedSprings = { ...data.claimedSprings };
+            }
+
+            if (data.visitedRooms && typeof data.visitedRooms === 'object') {
+                this.visitedRooms = { ...data.visitedRooms };
+            }
+            if (data.visited_rooms && typeof data.visited_rooms === 'object') {
+                this.visitedRooms = { ...data.visited_rooms };
+            }
+
+            if (data.journal && typeof data.journal === 'object') {
+                this.journal = {
+                    seenMonsters: (data.journal.seenMonsters && typeof data.journal.seenMonsters === 'object')
+                        ? { ...data.journal.seenMonsters } : {},
+                    readLore: (data.journal.readLore && typeof data.journal.readLore === 'object')
+                        ? { ...data.journal.readLore } : {}
+                };
+            }
+
             if (data.monsters) {
                 if (data.monsters.hopkins) Object.assign(this.monsters.hopkins, data.monsters.hopkins);
                 if (data.monsters.phantasma) Object.assign(this.monsters.phantasma, data.monsters.phantasma);
@@ -2219,6 +3747,50 @@
             if (data.ignis) {
                 Object.assign(this.ignis, data.ignis);
             }
+
+            if (data.wisp) {
+                Object.assign(this.wisp, data.wisp);
+            }
+
+            // Place the player at a safe spawn for the loaded room. Without
+            // this, CONTINUE restores the room id but leaves the player at the
+            // stale (x,y) from the previous session — often inside a wall.
+            this.placePlayerInRoom(this.currentRoomId);
+        }
+
+        /**
+         * Safe spawn point (centered in the lower floor area) for a room.
+         * Falls back to the room-agnostic default when unknown.
+         */
+        placePlayerInRoom(roomId) {
+            const spawns = {
+                1: { x: 160, y: 280 },
+                2: { x: 320, y: 340 },
+                3: { x: 320, y: 340 },
+                4: { x: 320, y: 340 },
+                5: { x: 320, y: 340 },
+                6: { x: 320, y: 150 },
+                7: { x: 120, y: 260 },
+                8: { x: 320, y: 150 },
+                9: { x: 320, y: 150 },
+                10: { x: 320, y: 150 }
+            };
+
+            const spawn = spawns[Number(roomId)] || { x: 160, y: 280 };
+            this.player.x = spawn.x;
+            this.player.y = spawn.y;
+            this.player.direction = 'down';
+            this.player.isMoving = false;
+            this.player.isRunning = false;
+            this.player.animFrame = 0;
+            this.player.walkTimer = 0;
+
+            // The room we are in counts as visited for the mini-map
+            this.visitedRooms[Number(roomId)] = true;
+
+            // Reset encounter grace so a freshly loaded save never starts on
+            // top of a monster and instantly re-triggers a battle.
+            this.encounterCooldown = 1.0;
         }
     }
 

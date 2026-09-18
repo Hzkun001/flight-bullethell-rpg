@@ -52,7 +52,7 @@ class GameControllerTest extends TestCase
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get'])
-            ->addMethods(['render'])
+            ->addMethods(['render', 'request'])
             ->getMock();
         $config = new Config(['app' => ['base_url' => '/']]);
         $repo = $this->createMock(SaveRepository::class);
@@ -62,12 +62,16 @@ class GameControllerTest extends TestCase
             return $key === 'csp_nonce' ? 'test-nonce-456' : null;
         });
 
+        $request = $this->createMock(\flight\net\Request::class);
+        $request->query = new \flight\util\Collection([]);
+        $app->method('request')->willReturn($request);
+
         $entries = [
             ['player_name' => 'FRISK', 'kills' => 0, 'playtime_seconds' => 120],
         ];
         $repo->expects($this->once())
             ->method('getLeaderboard')
-            ->with(20)
+            ->with(20, null)
             ->willReturn($entries);
 
         $app->expects($this->once())
@@ -80,6 +84,37 @@ class GameControllerTest extends TestCase
                         && isset($params['entries']) && $params['entries'] === $entries;
                 })
             );
+
+        $controller = new GameController($app, $config, $repo, $session);
+        $controller->leaderboard();
+    }
+
+    public function testLeaderboardPassesRouteFilter(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $config = new Config(['app' => ['base_url' => '/']]);
+        $repo = $this->createMock(SaveRepository::class);
+        $session = $this->createMock(Session::class);
+
+        $app->method('get')->willReturn('nonce');
+        $request = $this->createMock(\flight\net\Request::class);
+        $request->query = new \flight\util\Collection(['route' => 'pacifist']);
+        $app->method('request')->willReturn($request);
+
+        $repo->expects($this->once())
+            ->method('getLeaderboard')
+            ->with(20, 'pacifist')
+            ->willReturn([]);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with('game/leaderboard', $this->callback(function (array $params) {
+                return $params['active_route'] === 'pacifist';
+            }));
 
         $controller = new GameController($app, $config, $repo, $session);
         $controller->leaderboard();

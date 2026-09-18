@@ -48,16 +48,17 @@ class SaveRepository
         }
 
         // Database write if PDO is provided and operational
-        if ($this->pdo !== null) {
+        $pdo = $this->pdo;
+        if ($pdo !== null) {
             try {
                 $driver = (string) $this->config->get('database.driver', '');
                 try {
-                    $pdoDriver = (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+                    $pdoDriver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
                     if ($pdoDriver !== '') {
                         $driver = $pdoDriver;
                     }
                 } catch (Throwable $e) {
-                    // Fall back to configured driver
+                    $this->logFallback('driver detection', $e);
                 }
 
                 if ($driver === 'sqlite') {
@@ -72,7 +73,7 @@ class SaveRepository
                             player_name = :player2, lv = :lv2, kills = :kills2, spares = :spares2, room_id = :room2, playtime_seconds = :playtime2, save_data = :data2, updated_at = :updated2';
                 }
 
-                $stmt = $this->pdo->prepare($sql);
+                $stmt = $pdo->prepare($sql);
                 if ($stmt instanceof PDOStatement) {
                     $success = $stmt->execute([
                         ':slot' => $safeSlot,
@@ -98,7 +99,7 @@ class SaveRepository
                     }
                 }
             } catch (Throwable $e) {
-                // Fall through to atomic file storage
+                $this->logFallback('database write', $e);
             }
         }
 
@@ -163,7 +164,7 @@ class SaveRepository
                     }
                 }
             } catch (Throwable $e) {
-                // Fall through to file fallback
+                $this->logFallback('database read', $e);
             }
         }
 
@@ -188,9 +189,11 @@ class SaveRepository
     }
 
     /**
+     * @param int         $limit Maximum entries to return
+     * @param string|null $route Optional category filter: pacifist|neutral|genocide
      * @return list<array<string, mixed>>
      */
-    public function getLeaderboard(int $limit = 10): array
+    public function getLeaderboard(int $limit = 10, ?string $route = null): array
     {
         /** @var list<array<string, mixed>> $entries */
         $entries = [];
@@ -223,7 +226,7 @@ class SaveRepository
                     }
                 }
             } catch (Throwable $e) {
-                // Fall through to JSON file storage
+                $this->logFallback('leaderboard query', $e);
             }
         }
 
@@ -242,6 +245,20 @@ class SaveRepository
             }
         }
 
+        // Deduplicate: keep only the best entry per player name.
+        $entries = $this->deduplicateByName($entries);
+
+        // Optional category filter (pacifist|neutral|genocide).
+        $normalizedRoute = $route !== null ? strtolower(trim($route)) : null;
+        if ($normalizedRoute !== null && in_array($normalizedRoute, ['pacifist', 'neutral', 'genocide'], true)) {
+            $entries = array_values(array_filter(
+                $entries,
+                function (array $entry) use ($normalizedRoute): bool {
+                    return $this->classifyRoute($entry) === $normalizedRoute;
+                }
+            ));
+        }
+
         usort($entries, function (array $a, array $b): int {
             // Sort by kills asc (Pacifist first), then playtime asc
             $killsA = (int) ($a['kills'] ?? 0);
@@ -255,6 +272,107 @@ class SaveRepository
             return $timeA <=> $timeB;
         });
 
-        return array_values(array_slice($entries, 0, max(0, $limit)));
+        // Decorate with a rank and the derived route for the UI.
+        $result = [];
+        $rank = 1;
+        foreach (array_slice($entries, 0, max(0, $limit)) as $entry) {
+            $entry['rank'] = $rank++;
+            $entry['route'] = $this->classifyRoute($entry);
+            $result[] = $entry;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Classify an entry into a route category.
+     *
+     * Mirrors the frontend ending rules: no kills with at least one spare is
+     * pacifist; three or more kills is genocide; anything else is neutral.
+     *
+     * @param array<string, mixed> $entry
+     */
+    private function classifyRoute(array $entry): string
+    {
+        // Prefer an explicit route if the client recorded one.
+        if (isset($entry['route']) && is_string($entry['route']) && $entry['route'] !== '') {
+            $explicit = strtolower($entry['route']);
+            if (in_array($explicit, ['pacifist', 'neutral', 'genocide', 'true_pacifist'], true)) {
+                return $explicit === 'true_pacifist' ? 'pacifist' : $explicit;
+            }
+        }
+
+        $kills = (int) ($entry['kills'] ?? 0);
+        $spares = (int) ($entry['spares'] ?? 0);
+
+        if ($kills === 0 && $spares >= 1) {
+            return 'pacifist';
+        }
+        if ($kills >= 3) {
+            return 'genocide';
+        }
+
+        return 'neutral';
+    }
+
+    /**
+     * Keep only the best-scoring entry per player name.
+     *
+     * Best = fewest kills, then fastest playtime. Entries without a usable
+     * player name are kept as-is (they cannot be meaningfully grouped).
+     *
+     * @param list<array<string, mixed>> $entries
+     * @return list<array<string, mixed>>
+     */
+    private function deduplicateByName(array $entries): array
+    {
+        /** @var array<string, array<string, mixed>> $best */
+        $best = [];
+        /** @var list<array<string, mixed>> $unnamed */
+        $unnamed = [];
+
+        foreach ($entries as $entry) {
+            $name = isset($entry['player_name']) && is_string($entry['player_name'])
+                ? strtolower(trim($entry['player_name']))
+                : '';
+
+            if ($name === '') {
+                $unnamed[] = $entry;
+                continue;
+            }
+
+            if (!isset($best[$name])) {
+                $best[$name] = $entry;
+                continue;
+            }
+
+            $current = $best[$name];
+            $killsNew = (int) ($entry['kills'] ?? 0);
+            $killsOld = (int) ($current['kills'] ?? 0);
+            $timeNew = (int) ($entry['playtime_seconds'] ?? PHP_INT_MAX);
+            $timeOld = (int) ($current['playtime_seconds'] ?? PHP_INT_MAX);
+
+            if ($killsNew < $killsOld || ($killsNew === $killsOld && $timeNew < $timeOld)) {
+                $best[$name] = $entry;
+            }
+        }
+
+        return array_merge(array_values($best), $unnamed);
+    }
+
+    /**
+     * Record a swallowed failure so silent fallbacks stay diagnosable.
+     *
+     * Uses error_log so it lands in the PHP/Tracy log without pulling a
+     * logger dependency into this service.
+     */
+    private function logFallback(string $operation, Throwable $e): void
+    {
+        error_log(sprintf(
+            'SaveRepository: %s failed, using fallback (%s: %s)',
+            $operation,
+            $e::class,
+            $e->getMessage()
+        ));
     }
 }

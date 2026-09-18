@@ -1,0 +1,10 @@
+# Defense-in-depth: save files must never be served directly.
+# In the standard layout app/ lives outside public/, but a misconfigured
+# docroot (pointing at the project root) would expose these otherwise.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

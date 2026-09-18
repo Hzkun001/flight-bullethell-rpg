@@ -42,20 +42,20 @@
         {
             id: 'heal_prayer',
             name: 'Heal Prayer',
-            cost: 16,
-            desc: 'Heal Prayer (16 DP): Restores 6 HP without items'
+            cost: 12,
+            desc: 'Heal Prayer (12 DP): Restores 10 HP without items'
         },
         {
             id: 'pacify',
             name: 'Pacify / Soothe',
-            cost: 32,
-            desc: 'Pacify / Soothe (32 DP): Instantly spare pacified enemy'
+            cost: 24,
+            desc: 'Pacify / Soothe (24 DP): Instantly spare pacified enemy'
         },
         {
             id: 'soul_cleave',
             name: 'Soul Cleave',
-            cost: 24,
-            desc: 'Soul Cleave (24 DP): Dual-slash heavy critical strike'
+            cost: 20,
+            desc: 'Soul Cleave (20 DP): Dual-slash heavy critical strike'
         }
     ];
 
@@ -129,11 +129,44 @@
                 { id: 'cheer', name: 'Cheer' }
             ]
         },
+        wisp: {
+            key: 'wisp',
+            name: 'Lumen Wisp',
+            maxHp: 40,
+            atk: 4,
+            def: 2,
+            exp: 22,
+            gold: 30,
+            bgm: 'battle',
+            voice: 'phantasma',
+            pattern: 'pattern_phantasma',
+            sprite: 'phantasma',
+            spriteWidth: 32,
+            spriteHeight: 32,
+            initialFlavor: '* A pale wisp drifts out of the Cavern gloom.',
+            flavorTexts: [
+                '* The wisp pulses with soft, curious light.',
+                '* It seems to be leading you somewhere...',
+                '* The Wisp hums a note that sounds almost like a word.',
+                '* The Wisp\'s light steadies, as if it trusts you.'
+            ],
+            dialogues: [
+                '...you followed me here...',
+                'I have waited so long for someone to see me.',
+                'Do you think the surface is as bright as they say?',
+                'I... I think I would like to stay and watch you.'
+            ],
+            acts: [
+                { id: 'check', name: 'Check' },
+                { id: 'joke', name: 'Tell Joke' },
+                { id: 'cheer', name: 'Cheer' }
+            ]
+        },
         ignis: {
             key: 'ignis',
             name: 'Guardian Ignis',
-            maxHp: 120,
-            atk: 6,
+            maxHp: 90,
+            atk: 5,
             def: 4,
             exp: 50,
             gold: 100,
@@ -303,7 +336,7 @@
                 hp: 20,
                 maxHp: 20,
                 dp: 0,
-                inventory: ['Monster Candy', 'Butterscotch Pie'],
+                inventory: ['Monster Candy', 'Monster Candy', 'Butterscotch Pie'],
                 kills: 0,
                 spares: 0
             };
@@ -469,7 +502,7 @@
                 this.player.dp = playerStats.dp !== undefined ? playerStats.dp : 0;
                 this.player.inventory = Array.isArray(playerStats.inventory)
                     ? [...playerStats.inventory]
-                    : ['Monster Candy', 'Butterscotch Pie'];
+                    : ['Monster Candy', 'Monster Candy', 'Butterscotch Pie'];
                 this.player.kills = playerStats.kills || 0;
                 this.player.spares = playerStats.spares || 0;
                 if (playerStats.deathCount !== undefined && key === 'ignis') {
@@ -857,8 +890,8 @@
             if (dist <= 10) {
                 // CRITICAL HIT!
                 gauge.isCritical = true;
-                const base = 28 + Math.floor(Math.random() * 6);
-                gauge.damage = base + this.player.lv * 2;
+                const base = 38 + Math.floor(Math.random() * 8);
+                gauge.damage = base + this.player.lv * 3;
                 this.hitStopFrames = 4; // 4-frame hit stop on crit
                 playAudio('slash');
 
@@ -870,8 +903,8 @@
                 this.addDamagePopup(`CRITICAL! ${gauge.damage}`, 320, 110, '#ffeb3b');
             } else if (dist <= 45) {
                 // Normal Hit
-                const base = 18 + Math.floor(Math.random() * 4);
-                gauge.damage = base + this.player.lv;
+                const base = 26 + Math.floor(Math.random() * 5);
+                gauge.damage = base + this.player.lv * 2;
                 this.hitStopFrames = 3;
                 playAudio('slash');
 
@@ -883,7 +916,7 @@
                 this.addDamagePopup(`${gauge.damage}`, 320, 110, '#ffffff');
             } else if (dist <= 120) {
                 // Weak Hit
-                gauge.damage = 8 + Math.floor(Math.random() * 3);
+                gauge.damage = 12 + Math.floor(Math.random() * 4);
                 playAudio('hit');
 
                 this.triggerSlashEffect(false);
@@ -1027,7 +1060,14 @@
                     }
                 }
             } else if (key === 'ignis') {
-                this.pacifistCount++;
+                // Only genuine peace gestures count toward Ignis's pacifist
+                // route. "Check" is informational and must NOT count, or the
+                // boss could be spared by spamming Check.
+                const peacefulActs = ['talk', 'plead', 'reason', 'refuse'];
+                if (peacefulActs.indexOf(actId) !== -1) {
+                    this.pacifistCount++;
+                }
+
                 if (actId === 'check') {
                     this.showActResult('GUARDIAN IGNIS - ATK 6 DEF 4\n* Ancient keeper of the Hearth Gate.');
                 } else if (actId === 'talk') {
@@ -1113,16 +1153,16 @@
             this.player.dp = newDp;
 
             if (spellId === 'heal_prayer') {
-                // Heal Prayer: restores 6 HP
+                // Heal Prayer: restores 10 HP
                 const curHp = this.bulletEngine ? this.bulletEngine.getHp() : this.player.hp;
-                const newHp = Math.min(this.player.maxHp, curHp + 6);
+                const newHp = Math.min(this.player.maxHp, curHp + 10);
                 if (this.bulletEngine) {
                     this.bulletEngine.setHp(newHp);
                 }
                 this.player.hp = newHp;
                 playAudio('heal');
                 this.emitSparkles(320, 300, '#00ff88', 12);
-                this.showActResult('* You cast Heal Prayer!\n* Restored 6 HP!');
+                this.showActResult('* You cast Heal Prayer!\n* Restored 10 HP!');
             } else if (spellId === 'pacify') {
                 // Pacify / Soothe: instant spare if yellow or exhausted
                 if (this.enemy.canSpare || (this.enemy.isBoss && this.ignisPhase === 3)) {
@@ -1135,9 +1175,9 @@
                     this.showActResult('* You cast Soothe, but the enemy is not pacified yet!');
                 }
             } else if (spellId === 'soul_cleave') {
-                // Soul Cleave: dual-slash critical strike (35-45 damage)
+                // Soul Cleave: dual-slash critical strike
                 playAudio('slash');
-                const dmg = 36 + Math.floor(Math.random() * 8);
+                const dmg = 45 + Math.floor(Math.random() * 10);
                 this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
                 this.triggerSlashEffect(true);
                 this.hitStopFrames = 4;
@@ -1193,15 +1233,15 @@
                 const item = items.splice(this.subIndex, 1)[0];
                 this.subIndex = Math.max(0, Math.min(items.length - 1, this.subIndex));
 
-                let healAmount = 10;
+                let healAmount = 15;
                 let msg = `* You used ${item}.`;
 
                 if (item === 'Monster Candy') {
-                    healAmount = 10;
-                    msg = '* You ate the Monster Candy. Tastes like licorice and sweet dust! Restored 10 HP.';
+                    healAmount = 15;
+                    msg = '* You ate the Monster Candy. Tastes like licorice and sweet dust! Restored 15 HP.';
                 } else if (item === 'Butterscotch Pie') {
-                    healAmount = 20;
-                    msg = '* You ate the Butterscotch Pie. The nostalgic aroma fills your soul! Restored 20 HP.';
+                    healAmount = 30;
+                    msg = '* You ate the Butterscotch Pie. The nostalgic aroma fills your soul! Restored 30 HP.';
                 }
 
                 const curHp = this.bulletEngine ? this.bulletEngine.getHp() : this.player.hp;
@@ -1350,15 +1390,30 @@
          * Guardian Ignis Boss: Check & Trigger Phase Transitions
          */
         checkIgnisPhaseTransitions() {
-            // Phase 1 -> Phase 2 (Soul shifts to Blue Gravity Mode)
-            if (this.ignisPhase === 1 && (this.enemy.hp <= 84 || this.enemyTurnCount >= 2)) {
+            // Thresholds are proportional to max HP so they stay correct if the
+            // boss HP is retuned. Phase 2 at ~66%, Phase 3 at ~40%.
+            const maxHp = this.enemy.maxHp || 80;
+            const phase2Hp = Math.ceil(maxHp * 0.66);
+            const phase3Hp = Math.ceil(maxHp * 0.40);
+
+            // Phase 1 -> Phase 2 (Soul shifts to Blue Gravity Mode).
+            // Advances on damage dealt OR after a couple of turns so a
+            // purely-pacifist player is never stuck in Phase 1 forever.
+            if (this.ignisPhase === 1 && (this.enemy.hp <= phase2Hp || this.enemyTurnCount >= 2)) {
                 this.ignisPhase = 2;
                 if (this.bulletEngine) {
                     this.bulletEngine.setSoulMode('blue');
                 }
             }
-            // Phase 2 -> Phase 3 (Hesitant Flames when player HP < 5)
-            else if (this.ignisPhase === 2 && (this.enemy.hp <= 40 || this.pacifistCount >= 4)) {
+            // Phase 2 -> Phase 3 (Hesitant Flames; Ignis becomes spareable).
+            // Reached by sparing progress, by bringing his HP low, OR after
+            // several turns — guarantees a pacifist run always reaches the
+            // moral climax instead of looping Phase 2 indefinitely.
+            else if (this.ignisPhase === 2 && (
+                this.enemy.hp <= phase3Hp ||
+                this.pacifistCount >= 3 ||
+                this.enemyTurnCount >= 5
+            )) {
                 this.ignisPhase = 3;
                 if (this.bulletEngine) {
                     this.bulletEngine.setSoulMode('red');
@@ -1805,6 +1860,16 @@
                 ctx.fillStyle = '#111111';
                 ctx.fillRect(-w * 0.2, -h * 0.15, 6, 12);
                 ctx.fillRect(w * 0.1, -h * 0.15, 6, 12);
+            } else if (enemy.key === 'wisp') {
+                // Soft glowing orb
+                ctx.fillStyle = '#dff2ff';
+                ctx.beginPath();
+                ctx.arc(0, 0, w * 0.42, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-w * 0.12, -w * 0.12, w * 0.16, 0, Math.PI * 2);
+                ctx.fill();
             } else {
                 // Guardian Ignis
                 ctx.fillStyle = '#8c1928';

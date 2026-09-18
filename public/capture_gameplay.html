@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Capture Gameplay Scene</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; width: 640px; height: 480px; overflow: hidden; }
+        canvas { width: 640px; height: 480px; display: block; image-rendering: pixelated; }
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas" width="640" height="480"></canvas>
+
+    <script src="/assets/js/audio-synth.js"></script>
+    <script src="/assets/js/asset-manager.js"></script>
+    <script src="/assets/js/bullet-engine.js"></script>
+    <script src="/assets/js/battle-engine.js"></script>
+    <script src="/assets/js/overworld-engine.js"></script>
+    <script src="/assets/js/game-main.js"></script>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const scene = urlParams.get('scene') || 'overworld';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const gm = window.GameMain;
+                if (!gm) return;
+
+                if (scene === 'overworld') {
+                    gm.startNewGame();
+                    // Move Frisk slightly to show walking pose
+                    if (gm.overworld) {
+                        gm.overworld.player.x = 240;
+                        gm.overworld.player.y = 220;
+                        gm.overworld.player.direction = 'down';
+                    }
+                } else if (scene === 'battle') {
+                    gm.startNewGame();
+                    gm.startBattleEncounter('ignis');
+                    // Force state to ENEMY_TURN (dodging phase)
+                    if (gm.battle) {
+                        gm.battle.state = gm.battle.STATES.ENEMY_TURN;
+                        gm.battle.turnTimer = 4.0;
+                        gm.battle.activeAttackPattern = 'flame_spiral';
+                        // Spawn bullet ring
+                        if (gm.battle.bulletEngine) {
+                            const be = gm.battle.bulletEngine;
+                            be.player.x = 320;
+                            be.player.y = 290;
+                            for (let i = 0; i < 24; i++) {
+                                const angle = (i / 24) * Math.PI * 2;
+                                be.spawnBullet({
+                                    x: 320 + Math.cos(angle) * 70,
+                                    y: 280 + Math.sin(angle) * 70,
+                                    vx: -Math.cos(angle) * 1.5,
+                                    vy: -Math.sin(angle) * 1.5,
+                                    radius: 4,
+                                    damage: 3,
+                                    type: 'circle',
+                                    color: 'white'
+                                });
+                            }
+                        }
+                    }
+                }
+            }, 300);
+        });
+    </script>
+</body>
+</html>

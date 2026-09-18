@@ -25,6 +25,7 @@ $router->group('', function (Router $router) use ($config) {
 
     // Game API endpoints
     $router->group('/api/game', function (Router $router) {
+        $router->get('/session', [GameApiController::class, 'session']);
         $router->get('/save/@name', [GameApiController::class, 'loadSave']);
         $router->post('/save', [GameApiController::class, 'storeSave']);
         $router->get('/leaderboard', [GameApiController::class, 'leaderboard']);

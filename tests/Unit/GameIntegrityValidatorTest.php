@@ -106,6 +106,26 @@ class GameIntegrityValidatorTest extends TestCase
         $this->assertTrue($this->validator->verifySignature($data, 'secret-test-key'));
     }
 
+    public function testSignatureVerificationIgnoresOwnerToken(): void
+    {
+        $data = [
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'kills' => 0,
+            'spares' => 0,
+        ];
+
+        // Sign without owner_token
+        $sig = $this->validator->generateSignature($data, 'secret-test-key');
+        $data['signature'] = $sig;
+
+        // Session-bound token is attached before persist but must not break verify
+        $data['owner_token'] = 'session-owner-token-abc';
+
+        $this->assertTrue($this->validator->verifySignature($data, 'secret-test-key'));
+    }
+
     public function testHandlesInvalidTypesAndLevelGracefully(): void
     {
         $data = [
@@ -149,5 +169,91 @@ class GameIntegrityValidatorTest extends TestCase
         $result = $this->validator->validateSaveState($data);
         $this->assertFalse($result['valid']);
         $this->assertContains('Player name must contain at least one alphanumeric character', $result['errors']);
+    }
+
+    public function testRejectsNegativeProgressionCounters(): void
+    {
+        $data = [
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'kills' => 0,
+            'spares' => 0,
+            'gold' => -5,
+            'exp' => -1,
+            'dp' => -3,
+        ];
+
+        $result = $this->validator->validateSaveState($data);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Gold cannot be negative', $result['errors']);
+        $this->assertContains('Exp cannot be negative', $result['errors']);
+        $this->assertContains('Dp cannot be negative', $result['errors']);
+    }
+
+    public function testRejectsOutOfRangeRoomId(): void
+    {
+        $result = $this->validator->validateSaveState([
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'kills' => 0,
+            'room_id' => 9,
+        ]);
+
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Room id must be between 1 and 4', $result['errors']);
+    }
+
+    public function testRejectsMalformedInventory(): void
+    {
+        $tooMany = array_fill(0, 9, 'Item');
+        $result = $this->validator->validateSaveState([
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'kills' => 0,
+            'inventory' => $tooMany,
+        ]);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Inventory cannot hold more than 8 items', $result['errors']);
+
+        $result2 = $this->validator->validateSaveState([
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'kills' => 0,
+            'inventory' => [123],
+        ]);
+        $this->assertFalse($result2['valid']);
+        $this->assertContains('Inventory items must be strings of at most 40 characters', $result2['errors']);
+    }
+
+    public function testValidatesNestedPlayerState(): void
+    {
+        $result = $this->validator->validateSaveState([
+            'player_name' => 'FRISK',
+            'player' => [
+                'lv' => 3,
+                'hp' => 999,
+                'kills' => 2,
+                'spares' => 0,
+            ],
+        ]);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Player HP cannot exceed maximum allowed HP', $result['errors']);
+    }
+
+    public function testRejectsUnknownPuzzlePlate(): void
+    {
+        $result = $this->validator->validateSaveState([
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'kills' => 0,
+            'puzzleSequence' => ['red', 'purple'],
+        ]);
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Puzzle sequence contains an unknown plate', $result['errors']);
     }
 }

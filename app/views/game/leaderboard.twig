@@ -72,6 +72,40 @@
         text-decoration: none;
     }
 
+    /* Category filter tabs */
+    .leaderboard-filters {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .filter-tab {
+        display: inline-block;
+        padding: 0.35rem 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-family: 'Courier New', monospace;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+    }
+
+    .filter-tab:hover {
+        color: #ffffff;
+        border-color: var(--accent);
+        text-decoration: none;
+    }
+
+    .filter-tab.active {
+        background: #ffeb3b;
+        color: #000000;
+        border-color: #ffeb3b;
+        font-weight: 700;
+    }
+
     /* Leaderboard Table */
     .table-wrapper {
         overflow-x: auto;
@@ -199,6 +233,17 @@
             <a href="{{ base_url }}api/game/leaderboard" class="retro-btn-secondary">JSON API</a>
         </div>
     </div>
+
+    <nav class="leaderboard-filters" aria-label="Route category">
+        <a href="{{ base_url }}leaderboard"
+           class="filter-tab {% if active_route is empty %}active{% endif %}">All</a>
+        <a href="{{ base_url }}leaderboard?route=pacifist"
+           class="filter-tab {% if active_route == 'pacifist' %}active{% endif %}">Pacifist</a>
+        <a href="{{ base_url }}leaderboard?route=neutral"
+           class="filter-tab {% if active_route == 'neutral' %}active{% endif %}">Neutral</a>
+        <a href="{{ base_url }}leaderboard?route=genocide"
+           class="filter-tab {% if active_route == 'genocide' %}active{% endif %}">Genocide</a>
+    </nav>
 
     <div class="table-wrapper">
         {% if entries is empty %}

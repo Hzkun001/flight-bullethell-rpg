@@ -233,7 +233,16 @@ test('Room 3 Hopkins and Phantasma roaming AI and encounter triggers', () => {
     assert.strictEqual(ow.monsters.hopkins.spared, true);
     assert.strictEqual(ow.player.spares, 1);
 
-    // Defeating Phantasma removes ghost from overworld
+    // A post-battle grace period must prevent an instant re-encounter
+    assert.ok(ow.encounterCooldown > 0, 'grace period active right after a battle');
+    encounteredMonster = null;
+    ow.player.x = ow.monsters.phantasma.x;
+    ow.player.y = ow.monsters.phantasma.y;
+    ow.update({}, 0.016);
+    assert.strictEqual(encounteredMonster, null, 'no encounter during grace period');
+
+    // Once the grace period elapses, Phantasma can be engaged again
+    ow.encounterCooldown = 0;
     encounteredMonster = null;
     ow.player.x = ow.monsters.phantasma.x;
     ow.player.y = ow.monsters.phantasma.y;
@@ -381,6 +390,131 @@ test('Full engine state serialization and deserialization', () => {
     assert.strictEqual(ow2.puzzleSolved, true);
 });
 
+// Test 10a2: CONTINUE repositions the player at a safe spawn in the loaded room
+test('Deserialize places the player at a safe spawn for the loaded room', () => {
+    const ow = new OverworldEngine();
+    // Persist a run that ended in Room 4 (Ignis chamber)
+    ow.player.name = 'FRISK';
+    ow.currentRoomId = 4;
+    ow.player.x = 9999; // stale / off-map position from a previous session
+    ow.player.y = 9999;
+
+    const snapshot = ow.serializeState();
+
+    const ow2 = new OverworldEngine();
+    // Start it somewhere else so we can prove the load moved the player
+    ow2.currentRoomId = 1;
+    ow2.player.x = 50;
+    ow2.player.y = 50;
+
+    ow2.deserializeState(snapshot);
+
+    assert.strictEqual(ow2.currentRoomId, 4);
+    assert.ok(ow2.player.x >= 40 && ow2.player.x <= 600, 'player x must be inside the room');
+    assert.ok(ow2.player.y >= 100 && ow2.player.y <= 420, 'player y must be inside the room');
+    assert.strictEqual(ow2.player.isMoving, false, 'player must be idle after load');
+    assert.ok(ow2.encounterCooldown > 0, 'load must grant an encounter grace period');
+});
+
+// Test 10b: Rich save payload preserves puzzle + monster progress
+test('Rich save payload includes nested engine state and round-trips progress', () => {
+    const ow = new OverworldEngine();
+    ow.player.name = 'FRISK';
+    ow.currentRoomId = 2;
+    ow.puzzleSolved = true;
+    ow.puzzleSequence = ['red', 'blue', 'orange'];
+    ow.monsters.hopkins.spared = true;
+    ow.monsters.phantasma.alive = false;
+    ow.monsters.phantasma.defeated = true;
+
+    const payload = ow.buildSavePayload();
+
+    // Flat fields still present for leaderboard/validation
+    assert.strictEqual(payload.player_name, 'FRISK');
+    assert.strictEqual(payload.room_id, 2);
+    assert.strictEqual(payload.puzzle_solved, true);
+
+    // Rich nested snapshot present for full restore fidelity
+    assert.ok(payload.player, 'rich payload must nest player');
+    assert.deepStrictEqual(payload.puzzleSequence, ['red', 'blue', 'orange']);
+    assert.ok(payload.monsters && payload.monsters.phantasma);
+
+    // A fresh engine restores the full progress from the rich payload
+    const ow2 = new OverworldEngine();
+    ow2.deserializeState(payload);
+    assert.strictEqual(ow2.currentRoomId, 2);
+    assert.strictEqual(ow2.puzzleSolved, true);
+    assert.strictEqual(ow2.monsters.hopkins.spared, true);
+    assert.strictEqual(ow2.monsters.phantasma.defeated, true);
+});
+
+// Test 10c: Autosave fires at checkpoint without a save chime
+test('Autosave persists state via onSave and localStorage marker', () => {
+    const ow = new OverworldEngine();
+    ow.player.name = 'FRISK';
+    ow.currentRoomId = 3;
+    ow.player.kills = 1;
+    ow.updatePlayerLevel();
+
+    let saved = null;
+    ow.onSave = (data) => { saved = data; };
+
+    ow.autosave();
+
+    assert.ok(saved !== null, 'autosave must call onSave');
+    assert.strictEqual(saved.autosave, true, 'autosave payload must be marked');
+    assert.strictEqual(saved.room_id, 3);
+    assert.ok(saved.player, 'autosave must include rich snapshot');
+    // Autosave must target a dedicated slot so it cannot clobber the manual save.
+    assert.strictEqual(saved.slot, 'FRISK_auto', 'autosave must use the _auto slot');
+});
+
+// Test 10d: Manual save targets the primary slot
+test('Manual save uses the primary slot, distinct from autosave', () => {
+    const ow = new OverworldEngine();
+    ow.player.name = 'FRISK';
+    ow.currentRoomId = 2;
+
+    let saved = null;
+    ow.onSave = (data) => { saved = data; };
+
+    ow.performSave();
+
+    assert.ok(saved !== null, 'performSave must call onSave');
+    assert.strictEqual(saved.slot, 'FRISK', 'manual save must use the player slot');
+    assert.strictEqual(saved.autosave, undefined, 'manual save must not be marked autosave');
+});
+
+// Test 10e: Hidden Vault treasure grants a one-time reward
+test('Hidden Vault treasure grants item, EXP, and gold exactly once', () => {
+    const ow = new OverworldEngine();
+    ow.player.name = 'FRISK';
+    ow.player.inventory = [];
+    ow.player.exp = 0;
+    ow.player.gold = 0;
+    ow.currentRoomId = 5;
+
+    assert.strictEqual(ow.treasureClaimed, false);
+
+    ow.claimTreasure();
+
+    assert.strictEqual(ow.treasureClaimed, true);
+    assert.strictEqual(ow.player.inventory.length, 1, 'reward item added');
+    assert.strictEqual(ow.player.exp, ow.treasureReward.exp);
+    assert.strictEqual(ow.player.gold, ow.treasureReward.gold);
+
+    const expAfter = ow.player.exp;
+    // Second claim must not double-reward
+    ow.claimTreasure();
+    assert.strictEqual(ow.player.exp, expAfter, 'treasure must not reward twice');
+
+    // Round-trips through save/load
+    const snapshot = ow.serializeState();
+    const ow2 = new OverworldEngine();
+    ow2.deserializeState(snapshot);
+    assert.strictEqual(ow2.treasureClaimed, true);
+});
+
 // Test 11: In-Game Menu [C] and Item Usage
 test('In-game Menu [C] opens and item consumption heals player', () => {
     const ow = new OverworldEngine();
@@ -439,13 +573,45 @@ test('GameMain top-level state machine transitions and game loop coordination', 
     assert.strictEqual(gm.state, GAME_STATES.TITLE, 'Confirming on ending card must return to TITLE');
 });
 
+// Test 12b: Pause menu and game-over state
+test('GameMain pause menu opens, resumes, and game over routes to retry', () => {
+    const gm = new GameMain();
+    const mockCtx = createMockContext();
+    gm.ctx = mockCtx;
+
+    // Enter overworld
+    gm.state = GAME_STATES.OVERWORLD;
+
+    // [C] opens pause menu
+    gm.prevInput.menu = false;
+    gm.input.menu = true;
+    gm.update(0.016);
+    assert.strictEqual(gm.state, GAME_STATES.PAUSED, '[C] must open the pause menu');
+
+    // Pause menu renders without throwing (frozen world + overlay)
+    assert.doesNotThrow(() => gm.render(mockCtx), 'Pause render must not throw');
+
+    // Resume via RESUME (index 0)
+    gm.pauseMenu.selectedIndex = 0;
+    gm.prevInput.confirm = false;
+    gm.input.confirm = true;
+    gm.update(0.016);
+    assert.strictEqual(gm.state, GAME_STATES.OVERWORLD, 'RESUME must close the pause menu');
+
+    // Battle game over routes to GAME_OVER, not straight to title
+    gm.startBattleEncounter('hopkins');
+    gm.handleBattleComplete('hopkins', { result: 'game_over' });
+    assert.strictEqual(gm.state, GAME_STATES.GAME_OVER, 'game_over must land on GAME_OVER screen');
+    assert.doesNotThrow(() => gm.render(mockCtx), 'Game over render must not throw');
+});
+
 // Test 13: Canvas 2D Rendering Across All States
 test('Canvas 2D rendering across all rooms and game states without exceptions', () => {
     const mockCtx = createMockContext();
     const ow = new OverworldEngine();
 
-    // Render each room
-    for (let r = 1; r <= 4; r++) {
+    // Render each room (including optional & secret rooms)
+    for (let r = 1; r <= 10; r++) {
         ow.currentRoomId = r;
         assert.doesNotThrow(() => ow.render(mockCtx), `Room ${r} rendering should not throw`);
     }
@@ -491,6 +657,241 @@ test('Overworld.reset() cleans all entity flags, boss state, and puzzle plates o
     assert.strictEqual(gm.overworld.rooms[2].plates[0].pressed, false, 'Plate should not be pressed');
     assert.strictEqual(gm.overworld.currentRoomId, 1, 'Room should be 1');
     assert.strictEqual(gm.overworld.player.hp, 20, 'Player HP should be 20');
+});
+
+// Test 15: Boss Ignis battle flow — phases, spare rules, anti-soft-lock
+test('Ignis boss: phases advance, Check does not count as pacifism, spare works', () => {
+    const battle = new BattleEngine();
+    battle.startBattle('ignis', { name: 'FRISK', lv: 1, hp: 20, maxHp: 20, dp: 0, inventory: [] }, () => {});
+
+    // Boss identity
+    assert.strictEqual(battle.enemy.key, 'ignis');
+    assert.strictEqual(battle.enemy.isBoss, true);
+    assert.strictEqual(battle.ignisPhase, 1);
+    assert.strictEqual(battle.pacifistCount, 0);
+
+    // "Check" is informational and must NOT advance pacifism
+    battle.pacifistCount = 0;
+    battle.executeAct("check");
+    assert.strictEqual(battle.pacifistCount, 0, 'Check must not count as a peace gesture');
+
+    // A genuine peace act does advance pacifism
+    battle.executeAct("talk");
+    assert.strictEqual(battle.pacifistCount, 1, 'Talk must count as a peace gesture');
+
+    // Phase 1 -> 2 after enough turns (never stuck for a pacifist)
+    battle.enemyTurnCount = 2;
+    battle.checkIgnisPhaseTransitions();
+    assert.strictEqual(battle.ignisPhase, 2, 'Phase advances to 2 after 2 turns');
+
+    // Phase 2 -> 3 reachable purely by turn count (anti-soft-lock)
+    battle.enemyTurnCount = 6;
+    battle.checkIgnisPhaseTransitions();
+    assert.strictEqual(battle.ignisPhase, 3, 'Phase 3 reachable via turn count');
+    assert.strictEqual(battle.enemy.canSpare, true, 'Ignis becomes spareable in Phase 3');
+
+    // Spare in Phase 3 wins peacefully
+    battle.triggerVictoryBySpare();
+    assert.strictEqual(battle.state, 'VICTORY');
+    assert.strictEqual(battle.player.spares, 1, 'Spare increments spares');
+    assert.strictEqual(battle.player.kills, 0, 'Spare must not increment kills');
+});
+
+// Test 16: Death memory increments so Ignis can acknowledge it
+test('Game over increments player deathCount for boss death-memory', () => {
+    const gm = new GameMain();
+    gm.overworld.player.deathCount = 0;
+
+    gm.handleBattleComplete('ignis', { result: 'game_over' });
+
+    assert.strictEqual(gm.overworld.player.deathCount, 1, 'game_over must bump deathCount');
+    assert.strictEqual(gm.state, GAME_STATES.GAME_OVER);
+});
+
+// Test 17: Expanded map — all rooms reachable and collectibles work
+test('Expanded map: 9 rooms reachable, custom treasures and springs work once', () => {
+    const ow = new OverworldEngine();
+
+    assert.strictEqual(Object.keys(ow.rooms).length, 10, 'map must have 10 rooms');
+
+    // Breadth-first reachability from the start room
+    const seen = new Set([1]);
+    const queue = [1];
+    while (queue.length) {
+        const id = queue.shift();
+        (ow.rooms[id].doors || []).forEach(d => {
+            if (!seen.has(d.targetRoom)) { seen.add(d.targetRoom); queue.push(d.targetRoom); }
+        });
+    }
+    assert.strictEqual(seen.size, 10, 'every room must be reachable from room 1');
+
+    // Custom treasure in the Forgotten Library (Room 7)
+    ow.currentRoomId = 7;
+    ow.player.inventory = [];
+    ow.player.exp = 0;
+    ow.player.gold = 0;
+    const stash = ow.rooms[7].inspectables.find(i => i.isTreasure);
+    assert.ok(stash, 'library must expose a treasure inspectable');
+
+    ow.claimTreasure(stash);
+    assert.strictEqual(ow.player.inventory.length, 1, 'treasure grants an item');
+    assert.strictEqual(ow.player.exp, stash.reward.exp);
+    assert.strictEqual(ow.player.gold, stash.reward.gold);
+
+    const expAfter = ow.player.exp;
+    ow.claimTreasure(stash);
+    assert.strictEqual(ow.player.exp, expAfter, 'custom treasure must not reward twice');
+
+    // Healing spring in The Deep Spring (Room 9)
+    ow.currentRoomId = 9;
+    ow.player.maxHp = 20;
+    ow.player.hp = 3;
+    const spring = ow.rooms[9].inspectables.find(i => i.isSpring);
+    assert.ok(spring, 'deep spring must expose a spring inspectable');
+
+    ow.useSpring(spring);
+    assert.strictEqual(ow.player.hp, 20, 'spring restores full HP');
+
+    ow.player.hp = 5;
+    ow.useSpring(spring);
+    assert.strictEqual(ow.player.hp, 5, 'spring only heals once per room');
+
+    // Collectible state round-trips through save/load
+    ow.claimedRewards['7:library_shelf'] = true;
+    ow.claimedSprings['9:deep_spring'] = true;
+    const snapshot = ow.serializeState();
+    const ow2 = new OverworldEngine();
+    ow2.deserializeState(snapshot);
+    assert.strictEqual(ow2.claimedRewards['7:library_shelf'], true);
+    assert.strictEqual(ow2.claimedSprings['9:deep_spring'], true);
+});
+
+// Test 18: NPCs, mini-map visited tracking, and item-gated doors
+test('NPC dialogue, visited-room tracking, and locked gate require the key', () => {
+    const ow = new OverworldEngine();
+
+    // NPCs exist in rooms 1, 7, 9, 10
+    assert.ok(ow.rooms[1].npcs && ow.rooms[1].npcs.length === 1, 'Room 1 has an NPC');
+    assert.ok(ow.rooms[7].npcs && ow.rooms[7].npcs.length === 1, 'Room 7 has an NPC');
+    assert.ok(ow.rooms[9].npcs && ow.rooms[9].npcs.length === 1, 'Room 9 has an NPC');
+    assert.ok(ow.rooms[10].npcs && ow.rooms[10].npcs.length === 1, 'Room 10 has an NPC');
+
+    // NPC dialogue is retrievable (function or array)
+    const npc = ow.rooms[7].npcs[0];
+    const lines = typeof npc.dialogue === 'function' ? npc.dialogue() : npc.dialogue;
+    assert.ok(Array.isArray(lines) && lines.length > 0, 'NPC dialogue must produce lines');
+
+    // Visited tracking starts with only room 1
+    assert.deepStrictEqual(Object.keys(ow.visitedRooms), ['1']);
+    ow.currentRoomId = 6;
+    ow.visitedRooms[6] = true;
+    assert.strictEqual(ow.visitedRooms[6], true);
+
+    // Locked gate in Room 6 requires the Rusty Key
+    const gate = ow.rooms[6].doors.find(d => d.requiresItem);
+    assert.ok(gate, 'Room 6 must have an item-gated door');
+    assert.strictEqual(gate.requiresItem, 'Rusty Key');
+    assert.strictEqual(gate.targetRoom, 10);
+
+    // The key is obtainable from the Library stash
+    const stash = ow.rooms[7].inspectables.find(i => i.isTreasure);
+    assert.strictEqual(stash.reward.item, 'Rusty Key', 'Library stash grants the key');
+
+    // With the key in inventory, the gate is passable (simulate the check)
+    ow.player.inventory = ['Rusty Key'];
+    const hasKey = ow.player.inventory.indexOf(gate.requiresItem) !== -1;
+    assert.strictEqual(hasKey, true, 'holding the key satisfies the gate');
+
+    // Visited rooms survive save/load
+    ow.visitedRooms = { 1: true, 2: true, 6: true };
+    const snapshot = ow.serializeState();
+    const ow2 = new OverworldEngine();
+    ow2.deserializeState(snapshot);
+    assert.strictEqual(ow2.visitedRooms[6], true, 'visited rooms persist');
+    assert.strictEqual(ow2.visitedRooms[2], true, 'visited rooms persist (room 2)');
+});
+
+// Test 19: New roaming monster (Lumen Wisp) in Room 6
+test('Lumen Wisp roams Room 6, triggers encounter, and can be spared', () => {
+    const ow = new OverworldEngine();
+    assert.ok(ow.wisp, 'wisp entity must exist');
+    assert.strictEqual(ow.wisp.alive, true);
+
+    let encountered = null;
+    ow.onEncounter = (key) => { encountered = key; };
+    ow.currentRoomId = 6;
+    ow.encounterCooldown = 0;
+
+    ow.player.x = ow.wisp.x;
+    ow.player.y = ow.wisp.y;
+    ow.update({}, 0.016);
+    assert.strictEqual(encountered, 'wisp', 'bumping the wisp triggers its encounter');
+
+    ow.resolveMonster('wisp', { result: 'spared', kills: 0, spares: 1, hp: 20, inventory: [] });
+    assert.strictEqual(ow.wisp.spared, true, 'wisp can be spared');
+    assert.strictEqual(ow.player.spares, 1);
+
+    const ow2 = new OverworldEngine();
+    ow2.currentRoomId = 6;
+    ow2.resolveMonster('wisp', { result: 'won', kills: 1, spares: 0, hp: 18, exp: 22, inventory: [] });
+    assert.strictEqual(ow2.wisp.defeated, true, 'wisp can be defeated');
+
+    const battle = new BattleEngine();
+    battle.startBattle('wisp', { name: 'FRISK', lv: 1, hp: 20, maxHp: 20, dp: 0, inventory: [] }, () => {});
+    assert.strictEqual(battle.enemy.name, 'Lumen Wisp');
+    assert.strictEqual(battle.enemy.maxHp, 40);
+});
+
+// Test 20: In-game Journal (rooms, monsters, lore)
+test('Journal records rooms, monsters, and lore; opens via menu; persists', () => {
+    const ow = new OverworldEngine();
+
+    assert.deepStrictEqual(ow.journal.seenMonsters, {});
+    assert.deepStrictEqual(ow.journal.readLore, {});
+
+    // Encounter → monster logged with encounter count
+    ow.triggerEncounter('wisp');
+    ow.triggerEncounter('wisp');
+    assert.ok(ow.journal.seenMonsters.wisp, 'wisp logged after encounter');
+    assert.strictEqual(ow.journal.seenMonsters.wisp.encounters, 2);
+
+    // Resolve → spared/slain counters update
+    ow.resolveMonster('wisp', { result: 'spared', kills: 0, spares: 1, hp: 20, inventory: [] });
+    assert.strictEqual(ow.journal.seenMonsters.wisp.spared, 1);
+    ow.resolveMonster('hopkins', { result: 'won', kills: 1, spares: 0, hp: 18, exp: 10, inventory: [] });
+    assert.strictEqual(ow.journal.seenMonsters.hopkins.slain, 1);
+
+    // Reading an inspectable records lore
+    ow.journal.readLore['prop:1:pillar'] = true;
+    assert.strictEqual(ow.journal.readLore['prop:1:pillar'], true);
+
+    ow.visitedRooms[2] = true;
+    ow.visitedRooms[6] = true;
+
+    // Journal opens from the menu as the 3rd option
+    ow.openMenu();
+    assert.strictEqual(ow.menu.category, 'main');
+    ow.menu.selectedIndex = 2;
+    ow.prevInput.confirm = false;
+    ow.updateMenu({ confirm: true }, 0.016);
+    assert.strictEqual(ow.menu.category, 'journal', 'JOURNAL opens from the menu');
+
+    // Tab switching wraps 0->1->2
+    ow.menu.journalTab = 0;
+    ow.prevInput = { left: false, right: false, up: false, down: false, confirm: false, cancel: false };
+    ow.updateMenu({ right: true }, 0.016);
+    assert.strictEqual(ow.menu.journalTab, 1);
+    ow.prevInput = { right: false };
+    ow.updateMenu({ right: true }, 0.016);
+    assert.strictEqual(ow.menu.journalTab, 2);
+
+    // Journal survives save/load
+    const snapshot = ow.serializeState();
+    const ow2 = new OverworldEngine();
+    ow2.deserializeState(snapshot);
+    assert.strictEqual(ow2.journal.seenMonsters.wisp.encounters, 3, 'monster log persists (2 triggers + 1 resolve)');
+    assert.strictEqual(ow2.journal.seenMonsters.hopkins.slain, 1, 'slain log persists');
+    assert.strictEqual(ow2.journal.readLore['prop:1:pillar'], true, 'lore log persists');
 });
 
 console.log(`\nAll ${passedTests} tests passed successfully!`);

@@ -64,6 +64,9 @@ if (DatabaseFactory::isEnabled($config)) {
             return $db;
         });
     } catch (\Throwable $e) {
+        // DB is optional: saves fall back to file storage. Log so a broken
+        // DB config does not silently masquerade as "everything is fine".
+        error_log('Flight bootstrap: database unavailable, using file saves (' . $e->getMessage() . ')');
         $db = null;
     }
 }
@@ -88,6 +91,25 @@ $twig->addGlobal('csp_nonce', $nonce);
 $twig->addGlobal('app_env', $config->env());
 // Always trailing slash so {{ base_url }}posts joins correctly under subpaths
 $twig->addGlobal('base_url', $config->baseUrl());
+
+// Cache-busting asset version. Derived from the newest asset mtime so a
+// browser never runs a stale game-main.js against fresh HTML (which shows
+// up as a black screen). Falls back to app boot time.
+$assetVersion = (string) time();
+$assetFiles = glob($projectRoot . $ds . 'public' . $ds . 'assets' . $ds . 'js' . $ds . '*.js');
+if (is_array($assetFiles)) {
+    $newest = 0;
+    foreach ($assetFiles as $assetFile) {
+        $mtime = @filemtime($assetFile);
+        if (is_int($mtime) && $mtime > $newest) {
+            $newest = $mtime;
+        }
+    }
+    if ($newest > 0) {
+        $assetVersion = (string) $newest;
+    }
+}
+$twig->addGlobal('asset_version', $assetVersion);
 
 // Map Flight render → Twig (single documented view path)
 $app->map('render', function (string $template, array $data = []) use ($app, $twig) {
@@ -121,7 +143,8 @@ $session = new Session($sessionOptions);
 $container = new Dice();
 
 // Critical: reuse the same Engine instance; do not construct a new one
-$gameValidator = new GameIntegrityValidator();
+$signatureSecret = (string) $config->get('game.signature_secret', GameIntegrityValidator::DEFAULT_SECRET);
+$gameValidator = new GameIntegrityValidator($signatureSecret);
 $saveRepository = new SaveRepository($config, $db instanceof SimplePdo ? $db : null);
 
 $substitutions = [

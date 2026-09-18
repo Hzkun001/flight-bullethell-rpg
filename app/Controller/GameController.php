@@ -29,12 +29,8 @@ class GameController
     {
         $nonce = (string) $this->app->get('csp_nonce');
         $baseUrl = (string) $this->config->get('app.base_url', '/');
-        
-        $ownerToken = $this->session->get('owner_token');
-        if (!$ownerToken) {
-            $ownerToken = bin2hex(random_bytes(16));
-            $this->session->set('owner_token', $ownerToken);
-        }
+
+        $ownerToken = $this->ensureOwnerToken();
 
         $this->app->render('game/index', [
             'title' => 'UNDERTALE: The Sunken Ruins',
@@ -48,13 +44,39 @@ class GameController
     {
         $nonce = (string) $this->app->get('csp_nonce');
         $baseUrl = (string) $this->config->get('app.base_url', '/');
-        $entries = $this->repository->getLeaderboard(20);
+
+        // Optional category filter: /leaderboard?route=pacifist|neutral|genocide
+        $routeParam = $this->app->request()->query->route ?? null;
+        $activeRoute = is_string($routeParam) ? strtolower(trim($routeParam)) : '';
+        if (!in_array($activeRoute, ['pacifist', 'neutral', 'genocide'], true)) {
+            $activeRoute = '';
+        }
+
+        $entries = $this->repository->getLeaderboard(20, $activeRoute !== '' ? $activeRoute : null);
 
         $this->app->render('game/leaderboard', [
             'title' => 'Hall of Determination - Leaderboard',
             'csp_nonce' => $nonce,
             'base_url' => $baseUrl,
             'entries' => $entries,
+            'active_route' => $activeRoute,
         ]);
+    }
+
+    /**
+     * Return the current session owner token, creating one on first use.
+     *
+     * Keeps ownership stable across page loads and API calls so saves can be
+     * claimed even before the player ever opens a save dialog.
+     */
+    private function ensureOwnerToken(): string
+    {
+        $ownerToken = $this->session->get('owner_token');
+        if (!is_string($ownerToken) || $ownerToken === '') {
+            $ownerToken = bin2hex(random_bytes(16));
+            $this->session->set('owner_token', $ownerToken);
+        }
+
+        return $ownerToken;
     }
 }

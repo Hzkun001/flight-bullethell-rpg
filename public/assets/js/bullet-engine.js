@@ -889,7 +889,7 @@
                 this.morphBox(200, 240, 240, 150, 0.3);
             } else if (key.includes('ignis_gravity') || key.includes('gravity')) {
                 this.setSoulMode('blue');
-                this.patternDuration = 6.5;
+                this.patternDuration = 5.0;
                 this.morphBox(190, 260, 260, 130, 0.3);
                 // Drop blue soul to bottom of arena
                 this.player.x = 240;
@@ -899,7 +899,7 @@
                 this.player.isGrounded = true;
             } else if (key.includes('ignis_flame') || key.includes('flame') || key.includes('ignis')) {
                 this.setSoulMode('red');
-                this.patternDuration = 6.5;
+                this.patternDuration = 5.0;
                 this.morphBox(200, 240, 240, 160, 0.3);
                 this.patternCustomState.spiralAngle = 0;
             } else if (this.customPatterns[key]) {
@@ -1102,7 +1102,7 @@
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
                         radius: 4,
-                        damage: 3
+                        damage: 2
                     });
                 }
             }
@@ -1118,7 +1118,7 @@
                     height: box.height - 8,
                     vx: 2.2 * diff,
                     vy: 0,
-                    damage: 4,
+                    damage: 3,
                     persistent: true,
                     updateFn: (b) => {
                         b.x += b.vx;
@@ -1140,7 +1140,7 @@
                     height: box.height - 8,
                     vx: -2.2 * diff,
                     vy: 0,
-                    damage: 4,
+                    damage: 3,
                     persistent: true,
                     updateFn: (b) => {
                         b.x += b.vx;
@@ -1172,7 +1172,7 @@
                     height: 18,
                     vx: -3.0 * diff,
                     vy: 0,
-                    damage: 3,
+                    damage: 2,
                     persistent: true
                 });
             }
@@ -1188,7 +1188,7 @@
                     height: 38,
                     vx: -3.0 * diff,
                     vy: 0,
-                    damage: 4,
+                    damage: 3,
                     persistent: true
                 });
             }
@@ -1204,7 +1204,7 @@
                     height: 18,
                     vx: -3.2 * diff,
                     vy: 0,
-                    damage: 3,
+                    damage: 2,
                     persistent: true
                 });
             }
@@ -1221,7 +1221,7 @@
                     height: 20,
                     vx: -2.8 * diff,
                     vy: 0,
-                    damage: 4,
+                    damage: 3,
                     persistent: true
                 });
 

@@ -37,6 +37,18 @@ return [
         // null = system temp /flight_sessions (see flightphp/session docs)
         'save_path' => null,
     ],
+    'game' => [
+        // Where JSON save files live (defaults to app/storage/saves).
+        'storage_path' => null,
+        // HMAC key for save signatures. Set a strong random value in .env
+        // (GAME_SIGNATURE_SECRET) for production; the fallback is dev-only.
+        'signature_secret' => 'undertale-flight-secret',
+        // Maximum accepted POST body size for /api/game/save (bytes).
+        'max_save_bytes' => 65536,
+        // Session-scoped save rate limit: max writes per rolling window.
+        'save_rate_limit' => 20,
+        'save_rate_window' => 10,
+    ],
     'runway' => [
         'index_root' => 'public/index.php',
         'app_root' => 'app/',
