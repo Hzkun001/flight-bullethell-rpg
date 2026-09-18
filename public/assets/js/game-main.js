@@ -818,6 +818,22 @@
                     inventory: saveData.inventory || ['Monster Candy']
                 });
 
+                // Save to localStorage so game progress is preserved on static hosting (e.g. GitHub Pages)
+                try {
+                    if (typeof localStorage !== 'undefined') {
+                        localStorage.setItem('undertale_save_' + (payload.player_name || 'FRISK'), JSON.stringify(payload));
+                        this.titleMenu.hasExistingSave = true;
+                        this.titleMenu.saveSummary = {
+                            name: payload.player_name,
+                            lv: payload.lv,
+                            roomId: payload.room_id,
+                            playtime: payload.playtime_seconds
+                        };
+                    }
+                } catch (lsErr) {
+                    safeLog('local-save', lsErr);
+                }
+
                 // Make sure the session token exists even if this is an
                 // autosave triggered before the boot fetch completed.
                 await this.ensureSessionToken();
