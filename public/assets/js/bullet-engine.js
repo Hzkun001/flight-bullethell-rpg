@@ -736,6 +736,22 @@
                     size: 2.5
                 });
             }
+
+            // Spawn floating "+GRAZE" or combo milestone badge
+            const countSoFar = this.stats.grazeCount;
+            const isMilestone = (countSoFar % 5 === 0);
+            this.particles.push({
+                type: 'text',
+                text: isMilestone ? `GRAZE x${countSoFar}!` : '+GRAZE',
+                font: isMilestone ? 'bold 11px monospace' : '9px monospace',
+                color: isMilestone ? '#ffff00' : '#00ffff',
+                x: midX,
+                y: midY - 6,
+                vx: (Math.random() - 0.5) * 0.6,
+                vy: -1.2,
+                life: isMilestone ? 28 : 18,
+                maxLife: isMilestone ? 28 : 18
+            });
         }
 
         /**
@@ -879,7 +895,27 @@
             this.patternCustomState = {};
 
             // Setup per-pattern defaults
-            if (key.includes('hopkins')) {
+            if (key.includes('ignis_overdrive') || key.includes('overdrive') || key.includes('danmaku_trial')) {
+                this.setSoulMode('red');
+                this.patternDuration = 8.0;
+                this.morphBox(150, 205, 340, 185, 0.4);
+                this.patternCustomState = { spiralAngle1: 0, spiralAngle2: Math.PI, novaAngle: 0 };
+            } else if (key.includes('danmaku_spiral') || (key.includes('spiral') && !key.includes('ignis_flame'))) {
+                this.setSoulMode('red');
+                this.patternDuration = 6.0;
+                this.morphBox(160, 205, 320, 185, 0.35);
+                this.patternCustomState = { spiralAngle: 0 };
+            } else if (key.includes('danmaku_nova') || key.includes('nova')) {
+                this.setSoulMode('red');
+                this.patternDuration = 6.0;
+                this.morphBox(160, 205, 320, 185, 0.35);
+                this.patternCustomState = { gapAngle: 0 };
+            } else if (key.includes('danmaku_needles') || key.includes('needles')) {
+                this.setSoulMode('red');
+                this.patternDuration = 5.5;
+                this.morphBox(170, 210, 300, 180, 0.35);
+                this.patternCustomState = {};
+            } else if (key.includes('hopkins')) {
                 this.setSoulMode('red');
                 this.patternDuration = 5.5;
                 this.morphBox(210, 250, 220, 140, 0.3);
@@ -925,7 +961,15 @@
             const diff = this.patternDifficulty;
             const tick = this.patternTick;
 
-            if (key.includes('hopkins')) {
+            if (key.includes('ignis_overdrive') || key.includes('overdrive') || key.includes('danmaku_trial')) {
+                this.updatePatternIgnisOverdrive(tick, diff);
+            } else if (key.includes('danmaku_spiral') || (key.includes('spiral') && !key.includes('ignis_flame'))) {
+                this.updatePatternDanmakuSpiral(tick, diff);
+            } else if (key.includes('danmaku_nova') || key.includes('nova')) {
+                this.updatePatternDanmakuNova(tick, diff);
+            } else if (key.includes('danmaku_needles') || key.includes('needles')) {
+                this.updatePatternDanmakuNeedles(tick, diff);
+            } else if (key.includes('hopkins')) {
                 this.updatePatternHopkins(tick, diff);
             } else if (key.includes('phantasma')) {
                 this.updatePatternPhantasma(tick, diff);
@@ -1240,6 +1284,258 @@
         }
 
         /**
+         * Pattern Danmaku Spiral: 6-arm rotating vortex with high-density projectile emission.
+         * Spawns 6 bullets every 6 ticks (~60 bullets/sec), creating a dense rotating storm.
+         * @param {number} tick
+         * @param {number} diff
+         */
+        updatePatternDanmakuSpiral(tick, diff) {
+            const box = this.box;
+            const cx = box.x + box.width / 2;
+            const cy = box.y + box.height / 2 - 30;
+
+            if (tick % 6 === 0 && tick < 340) {
+                const arms = 6;
+                this.patternCustomState.spiralAngle = (this.patternCustomState.spiralAngle || 0) + 0.14;
+                const baseAngle = this.patternCustomState.spiralAngle;
+
+                for (let k = 0; k < arms; k++) {
+                    const angle = baseAngle + (Math.PI * 2 * k) / arms;
+                    const speed = (2.2 + 0.3 * Math.sin(tick * 0.05)) * diff;
+                    const isCyan = (k % 2 === 0);
+
+                    this.spawnBullet({
+                        type: 'circle',
+                        color: isCyan ? 'cyan' : 'white',
+                        x: cx + Math.cos(angle) * 12,
+                        y: cy + Math.sin(angle) * 12,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 3.5,
+                        damage: 2
+                    });
+                }
+            }
+        }
+
+        /**
+         * Pattern Danmaku Nova: Expanding floral concentric rings with a rotating escape gap.
+         * Each ring contains 20 positions with a 3-bullet gap opening that rotates each wave,
+         * testing player positioning and threading the needle through dense patterns.
+         * @param {number} tick
+         * @param {number} diff
+         */
+        updatePatternDanmakuNova(tick, diff) {
+            const box = this.box;
+            const cx = box.x + box.width / 2;
+            const cy = box.y + 40;
+            const interval = Math.max(20, Math.floor(26 / diff));
+
+            if (tick % interval === 0 && tick < 320) {
+                const totalBullets = 20;
+                this.patternCustomState.gapAngle = (this.patternCustomState.gapAngle || 0) + 0.42;
+                const gapCenter = this.patternCustomState.gapAngle;
+                const gapWidth = (Math.PI * 2 / totalBullets) * 2.2; // ~2-3 bullet wide gap
+
+                const ringIndex = Math.floor(tick / interval);
+                const ringColor = (ringIndex % 3 === 0) ? 'cyan' : ((ringIndex % 3 === 1) ? 'orange' : 'white');
+
+                for (let i = 0; i < totalBullets; i++) {
+                    const angle = (Math.PI * 2 * i) / totalBullets;
+                    // Calculate angular difference to gapCenter
+                    let diffAngle = Math.abs(angle - (gapCenter % (Math.PI * 2)));
+                    if (diffAngle > Math.PI) diffAngle = Math.PI * 2 - diffAngle;
+
+                    // Omit bullets in the gap
+                    if (diffAngle < gapWidth) continue;
+
+                    const speed = 2.0 * diff;
+                    this.spawnBullet({
+                        type: 'circle',
+                        color: ringColor,
+                        x: cx + Math.cos(angle) * 14,
+                        y: cy + Math.sin(angle) * 14,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 3.5,
+                        damage: 2
+                    });
+                }
+            }
+        }
+
+        /**
+         * Pattern Danmaku Needles: High-speed micro-needles (9.5 - 13.0 px/frame) aimed at Soul.
+         * Demonstrates and empirically proves Continuous Collision Detection (CCD):
+         * without swept-ray CCD, projectiles moving at 13 px/frame skip clean over a 3px core hitbox.
+         * With CCD, distancePointToSegment reliably intercepts fast needles mid-flight.
+         * @param {number} tick
+         * @param {number} diff
+         */
+        updatePatternDanmakuNeedles(tick, diff) {
+            const box = this.box;
+            const px = this.player.x;
+            const py = this.player.y;
+            const cx = box.x + box.width / 2;
+            const cy = box.y + 30;
+
+            // Spurt of 3-5 high-speed needles every 18 ticks aimed at player
+            if (tick % 18 === 0 && tick < 310) {
+                const aimAngle = Math.atan2(py - cy, px - cx);
+                const count = 5;
+                const spread = 0.22; // Fan spread in radians
+
+                for (let i = 0; i < count; i++) {
+                    const offsetAngle = aimAngle + (i - (count - 1) / 2) * spread;
+                    const speed = (9.5 + Math.random() * 3.5) * diff; // 9.5 to 13.0 px/frame!
+
+                    this.spawnBullet({
+                        type: 'needle',
+                        color: (i % 2 === 0) ? 'white' : 'cyan',
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(offsetAngle) * speed,
+                        vy: Math.sin(offsetAngle) * speed,
+                        radius: 2.5,
+                        length: 12,
+                        damage: 3
+                    });
+                }
+            }
+
+            // Supporting slow floating orbs to force precision navigation under high-speed fire
+            if (tick % 40 === 0 && tick < 300) {
+                const orbX = box.x + 20 + Math.random() * (box.width - 40);
+                this.spawnBullet({
+                    type: 'circle',
+                    color: 'orange',
+                    x: orbX,
+                    y: box.y + 10,
+                    vx: (Math.random() - 0.5) * 0.8,
+                    vy: 1.2 * diff,
+                    radius: 5,
+                    damage: 2
+                });
+            }
+        }
+
+        /**
+         * Pattern Ignis Overdrive: Ultimate Danmaku Spellcard.
+         * Orchestrates dual opposing spirals (clockwise flame + counter-clockwise cyan),
+         * periodic nova burst rings, and aimed high-speed needle fans.
+         * Generates and maintains 100 to 180+ simultaneous active projectiles at 60 FPS.
+         * @param {number} tick
+         * @param {number} diff
+         */
+        updatePatternIgnisOverdrive(tick, diff) {
+            const box = this.box;
+            const leftOrbX = box.x + box.width * 0.28;
+            const rightOrbX = box.x + box.width * 0.72;
+            const orbY = box.y + 35;
+            const state = this.patternCustomState;
+
+            // 1. Dual counter-rotating 4-arm spirals every 7 ticks
+            if (tick % 7 === 0 && tick < 460) {
+                state.spiralAngle1 = (state.spiralAngle1 || 0) + 0.18;
+                state.spiralAngle2 = (state.spiralAngle2 || 0) - 0.18;
+                const arms = 4;
+
+                // Left Orb: Clockwise Flame (Orange / White)
+                for (let k = 0; k < arms; k++) {
+                    const angle = state.spiralAngle1 + (Math.PI * 2 * k) / arms;
+                    const speed = 2.4 * diff;
+                    this.spawnBullet({
+                        type: 'circle',
+                        color: (k % 2 === 0) ? 'orange' : 'white',
+                        x: leftOrbX,
+                        y: orbY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 3.2,
+                        damage: 2
+                    });
+                }
+
+                // Right Orb: Counter-Clockwise Soul Fire (Cyan / White)
+                for (let k = 0; k < arms; k++) {
+                    const angle = state.spiralAngle2 + (Math.PI * 2 * k) / arms;
+                    const speed = 2.4 * diff;
+                    this.spawnBullet({
+                        type: 'circle',
+                        color: (k % 2 === 0) ? 'cyan' : 'white',
+                        x: rightOrbX,
+                        y: orbY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 3.2,
+                        damage: 2
+                    });
+                }
+            }
+
+            // 2. Center Nova Burst every 36 ticks
+            if (tick % 36 === 0 && tick < 440) {
+                const centerCx = box.x + box.width / 2;
+                const novaCount = 16;
+                state.novaAngle = (state.novaAngle || 0) + 0.35;
+
+                for (let i = 0; i < novaCount; i++) {
+                    const angle = state.novaAngle + (Math.PI * 2 * i) / novaCount;
+                    const speed = 2.0 * diff;
+                    this.spawnBullet({
+                        type: 'circle',
+                        color: 'white',
+                        x: centerCx,
+                        y: orbY + 10,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        radius: 3.0,
+                        damage: 2
+                    });
+                }
+            }
+
+            // 3. High-Speed Aimed Needles every 28 ticks (proves CCD in the thick of danmaku)
+            if (tick % 28 === 0 && tick < 420) {
+                const px = this.player.x;
+                const py = this.player.y;
+                const centerCx = box.x + box.width / 2;
+                const aimAngle = Math.atan2(py - orbY, px - centerCx);
+
+                // 3-needle aimed spread
+                for (let j = -1; j <= 1; j++) {
+                    const needleAngle = aimAngle + j * 0.18;
+                    const needleSpeed = (10.0 + Math.random() * 2.5) * diff; // 10.0 - 12.5 px/frame
+                    this.spawnBullet({
+                        type: 'needle',
+                        color: 'white',
+                        x: centerCx,
+                        y: orbY,
+                        vx: Math.cos(needleAngle) * needleSpeed,
+                        vy: Math.sin(needleAngle) * needleSpeed,
+                        radius: 2.2,
+                        length: 11,
+                        damage: 3
+                    });
+                }
+            }
+
+            // 4. Occasional healing green bullet at tick 120 and tick 260
+            if (tick === 120 || tick === 260) {
+                this.spawnBullet({
+                    type: 'circle',
+                    color: 'green',
+                    x: box.x + box.width / 2,
+                    y: box.y + 10,
+                    vx: 0,
+                    vy: 1.2,
+                    radius: 4.5,
+                    healAmount: 4
+                });
+            }
+        }
+
+        /**
          * Render the battle arena, interpolated projectiles, particles, and Soul.
          * @param {CanvasRenderingContext2D} ctx
          */
@@ -1254,20 +1550,74 @@
                 ctx.translate(Math.round(shake.x), Math.round(shake.y));
             }
 
-            // 1. Draw Battle Box (Bounding Arena)
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(this.box.x, this.box.y, this.box.width, this.box.height);
+            const bx = this.box.x;
+            const by = this.box.y;
+            const bw = this.box.width;
+            const bh = this.box.height;
+            const bwBorder = this.box.borderWidth || 4;
 
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = this.box.borderWidth;
-            ctx.strokeRect(
-                this.box.x + this.box.borderWidth / 2,
-                this.box.y + this.box.borderWidth / 2,
-                this.box.width - this.box.borderWidth,
-                this.box.height - this.box.borderWidth
+            // 1. Draw Battle Box Interior Base (Deep obsidian radial gradient)
+            if (ctx.createRadialGradient) {
+                const bgGrad = ctx.createRadialGradient(
+                    bx + bw / 2, by + bh / 2, 10,
+                    bx + bw / 2, by + bh / 2, Math.max(bw, bh) * 0.75
+                );
+                bgGrad.addColorStop(0, '#100a18');
+                bgGrad.addColorStop(1, '#05020a');
+                ctx.fillStyle = bgGrad;
+            } else {
+                ctx.fillStyle = '#05020a';
+            }
+            ctx.fillRect(bx, by, bw, bh);
+
+            // Subtle interior celestial grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+            ctx.lineWidth = 1;
+            for (let gx = bx + 24; gx < bx + bw; gx += 24) {
+                ctx.beginPath();
+                ctx.moveTo(gx, by);
+                ctx.lineTo(gx, by + bh);
+                ctx.stroke();
+            }
+            for (let gy = by + 24; gy < by + bh; gy += 24) {
+                ctx.beginPath();
+                ctx.moveTo(bx, gy);
+                ctx.lineTo(bx + bw, gy);
+                ctx.stroke();
+            }
+
+            // 2. STRICT ARENA CLIPPING: Bullets, Beams, Obstacles, Emitters, and Particles
+            // NEVER leak outside the arena box!
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(
+                bx + bwBorder / 2,
+                by + bwBorder / 2,
+                bw - bwBorder,
+                bh - bwBorder
             );
+            ctx.clip();
 
-            // 2. Draw Bullets with position interpolation
+            // Draw In-Box Emitter Sigil(s) based on active pattern so player sees the true origin!
+            const key = this.currentPattern || '';
+            if (key.includes('ignis_overdrive') || key.includes('overdrive')) {
+                const leftOrbX = bx + bw * 0.28;
+                const rightOrbX = bx + bw * 0.72;
+                const orbY = by + 35;
+                this.renderEmitterSigil(ctx, leftOrbX, orbY, 'orange', 13);
+                this.renderEmitterSigil(ctx, rightOrbX, orbY, 'cyan', 13);
+                this.renderEmitterSigil(ctx, bx + bw / 2, orbY + 10, 'flame', 15);
+            } else if (key.includes('danmaku_spiral')) {
+                this.renderEmitterSigil(ctx, bx + bw / 2, by + bh / 2 - 30, 'cyan', 15);
+            } else if (key.includes('danmaku_nova')) {
+                this.renderEmitterSigil(ctx, bx + bw / 2, by + 40, 'flame', 15);
+            } else if (key.includes('danmaku_needles')) {
+                this.renderEmitterSigil(ctx, bx + bw / 2, by + 30, 'cyan', 13);
+            } else if (key.includes('ignis_flame') || key.includes('flame')) {
+                this.renderEmitterSigil(ctx, bx + bw / 2, by + 35, 'flame', 15);
+            }
+
+            // Draw Bullets with position interpolation
             const alpha = this.alpha;
             for (let i = 0; i < this.bullets.length; i++) {
                 const b = this.bullets[i];
@@ -1280,32 +1630,216 @@
                 this.renderBullet(ctx, b, rx, ry);
             }
 
-            // 3. Draw Spark and Aura Particles
+            // Draw Spark, Aura, and Floating Text Particles
             for (let i = 0; i < this.particles.length; i++) {
                 const p = this.particles[i];
                 const lifeRatio = p.life / p.maxLife;
                 ctx.fillStyle = p.color;
                 ctx.globalAlpha = Math.max(0, Math.min(1, lifeRatio));
-                ctx.fillRect(
-                    Math.round(p.x - p.size / 2),
-                    Math.round(p.y - p.size / 2),
-                    p.size,
-                    p.size
-                );
+                if (p.type === 'text') {
+                    ctx.font = p.font || '9px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
+                } else {
+                    ctx.fillRect(
+                        Math.round(p.x - p.size / 2),
+                        Math.round(p.y - p.size / 2),
+                        p.size,
+                        p.size
+                    );
+                }
             }
             ctx.globalAlpha = 1.0;
 
-            // 4. Draw Player Soul with position interpolation and i-frame blinking
+            // Draw Player Soul with position interpolation and i-frame blinking
             const px = this.player.prevX * (1 - alpha) + this.player.x * alpha;
             const py = this.player.prevY * (1 - alpha) + this.player.y * alpha;
-
             this.renderSoul(ctx, px, py);
 
-            // 5. Draw Screen Flash on Damage
+            // Restore from arena clipping
+            ctx.restore();
+
+            // 3. Ornate Beveled Arena Frame & Ruby Corner Mounts (Drawn above clipped content)
+            // Outer golden ambient glow
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.22)';
+            ctx.lineWidth = bwBorder + 4;
+            ctx.strokeRect(bx - 2, by - 2, bw + 4, bh + 4);
+
+            // Sturdy white metallic beveled border
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = bwBorder;
+            ctx.strokeRect(
+                bx + bwBorder / 2,
+                by + bwBorder / 2,
+                bw - bwBorder,
+                bh - bwBorder
+            );
+
+            // Inner gilded accent line
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(
+                bx + bwBorder + 1,
+                by + bwBorder + 1,
+                bw - (bwBorder + 1) * 2,
+                bh - (bwBorder + 1) * 2
+            );
+
+            // Four Ornate Ruby Corner Brackets
+            const cornerSize = 7;
+            const corners = [
+                [bx, by],
+                [bx + bw - cornerSize, by],
+                [bx, by + bh - cornerSize],
+                [bx + bw - cornerSize, by + bh - cornerSize]
+            ];
+            corners.forEach(([cxPos, cyPos]) => {
+                ctx.fillStyle = '#b33939';
+                ctx.fillRect(cxPos, cyPos, cornerSize, cornerSize);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cxPos, cyPos, cornerSize, cornerSize);
+            });
+
+            // 4. Draw Screen Flash on Damage
             if (this.flashAlpha > 0) {
                 ctx.fillStyle = `rgba(255, 50, 50, ${this.flashAlpha})`;
                 ctx.fillRect(0, 0, 640, 480);
             }
+
+            // 5. Draw Refined HUD Telemetry Capsules above the arena
+            this.renderTelemetryHUD(ctx, bx, by, bw);
+
+            ctx.restore();
+        }
+
+        /**
+         * Render In-Box Sacred Magical Flame Emitter Sigil
+         * @param {CanvasRenderingContext2D} ctx
+         * @param {number} x
+         * @param {number} y
+         * @param {string} type 'flame' | 'cyan' | 'orange'
+         * @param {number} radius
+         */
+        renderEmitterSigil(ctx, x, y, type = 'flame', radius = 14) {
+            ctx.save();
+            const pulse = 0.82 + Math.sin(this.patternTick * 0.14) * 0.18;
+            const rot = this.patternTick * 0.04;
+
+            // 1. Soft radial heat aura
+            if (ctx.createRadialGradient) {
+                const aura = ctx.createRadialGradient(x, y, 2, x, y, radius * 2.2);
+                if (type === 'cyan') {
+                    aura.addColorStop(0, 'rgba(0, 229, 255, 0.6)');
+                    aura.addColorStop(0.6, 'rgba(0, 150, 255, 0.2)');
+                    aura.addColorStop(1, 'rgba(0, 229, 255, 0)');
+                } else if (type === 'orange') {
+                    aura.addColorStop(0, 'rgba(255, 140, 0, 0.6)');
+                    aura.addColorStop(0.6, 'rgba(255, 80, 0, 0.2)');
+                    aura.addColorStop(1, 'rgba(255, 100, 0, 0)');
+                } else {
+                    aura.addColorStop(0, 'rgba(255, 215, 0, 0.65)');
+                    aura.addColorStop(0.5, 'rgba(255, 80, 20, 0.25)');
+                    aura.addColorStop(1, 'rgba(255, 50, 0, 0)');
+                }
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(x, y, radius * 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. Rotating Runic Wheel
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+
+            ctx.strokeStyle = type === 'cyan' ? 'rgba(0, 229, 255, 0.7)' : (type === 'orange' ? 'rgba(255, 160, 20, 0.7)' : 'rgba(255, 220, 100, 0.75)');
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 4 Cardinal rune spokes
+            const spokes = 4;
+            for (let i = 0; i < spokes; i++) {
+                const a = (Math.PI * 2 * i) / spokes;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * (radius * 0.4), Math.sin(a) * (radius * 0.4));
+                ctx.lineTo(Math.cos(a) * (radius * pulse + 3), Math.sin(a) * (radius * pulse + 3));
+                ctx.stroke();
+            }
+
+            // 3. Inner Core Ember
+            ctx.rotate(-rot * 2);
+            ctx.fillStyle = '#ffffff';
+            const coreSize = 4 * pulse;
+            ctx.beginPath();
+            ctx.moveTo(0, -coreSize);
+            ctx.lineTo(coreSize, 0);
+            ctx.lineTo(0, coreSize);
+            ctx.lineTo(-coreSize, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * Render Refined HUD Telemetry Status Capsules above the Arena.
+         * @param {CanvasRenderingContext2D} ctx
+         * @param {number} bx
+         * @param {number} by
+         * @param {number} bw
+         */
+        renderTelemetryHUD(ctx, bx, by, bw) {
+            ctx.save();
+            const hudY = Math.max(12, by - 14);
+
+            // Left Pill: Graze Counter with sparkling star
+            const grazeText = `✦ GRAZE ${this.stats.grazeCount}`;
+            ctx.font = 'bold 10px monospace';
+            const grazeW = 82;
+            const pillH = 16;
+            const pillY = hudY - 10;
+
+            // Glass background
+            ctx.fillStyle = 'rgba(15, 10, 25, 0.85)';
+            ctx.fillRect(bx, pillY, grazeW, pillH);
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx, pillY, grazeW, pillH);
+
+            ctx.fillStyle = '#ffeaa7';
+            ctx.textAlign = 'center';
+            ctx.fillText(grazeText, bx + grazeW / 2, pillY + 11.5);
+
+            // Center Pill: Focus Indicator
+            const focusActive = this.player.isFocused;
+            const focusText = focusActive ? '✦ FOCUS ON (1.6px)' : 'FOCUS [SHIFT]';
+            const focusW = focusActive ? 124 : 100;
+            const focusX = bx + bw / 2 - focusW / 2;
+
+            ctx.fillStyle = focusActive ? 'rgba(0, 229, 255, 0.22)' : 'rgba(15, 10, 25, 0.75)';
+            ctx.fillRect(focusX, pillY, focusW, pillH);
+            ctx.strokeStyle = focusActive ? '#00e5ff' : 'rgba(150, 150, 180, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(focusX, pillY, focusW, pillH);
+
+            ctx.fillStyle = focusActive ? '#00ffff' : '#8b9bb4';
+            ctx.fillText(focusText, focusX + focusW / 2, pillY + 11.5);
+
+            // Right Pill: Bullet Count & CCD Active
+            const bulletText = `BULLETS ${this.bullets.length} • CCD`;
+            const bulletW = 116;
+            const bulletX = bx + bw - bulletW;
+
+            ctx.fillStyle = 'rgba(15, 10, 25, 0.85)';
+            ctx.fillRect(bulletX, pillY, bulletW, pillH);
+            ctx.strokeStyle = 'rgba(160, 140, 210, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bulletX, pillY, bulletW, pillH);
+
+            ctx.fillStyle = '#dcdde1';
+            ctx.fillText(bulletText, bulletX + bulletW / 2, pillY + 11.5);
 
             ctx.restore();
         }
@@ -1349,6 +1883,29 @@
                 ctx.fillRect(rx, ry, b.width, b.height);
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(rx + 2, ry + 2, b.width - 4, 3);
+            } else if (b.type === 'needle') {
+                // High-speed needle projectile with oriented directional rendering
+                const angle = Math.atan2(b.vy || 0, b.vx || 1);
+                const len = b.length || 12;
+                const halfW = (b.radius || 2.5);
+                ctx.save();
+                ctx.translate(rx, ry);
+                ctx.rotate(angle);
+                ctx.fillStyle = fill;
+                ctx.beginPath();
+                ctx.moveTo(-len / 2, -halfW);
+                ctx.lineTo(len / 2, 0);
+                ctx.lineTo(-len / 2, halfW);
+                ctx.closePath();
+                ctx.fill();
+                // Bright white core spine
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-len / 2, 0);
+                ctx.lineTo(len / 2, 0);
+                ctx.stroke();
+                ctx.restore();
             } else if (b.type === 'tear') {
                 // Teardrop shape
                 ctx.beginPath();

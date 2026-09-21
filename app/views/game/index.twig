@@ -158,22 +158,76 @@
         }
 
         .splash-links {
-            margin-top: 0.9rem;
-            font-size: 0.72rem;
+            margin-top: 1.25rem;
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
         }
 
-        .splash-links a {
+        .splash-btn-leaderboard {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #111827;
+            color: var(--accent);
+            border: 1px solid rgba(255, 235, 59, 0.4);
+            border-radius: 6px;
+            padding: 0.5rem 1.1rem;
+            font-size: 0.82rem;
+            font-family: inherit;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            text-decoration: none;
+            box-shadow: 0 0 12px rgba(255, 235, 59, 0.15);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            z-index: 30;
+        }
+
+        .splash-btn-leaderboard:hover {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+            box-shadow: 0 0 18px rgba(255, 235, 59, 0.45);
+            transform: translateY(-2px);
+            text-decoration: none;
+        }
+
+        /* ── Top corner actions (Leaderboard & Exit) ── */
+        .top-action-bar {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            z-index: 25;
+            display: flex;
+            gap: 0.5rem;
+            opacity: 0.3;
+            transition: opacity 0.25s ease;
+        }
+
+        #game-shell:hover .top-action-bar,
+        .top-action-bar:focus-within {
+            opacity: 1;
+        }
+
+        .top-action-btn {
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
             color: var(--muted);
             text-decoration: none;
-            letter-spacing: 0.08em;
-            border-bottom: 1px solid rgba(46,63,85,0.7);
-            padding-bottom: 1px;
-            transition: color 0.15s, border-color 0.15s;
+            padding: 0.3rem 0.65rem;
+            border: 1px solid rgba(46,63,85,0.6);
+            border-radius: 4px;
+            background: rgba(6,10,16,0.65);
+            backdrop-filter: blur(4px);
+            transition: color 0.15s, border-color 0.15s, background 0.15s;
         }
 
-        .splash-links a:hover {
+        .top-action-btn:hover {
             color: var(--accent);
             border-color: var(--accent);
+            background: rgba(17,24,39,0.9);
         }
 
         /* ── Touch controls — floating overlay, hidden until used ── */
@@ -310,16 +364,19 @@
             <h1 class="splash-logo">{{ title }}</h1>
             <p class="splash-subtitle">An Adventure Awaits Beyond the Ruins</p>
             <div class="splash-divider"></div>
-            <p class="splash-prompt">▶ Press [Z] or Touch to Begin</p>
-            <p class="splash-hint">Arrows / WASD move &nbsp;·&nbsp; Z confirm &nbsp;·&nbsp; X cancel &nbsp;·&nbsp; C menu &nbsp;·&nbsp; Esc exit</p>
+            <p class="splash-prompt">▶ Press [Z] or Touch to Begin &nbsp;·&nbsp; [B] Danmaku Trial</p>
+            <p class="splash-hint">Arrows / WASD move &nbsp;·&nbsp; Z confirm &nbsp;·&nbsp; X cancel &nbsp;·&nbsp; C menu &nbsp;·&nbsp; B Danmaku Trial &nbsp;·&nbsp; Esc exit</p>
             <p class="splash-links">
-                <a href="{{ base_url }}leaderboard">⚑ Hall of Determination</a>
+                <a href="{{ base_url }}leaderboard" class="splash-btn-leaderboard">🏆 LEADERBOARD</a>
             </p>
         </div>
     </div>
 
-    <!-- ESC hint + exit link (opacity 0 until hover) -->
-    <a id="exit-hint" href="{{ base_url }}" title="Exit game">ESC · Exit</a>
+    <!-- Quick action bar: Leaderboard & ESC Exit (visible on hover / focus) -->
+    <nav class="top-action-bar" aria-label="Game Quick Navigation">
+        <a class="top-action-btn" href="{{ base_url }}leaderboard" title="View Leaderboard">🏆 Leaderboard</a>
+        <a class="top-action-btn" href="{{ base_url }}" title="Exit game">ESC · Exit</a>
+    </nav>
 
     <!-- On-screen touch pad (touch devices only, fades in when used) -->
     <div id="touch-controls">
@@ -366,8 +423,11 @@
             }
         });
 
-        // Tap on canvas / touch-controls also dismisses
-        document.getElementById('viewport-container').addEventListener('pointerdown', function onTap() {
+        // Tap on canvas / touch-controls also dismisses (except when clicking links)
+        document.getElementById('viewport-container').addEventListener('pointerdown', function onTap(e) {
+            if (e.target && e.target.closest('a, button')) {
+                return;
+            }
             this.removeEventListener('pointerdown', onTap);
             dismiss();
         });

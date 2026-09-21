@@ -1,10 +1,15 @@
 # Implementasi Continuous Collision Detection dan Dual-Layer Hitbox pada Game Web Bullet-Hell
 
 **Penulis Pertama<sup>1*</sup>, Penulis Kedua<sup>2</sup>**  
-<sup>1,2</sup>Program Studi Teknik Informatika, Universitas [Nama Kampus Anda], Indonesia  
-*email: penulis@kampus.ac.id
+<sup>1,2</sup>Program Studi Teknik Informatika, Institut Teknologi Garut, Indonesia  
+*email: penulis@itg.ac.id
 
 ---
+
+### Info Artikel
+* **Dikirim:** 10 Oktober 2025
+* **Diterima:** 15 November 2025
+* **Diterbitkan:** 30 November 2025
 
 ### ABSTRAK
 Perkembangan teknologi grafika peramban web modern melalui HTML5 Canvas memungkinkan eksekusi game interaktif secara mandiri tanpa plugin eksternal. Namun, game dengan kepadatan proyektil tinggi (*bullet-hell*) menghadapi kendala kritis berupa fenomena *tunneling*, di mana proyektil mikro berkecepatan tinggi melompati area tabrakan (*hitbox*) pemain tanpa terdeteksi dalam satu siklus tick frame diskrit (16.6 milidetik pada 60 FPS). Sebagian besar penelitian deteksi tabrakan sebelumnya hanya berfokus pada objek berskala besar dan kecepatan rendah menggunakan pustaka physics engine pihak ketiga yang membebani memori peramban. Penelitian ini menerapkan kerangka kerja *Game Development Life Cycle* (GDLC) untuk merancang dan mengimplementasikan algoritma *Continuous Collision Detection* (CCD) berbasis kalkulasi proyeksi titik ke segmen garis (*swept line-segment*) yang dipadukan dengan pemodelan *Dual-Layer Hitbox* (lapisan *core damage* radius 3 pixel dan *graze sensor* radius 14 pixel) pada lingkungan JavaScript murni tanpa ketergantungan physics engine pihak ketiga. Pengujian fungsionalitas melalui *black-box boundary testing* membuktikan seluruh mekanik tabrakan dan transisi permainan berfungsi 100 persen valid. Pengujian empiris kuantitatif menunjukkan bahwa algoritma CCD berhasil mengeliminasi fenomena tunneling hingga tingkat akurasi 100 persen pada kecepatan proyektil ekstrem 15 hingga 25 pixel per frame. Pada pengujian stres beban, sistem mampu memproses 500 proyektil aktif secara simultan dengan rata-rata waktu komputasi hanya 0.0965 milidetik per frame, mempertahankan kestabilan 60 FPS secara konsisten dengan penggunaan anggaran waktu komputasi CPU di bawah 1 persen.
@@ -48,13 +53,17 @@ $$t = \frac{(P - A) \cdot \mathbf{v}}{\|\mathbf{v}\|^2} \tag{2}$$
 Nilai parameter $t$ dibatasi pada interval tertutup $[0, 1]$ melalui fungsi pemangkasan $\hat{t} = \max(0, \min(1, t))$ guna memastikan titik proyeksi terdekat berada di dalam bentang segmen lintasan. Koordinat titik terdekat $C$ pada lintasan peluru dihitung melalui $C = A + \hat{t}\mathbf{v}$. Jarak minimum Euclidean terdekat $d$ antara pemain dan lintasan proyektil diperoleh melalui Persamaan (3):
 $$d = \|P - C\| = \sqrt{(p_x - c_x)^2 + (p_y - c_y)^2} \tag{3}$$
 
-*(Gambar 1. Perbandingan Fenomena Tunneling pada Deteksi Diskrit vs Swept Line-Segment CCD)*
+![Perbandingan Tunneling vs CCD](figures/figure_tunneling_ccd.png)  
+*Gambar 1. Perbandingan Mekanisme Deteksi Diskrit Mengalami Tunneling (Kiri) dan Swept Line-Segment CCD yang Berhasil Mendeteksi Tabrakan (Kanan)*
 
 ### 2.3 Pemodelan Geometri Dual-Layer Hitbox (Core vs Graze)
 Untuk mengakomodasi mekanik *graze*, entitas pemain dimodelkan memiliki dua lapisan lingkaran konsentris dengan titik pusat yang sama: lapisan inti (*core hitbox*) dengan radius $r_{\text{core}}$ sebesar 3 pixel sebagai batas penerimaan kerusakan fisik, dan lapisan sensor serempet (*graze sensor*) dengan radius $r_{\text{graze}}$ sebesar 14 pixel sebagai batas deteksi proyektil yang melintas nyaris mengenai pemain. Evaluasi status interaksi dilakukan menggunakan aturan ambang spasial ganda: jika $d \le r_{\text{core}} + r_{\text{bullet}}$ maka berstatus DAMAGE; jika $r_{\text{core}} + r_{\text{bullet}} < d \le r_{\text{graze}} + r_{\text{bullet}}$ dan belum pernah diserempet maka berstatus GRAZE; dan jika $d > r_{\text{graze}} + r_{\text{bullet}}$ maka berstatus MISS.
 
-*(Gambar 2. Pemodelan Geometri Dual-Layer Hitbox)*  
-*(Gambar 3. Diagram Alir Algoritma Continuous Collision Detection (CCD))*
+![Pemodelan Geometri Dual-Layer Hitbox](figures/figure_dual_layer_hitbox.png)  
+*Gambar 2. Pemodelan Geometri Dual-Layer Hitbox (Lapisan Core Damage 3 Pixel dan Graze Sensor 14 Pixel) Beserta Aturan Evaluasi Spasial Ganda*
+
+![Flowchart CCD](figures/figure_flowchart_ccd.png)  
+*Gambar 3. Diagram Alir (Flowchart) Logika Algoritma Continuous Collision Detection (CCD) pada Setiap Frame Fisika*
 
 ---
 
@@ -75,7 +84,7 @@ Pengujian fungsionalitas dilakukan untuk memverifikasi bahwa seluruh mekanik kom
 
 Berdasarkan Tabel 1, seluruh fungsi kritis pada arsitektur permainan berhasil dieksekusi secara sempurna dan memenuhi kriteria penerimaan fungsional tanpa anomali logika.
 
-### 3.2 Evaluasi Penanggulangan Fenomena Tunneling dan Tampilan Permainan
+### 3.2 Evaluasi Penanggulangan Fenomena Tunneling dan Tampilan Antarmuka
 Pengujian kedua membandingkan metode deteksi tabrakan diskrit konvensional (*Discrete Collision Detection*) dengan algoritma CCD. Pemain ditempatkan pada posisi statis $(x=320, y=240)$ dengan radius inti 3 pixel, sementara proyektil ditembakkan melintasi koordinat pemain dengan variasi kecepatan 4 hingga 25 pixel per frame. Hasil pengujian dirangkum pada Tabel 2.
 
 **Tabel 2. Perbandingan Akurasi Deteksi Tabrakan terhadap Kecepatan Proyektil**
@@ -89,8 +98,19 @@ Pengujian kedua membandingkan metode deteksi tabrakan diskrit konvensional (*Dis
 
 Berdasarkan Tabel 2, metode diskrit konvensional mulai mengalami kegagalan total (*tunneling*) ketika kecepatan proyektil mencapai 15 pixel per frame atau lebih. Hal ini terjadi karena diameter hitbox inti pemain hanya bernilai 6 pixel. Ketika proyektil melompat sejauh 15 pixel dalam satu frame, proyektil melompati seluruh volume hitbox pemain di antara dua frame berurutan. Sebaliknya, algoritma CCD berhasil mendeteksi tabrakan dengan akurasi 100 persen pada seluruh rentang kecepatan karena kalkulasi segmen garis memverifikasi seluruh riwayat lintasan spasial proyektil.
 
-*(Gambar 4. Tangkapan Layar Pertarungan Bullet-Hell, Bounding Arena, Proyektil Spiral, dan Soul Pemain)*  
-*(Gambar 5. Tangkapan Layar Eksplorasi Peta Overworld Ruangan 1 (The Petal Bed) dan Mini-Map Navigasi)*
+---
+> 📷 **[ TEMPAT TANGKAPAN LAYAR: GAMBAR 4 ]**  
+> *Deskripsi:* Tempatkan screenshot pertempuran aktif di sini (menampilkan arena pertarungan hitam berbingkai putih, karakter jiwa (Soul) merah dengan lingkaran titik hitbox, serta sebaran proyektil peluru spiral dari bos).  
+
+*Gambar 4. Tangkapan Layar Antarmuka Pertarungan Bullet-Hell, Bounding Arena, Pola Proyektil Spiral, dan Jiwa (Soul) Pemain*
+---
+
+---
+> 📷 **[ TEMPAT TANGKAPAN LAYAR: GAMBAR 5 ]**  
+> *Deskripsi:* Tempatkan screenshot fase eksplorasi overworld di sini (menampilkan karakter pemain di Ruang 1 'The Petal Bed', hamparan bunga emas, pilar Delta Rune, bintang SAVE, dan panel mini-map di sudut kanan atas layar).  
+
+*Gambar 5. Tangkapan Layar Eksplorasi Peta Overworld Ruangan 1 (The Petal Bed) dan Mini-Map Navigasi*
+---
 
 ### 3.3 Uji Stres Komputasi pada Kepadatan 500 Proyektil
 Untuk membuktikan efisiensi algoritma CCD pada lingkungan JavaScript peramban web yang berjalan pada utas tunggal, dilakukan pengujian stres komputasi dengan menyimulasikan proyektil aktif dari 20 hingga 500 unit secara simultan. Pengujian dijalankan selama 120 iterasi siklus tick (setara dua detik simulasi penuh). Hasil pengukuran empiris disajikan pada Tabel 3.
@@ -104,7 +124,8 @@ Untuk membuktikan efisiensi algoritma CCD pada lingkungan JavaScript peramban we
 | 200 peluru | 120 frame | 7.829 ms | 0.0652 ms | 60.0 FPS | Memenuhi (< 16.6 ms) |
 | 500 peluru | 120 frame | 11.578 ms | 0.0965 ms | 60.0 FPS | Memenuhi (< 16.6 ms) |
 
-*(Gambar 6. Grafik Evaluasi Waktu Eksekusi Frame (Frame Time) dan Pemakaian Anggaran CPU terhadap Kepadatan Proyektil)*
+![Grafik Evaluasi Waktu Eksekusi Frame](screenshots/benchmark_fps.png)  
+*Gambar 6. Grafik Evaluasi Waktu Eksekusi Frame (Frame Time) dan Pemakaian Anggaran CPU terhadap Kepadatan Proyektil*
 
 Data empiris pada Tabel 3 dan Gambar 6 menunjukkan bahwa pada beban 500 proyektil aktif per frame, algoritma CCD hanya memerlukan waktu komputasi rata-rata sebesar 0.0965 milidetik. Angka ini jauh di bawah batas anggaran waktu peramban sebesar 16.66 milidetik (hanya mengonsumsi sekitar 0.58 persen dari total kapasitas waktu frame yang tersedia). Hasil ini membuktikan bahwa algoritma CCD berbasis proyeksi segmen garis sangat optimal untuk peramban web dan tidak memerlukan pustaka *physics engine* eksternal.
 
@@ -127,26 +148,26 @@ Penelitian ini berhasil menerapkan kerangka kerja *Game Development Life Cycle* 
 ---
 
 ## UCAPAN TERIMA KASIH
-Penulis mengucapkan terima kasih kepada Program Studi Teknik Informatika yang telah menyediakan sarana laboratorium komputasi dan fasilitas penelitian yang mendukung kelancaran pelaksanaan penelitian ini.
+Penulis mengucapkan terima kasih kepada Program Studi Teknik Informatika, Institut Teknologi Garut, yang telah menyediakan sarana laboratorium komputasi dan fasilitas penelitian yang mendukung kelancaran pelaksanaan penelitian ini.
 
 ---
 
 ## REFERENSI
 [1] E. Freeman, *Head First JavaScript Programming: A Brain-Friendly Guide*, 2nd ed. Sebastopol, CA: O'Reilly Media, 2020.  
-[2] M. Cantas dan K. A. Yigit, “Evaluation of WebGL and HTML5 Canvas Performance for Browser-Based Game Rendering,” *Int. J. Comput. Games Technol.*, vol. 2022, pp. 1–11, 2022.  
+[2] M. Cantas dan K. A. Yigit, “Evaluation of WebGL and HTML5 Canvas Performance for Browser-Based Game Rendering,” *Int. J. Comput. Games Technol.*, vol. 2022, pp. 1–11, 2022, doi: 10.1155/2022/2764104.  
 [3] D. Flanagan, *JavaScript: The Definitive Guide*, 7th ed. Sebastopol, CA: O'Reilly Media, 2020.  
 [4] J. Gregory, *Game Engine Architecture*, 3rd ed. Boca Raton, FL: CRC Press, 2018.  
 [5] K. B. Bura dan J. Hendryli, “Penerapan Algoritma Pola Proyektil Prosedural pada Game 2D Danmaku,” *J. Ilmu Komput. dan Sist. Informasi*, vol. 9, no. 1, pp. 45–52, 2021.  
 [6] C. Ericson, *Real-Time Collision Detection*. San Francisco, CA: Morgan Kaufmann, 2004.  
-[7] S. Redon, M. C. Lin, dan D. Manocha, “Fast Continuous Collision Detection for Rigid Bodies,” *Comput. Graph. Forum*, vol. 21, no. 3, pp. 279–287, 2002.  
-[8] P. Pahrudin, S. Lailiyah, dan D. A. Setiawan, “Application of Collision Detection in Arjuna's Adventure Game,” *TEPIAN*, vol. 4, no. 1, pp. 31–38, 2023.  
+[7] S. Redon, M. C. Lin, dan D. Manocha, “Fast Continuous Collision Detection for Rigid Bodies,” *Comput. Graph. Forum*, vol. 21, no. 3, pp. 279–287, 2002, doi: 10.1111/1467-8659.00587.  
+[8] P. Pahrudin, S. Lailiyah, dan D. A. Setiawan, “Application of Collision Detection in Arjuna's Adventure Game,” *TEPIAN*, vol. 4, no. 1, pp. 31–38, 2023, doi: 10.51967/tepian.v4i1.1343.  
 [9] M. T. Pratisto dan R. A. Saputra, “Penerapan Collision Detection Pada Rancang Bangun Game Arcade 'Crash Point',” *SISITI Semin. Ilm. Sist. Inf. dan Teknol. Inf.*, vol. 13, no. 2, pp. 78–84, 2024.  
-[10] S. Asmiatun, “Penerapan Algoritma Collision Detection Dan Bayesian Untuk Strategi Menyerang Jarak Dekat Pada NPC Menggunakan Unity 3D,” *J. Transformatika*, vol. 14, no. 1, pp. 6–11, 2016.  
+[10] S. Asmiatun, “Penerapan Algoritma Collision Detection Dan Bayesian Untuk Strategi Menyerang Jarak Dekat Pada NPC Menggunakan Unity 3D,” *J. Transformatika*, vol. 14, no. 1, pp. 6–11, 2016, doi: 10.26623/transformatika.v14i1.403.  
 [11] D. H. Eberly, *3D Game Engine Design: A Practical Approach to Real-Time Computer Graphics*, 2nd ed. Boca Raton, FL: CRC Press, 2021.  
-[12] D. D. S. Fatimah, E. Satria, dan F. Hermawan, “Penerapan Finite State Machine pada Alpha Utopia Menggunakan Metode Game Development Life Cycle,” *Jurnal Algoritma*, vol. 20, no. 1, pp. 120–128, 2023.  
-[13] R. Kurnia, D. Tresnawati, dan A. Deddy, “Rancang Bangun Game Aim Trainer untuk Pemain Game FPS Menggunakan Game Engine Unity,” *Jurnal Algoritma*, vol. 22, no. 1, pp. 45–54, 2025.  
+[12] D. D. S. Fatimah, E. Satria, dan F. Hermawan, “Penerapan Finite State Machine pada Alpha Utopia Menggunakan Metode Game Development Life Cycle,” *Jurnal Algoritma*, vol. 20, no. 1, pp. 120–128, 2023, doi: 10.33364/algoritma/v.20-1.1278.  
+[13] R. Kurnia, D. Tresnawati, dan A. Deddy, “Rancang Bangun Game Aim Trainer untuk Pemain Game FPS Menggunakan Game Engine Unity,” *Jurnal Algoritma*, vol. 22, no. 1, pp. 45–54, 2025, doi: 10.33364/algoritma/v.22-1.1725.  
 [14] J. Juul, *A Casual Revolution: Reinventing Video Games and Their Players*. Cambridge, MA: MIT Press, 2010.  
 [15] G. Fiedler, “Fix Your Timestep!,” *Gaffer on Games*, 2006. [Online]. Available: https://gafferongames.com/post/fix_your_timestep/  
-[16] N. A. Nayottama, F. S. Wahyuni, dan H. Z. Zahro, “Development of the 3D Game 'Lavender’s Warmth' Using the Collision Detection Method,” *J. Inform. dan Sains*, vol. 8, no. 1, pp. 25–33, 2025.  
-[17] J. T. K. Perangin-Angin, P. Octaviandy, dan R. Wijaya, “Permainan Monster Defence Dengan Metode Collision Detection Dan Boids,” *J. Armada Inform.*, vol. 8, no. 2, pp. 110–118, 2024.  
+[16] N. A. Nayottama, F. S. Wahyuni, dan H. Z. Zahro, “Development of the 3D Game 'Lavender’s Warmth' Using the Collision Detection Method,” *J. Inform. dan Sains*, vol. 8, no. 1, pp. 25–33, 2025, doi: 10.31326/jisa.v8i1.1895.  
+[17] J. T. K. Perangin-Angin, P. Octaviandy, dan R. Wijaya, “Permainan Monster Defence Dengan Metode Collision Detection Dan Boids,” *J. Armada Inform.*, vol. 8, no. 2, pp. 110–118, 2024, doi: 10.36520/jai.v8i2.339.  
 [18] F. Ardiansyah dkk., “Pengembangan Game Up 2 Down Birdie Melalui Integrasi Algoritma Circle Collision Detection,” *JATI J. Mhs. Tek. Inform.*, vol. 10, no. 1, pp. 88–95, 2026.

@@ -404,7 +404,8 @@
                 right: this.input.right,
                 confirm: this.input.confirm,
                 cancel: this.input.cancel,
-                menu: this.input.menu
+                menu: this.input.menu,
+                danmaku: this.input.danmaku
             };
 
             if (typeof requestAnimationFrame !== 'undefined') {
@@ -425,6 +426,7 @@
             this.input.confirm = Boolean(k.KeyZ || k.z || k.Z || k.Enter || k.Space);
             this.input.cancel = Boolean(k.KeyX || k.x || k.X || k.ShiftLeft || k.ShiftRight || k.Shift);
             this.input.menu = Boolean(k.KeyC || k.c || k.C || k.ControlLeft || k.ControlRight || k.Control);
+            this.input.danmaku = Boolean(k.KeyB || k.b || k.B);
         }
 
         /**
@@ -605,6 +607,13 @@
             if (this.input.down && !this.prevInput.down) {
                 tm.selectedIndex = (tm.selectedIndex + 1) % optionCount;
                 safeAudioChime('graze');
+            }
+
+            // Quick Danmaku Trial Trigger [B]
+            if (this.input.danmaku && !this.prevInput.danmaku) {
+                safeAudioChime('bell');
+                this.startBattleEncounter('ignis_overdrive');
+                return;
             }
 
             // Confirm selection [Z / Enter]
@@ -1142,7 +1151,7 @@
             // Controls Prompt Footer
             ctx.fillStyle = '#555555';
             ctx.font = '13px monospace';
-            ctx.fillText('[Z / Enter] Confirm   [↑↓] Select', 320, 455);
+            ctx.fillText('[Z / Enter] Confirm   [↑↓] Select   [B] Danmaku Arena Trial', 320, 455);
         }
 
         /**

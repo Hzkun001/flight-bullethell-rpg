@@ -47,10 +47,7 @@ if ($config->isDebug()) {
 }
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
-
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
-    new TracyExtensionLoader($app);
-}
+Debugger::$showBar = false; // Hide Tracy debug bar from the screen
 
 // ---------------------------------------------------------------------------
 // Database (SimplePdo) — optional if driver is empty

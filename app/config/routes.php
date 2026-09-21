@@ -17,9 +17,8 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
-
-    // Game views
+    // Direct root to Game view
+    $router->get('/', [GameController::class, 'index']);
     $router->get('/game', [GameController::class, 'index']);
     $router->get('/leaderboard', [GameController::class, 'leaderboard']);
 

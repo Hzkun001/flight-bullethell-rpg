@@ -199,6 +199,40 @@
                 { id: 'reason', name: 'Reason' },
                 { id: 'refuse', name: 'Refuse to Fight' }
             ]
+        },
+        ignis_overdrive: {
+            key: 'ignis_overdrive',
+            name: 'Ignis Overdrive (Danmaku Trial)',
+            maxHp: 200,
+            atk: 5,
+            def: 5,
+            exp: 100,
+            gold: 250,
+            bgm: 'boss',
+            voice: 'ignis',
+            pattern: 'pattern_ignis_overdrive',
+            sprite: 'ignis',
+            spriteWidth: 48,
+            spriteHeight: 48,
+            isBoss: true,
+            initialFlavor: '* Guardian Ignis unleashes full Danmaku Overdrive! Dodge the storm!',
+            flavorTexts: [
+                '* High-density danmaku fills the arena! Core hitbox active!',
+                '* Graze bullets closely to build Determination Points!',
+                '* Continuous Collision Detection protects your soul from tunneling!',
+                '* 100+ projectiles weaving through the air!'
+            ],
+            dialogues: [
+                'Witness the true power of the ancient flame!',
+                'Can your soul slip through the eye of the vortex?!',
+                'Continuous Collision Detection... let us test its limits!',
+                'Stand strong! Do not lose your determination!'
+            ],
+            acts: [
+                { id: 'check', name: 'Check' },
+                { id: 'focus', name: 'Focus Soul' },
+                { id: 'endure', name: 'Endure' }
+            ]
         }
     };
 
@@ -382,7 +416,10 @@
                 width: 400,
                 height: 38,
                 reticleX: 120,
-                speed: 380, // px per second sweeping left to right
+                speed: 380, // px per second
+                direction: 1, // 1 for right, -1 for left (loops/bounces until player confirms)
+                targetX: 320, // randomized yellow sweet-spot position
+                targetWidth: 28, // width of yellow target zone (±14px)
                 active: false,
                 struck: false,
                 damage: 0,
@@ -516,6 +553,8 @@
             this.pacifistCount = 0;
             this.selectedButton = 0;
             this.subIndex = 0;
+            this.bossGhostHp = this.enemy ? this.enemy.hp : 100;
+            this.bossEmbers = [];
 
             // Sync with BulletEngine
             if (this.bulletEngine) {
@@ -562,10 +601,71 @@
         }
 
         /**
+         * Word-wraps text so no line exceeds maxChars, preserving manual \n.
+         * @param {string} text
+         * @param {number} maxChars
+         * @returns {string}
+         */
+        wrapText(text, maxChars = 42) {
+            if (!text) return '';
+            const paragraphs = String(text).split('\n');
+            const resultLines = [];
+
+            for (let p = 0; p < paragraphs.length; p++) {
+                const paragraph = paragraphs[p];
+                if (paragraph.length <= maxChars) {
+                    resultLines.push(paragraph);
+                    continue;
+                }
+
+                const words = paragraph.split(' ');
+                let currentLine = '';
+
+                for (let w = 0; w < words.length; w++) {
+                    const word = words[w];
+                    if (!word) continue;
+
+                    if (currentLine.length === 0) {
+                        if (word.length > maxChars) {
+                            let rem = word;
+                            while (rem.length > maxChars) {
+                                resultLines.push(rem.slice(0, maxChars));
+                                rem = rem.slice(maxChars);
+                            }
+                            currentLine = rem;
+                        } else {
+                            currentLine = word;
+                        }
+                    } else if (currentLine.length + 1 + word.length <= maxChars) {
+                        currentLine += ' ' + word;
+                    } else {
+                        resultLines.push(currentLine);
+                        if (word.length > maxChars) {
+                            let rem = word;
+                            while (rem.length > maxChars) {
+                                resultLines.push(rem.slice(0, maxChars));
+                                rem = rem.slice(maxChars);
+                            }
+                            currentLine = rem;
+                        } else {
+                            currentLine = word;
+                        }
+                    }
+                }
+
+                if (currentLine.length > 0) {
+                    resultLines.push(currentLine);
+                }
+            }
+
+            return resultLines.join('\n');
+        }
+
+        /**
          * Set current typewriter dialogue text.
          */
         setDialogue(text, speaker = 'narrator', onDone = null) {
-            this.dialogueText = String(text || '');
+            this.dialogueText = this.wrapText(String(text || ''), 42);
             this.dialogueDisplayed = '';
             this.dialogueCharIndex = 0;
             this.dialogueTimer = 0;
@@ -579,7 +679,7 @@
          * Set monster comic speech bubble.
          */
         setSpeechBubble(text, duration = 2.0) {
-            this.bubbleText = String(text || '');
+            this.bubbleText = this.wrapText(String(text || ''), 22);
             this.bubbleDisplayed = '';
             this.bubbleCharIndex = 0;
             this.bubbleTimer = 0;
@@ -627,6 +727,40 @@
                 sp.life -= dt;
                 if (sp.life <= 0) {
                     this.sparkles.splice(i, 1);
+                }
+            }
+
+            // Update Boss ghost damage lag bar
+            if (this.enemy) {
+                if (this.bossGhostHp === undefined || this.bossGhostHp < this.enemy.hp) {
+                    this.bossGhostHp = this.enemy.hp;
+                } else if (this.bossGhostHp > this.enemy.hp) {
+                    this.bossGhostHp = Math.max(this.enemy.hp, this.bossGhostHp - dt * 25);
+                }
+            }
+
+            // Update Boss floating ember particles (for Ignis)
+            if (this.enemy && (this.enemy.key === 'ignis' || this.enemy.key === 'ignis_overdrive')) {
+                if (!this.bossEmbers) this.bossEmbers = [];
+                if (this.bossEmbers.length < 24 && Math.random() < 0.4) {
+                    this.bossEmbers.push({
+                        x: (Math.random() - 0.5) * 120,
+                        y: 35 + Math.random() * 20,
+                        vx: (Math.random() - 0.5) * 24,
+                        vy: -(28 + Math.random() * 36),
+                        size: 1.5 + Math.random() * 2.5,
+                        life: 0.9 + Math.random() * 0.8,
+                        maxLife: 1.7
+                    });
+                }
+                for (let i = this.bossEmbers.length - 1; i >= 0; i--) {
+                    const e = this.bossEmbers[i];
+                    e.x += e.vx * dt;
+                    e.y += e.vy * dt;
+                    e.life -= dt;
+                    if (e.life <= 0) {
+                        this.bossEmbers.splice(i, 1);
+                    }
                 }
             }
 
@@ -833,34 +967,48 @@
          */
         initPlayerAttack() {
             this.state = BATTLE_STATES.PLAYER_ATTACK;
-            this.attackGauge.reticleX = this.attackGauge.x;
-            this.attackGauge.active = true;
-            this.attackGauge.struck = false;
-            this.attackGauge.isCritical = false;
-            this.attackGauge.isMiss = false;
-            this.attackGauge.damage = 0;
+            const gauge = this.attackGauge;
+            gauge.reticleX = gauge.x;
+            gauge.direction = 1;
+            gauge.active = true;
+            gauge.struck = false;
+            gauge.isCritical = false;
+            gauge.isMiss = false;
+            gauge.damage = 0;
+
+            // Randomize yellow target zone position across the gauge with margin
+            const margin = 50;
+            const minTarget = gauge.x + margin;
+            const maxTarget = gauge.x + gauge.width - margin;
+            gauge.targetX = Math.round(minTarget + Math.random() * (maxTarget - minTarget));
         }
 
         /**
          * State: PLAYER_ATTACK
-         * Horizontal timing gauge with sweeping reticle. Center = Critical Hit.
+         * Horizontal timing gauge with sweeping reticle that loops/bounces continuously
+         * until the player presses Confirm [Z / Enter / Space / Touch].
          */
         updatePlayerAttack(input, dt) {
             const gauge = this.attackGauge;
 
             if (gauge.active && !gauge.struck) {
-                // Reticle sweeps left to right
-                gauge.reticleX += gauge.speed * dt;
+                // Reticle sweeps and bounces continuously back and forth
+                gauge.reticleX += gauge.speed * gauge.direction * dt;
+
+                // Bounce off right edge
+                if (gauge.reticleX >= gauge.x + gauge.width) {
+                    gauge.reticleX = gauge.x + gauge.width;
+                    gauge.direction = -1;
+                }
+                // Bounce off left edge
+                else if (gauge.reticleX <= gauge.x) {
+                    gauge.reticleX = gauge.x;
+                    gauge.direction = 1;
+                }
 
                 // Player strikes with Confirm [Z / Enter]
                 if (input.confirm && !this.prevInput.confirm) {
                     this.executePlayerStrike();
-                    return;
-                }
-
-                // Swept past right edge -> Auto Miss
-                if (gauge.reticleX >= gauge.x + gauge.width) {
-                    this.executePlayerMiss();
                     return;
                 }
             } else if (gauge.struck) {
@@ -877,54 +1025,54 @@
 
         /**
          * Player timing strike calculation
+         * Hitting the yellow bar deals full/critical damage.
+         * Outside the yellow bar deals only very minimal damage (scratch).
          */
         executePlayerStrike() {
             const gauge = this.attackGauge;
             gauge.struck = true;
             this.stateTimer = 0;
 
-            const targetX = gauge.x + gauge.width / 2;
+            const targetX = gauge.targetX || (gauge.x + gauge.width / 2);
             const dist = Math.abs(gauge.reticleX - targetX);
-            const halfWidth = gauge.width / 2;
+            const yellowHalfWidth = 14; // Matches the 28px wide yellow target zone
 
-            if (dist <= 10) {
-                // CRITICAL HIT!
+            if (dist <= 6) {
+                // BULLSEYE CRITICAL! (Dead center of yellow target)
                 gauge.isCritical = true;
-                const base = 38 + Math.floor(Math.random() * 8);
+                const base = 42 + Math.floor(Math.random() * 8);
                 gauge.damage = base + this.player.lv * 3;
                 this.hitStopFrames = 4; // 4-frame hit stop on crit
                 playAudio('slash');
 
                 if (this.bulletEngine) {
-                    this.bulletEngine.triggerScreenShake(12, 6.0, 0);
+                    this.bulletEngine.triggerScreenShake(14, 6.0, 0);
                 }
 
                 this.triggerSlashEffect(true);
                 this.addDamagePopup(`CRITICAL! ${gauge.damage}`, 320, 110, '#ffeb3b');
-            } else if (dist <= 45) {
-                // Normal Hit
-                const base = 26 + Math.floor(Math.random() * 5);
+            } else if (dist <= yellowHalfWidth) {
+                // HIT ON YELLOW BAR! (Full hit)
+                gauge.isCritical = true;
+                const base = 28 + Math.floor(Math.random() * 6);
                 gauge.damage = base + this.player.lv * 2;
                 this.hitStopFrames = 3;
                 playAudio('slash');
 
                 if (this.bulletEngine) {
-                    this.bulletEngine.triggerScreenShake(6, 6.0, 0);
+                    this.bulletEngine.triggerScreenShake(8, 6.0, 0);
                 }
 
                 this.triggerSlashEffect(false);
-                this.addDamagePopup(`${gauge.damage}`, 320, 110, '#ffffff');
-            } else if (dist <= 120) {
-                // Weak Hit
-                gauge.damage = 12 + Math.floor(Math.random() * 4);
+                this.addDamagePopup(`${gauge.damage}`, 320, 110, '#ffff55');
+            } else {
+                // MISSED YELLOW BAR -> Minimal scratch damage
+                gauge.isCritical = false;
+                gauge.damage = Math.max(1, Math.min(3, Math.floor(this.player.lv * 0.5)));
                 playAudio('hit');
 
                 this.triggerSlashEffect(false);
-                this.addDamagePopup(`${gauge.damage}`, 320, 110, '#ffffff');
-            } else {
-                // Miss
-                this.executePlayerMiss();
-                return;
+                this.addDamagePopup(`WEAK ${gauge.damage}`, 320, 110, '#8899aa');
             }
 
             // Deduct damage from enemy
@@ -1082,6 +1230,16 @@
 
                 // Check boss phase 3 trigger via pacifism
                 this.checkIgnisPhaseTransitions();
+            } else if (key === 'ignis_overdrive') {
+                if (actId === 'check') {
+                    this.showActResult('IGNIS OVERDRIVE - ATK 5 DEF 5\n* High-density bullet hell trial. Graze close and focus your soul!');
+                } else if (actId === 'focus') {
+                    this.showActResult('* You focused your Soul\'s wavelength.\n* Inner core hitbox glows brighter! Graze radius expanded!');
+                } else if (actId === 'endure') {
+                    this.enemy.canSpare = true;
+                    playAudio('save');
+                    this.showActResult('* You stood firm amidst the Danmaku vortex with unshakable determination!\n* Ignis lowers his lantern in deep respect! Name turned YELLOW!');
+                }
             }
         }
 
@@ -1456,7 +1614,18 @@
 
             // Select attack pattern
             let pattern = this.enemy.pattern;
-            if (this.enemy.key === 'ignis') {
+            if (this.enemy.key === 'ignis_overdrive') {
+                const turnMod = (this.enemyTurnCount - 1) % 4;
+                if (turnMod === 0) {
+                    pattern = 'pattern_danmaku_spiral';
+                } else if (turnMod === 1) {
+                    pattern = 'pattern_danmaku_nova';
+                } else if (turnMod === 2) {
+                    pattern = 'pattern_danmaku_needles';
+                } else {
+                    pattern = 'pattern_ignis_overdrive';
+                }
+            } else if (this.enemy.key === 'ignis') {
                 if (this.ignisPhase === 1) {
                     pattern = 'pattern_ignis_flame';
                 } else if (this.ignisPhase === 2) {
@@ -1749,31 +1918,132 @@
                 return;
             }
 
-            // 1. Render Enemy Sprite & Visuals
+            // 1. Render Boss Health Bar (if enemy is a boss or specifically Ignis)
+            if (this.enemy && (this.enemy.isBoss || this.enemy.key === 'ignis' || this.enemy.key === 'ignis_overdrive')) {
+                this.renderBossBar(ctx);
+            }
+
+            // 2. Render Enemy Sprite & Visuals
             this.renderEnemy(ctx);
 
-            // 2. Render Monster Comic Speech Bubble
+            // 3. Render Monster Comic Speech Bubble
             if (this.isBubbleActive && this.bubbleDisplayed) {
                 this.renderSpeechBubble(ctx);
             }
 
-            // 3. Render Battle Arena Box & Contents
+            // 4. Render Battle Arena Box & Contents
             this.renderBattleBox(ctx);
 
-            // 4. Render Stats Bar (HP, DP, Name, LV)
+            // 5. Render Stats Bar (HP, DP, Name, LV)
             this.renderStatsBar(ctx);
 
-            // 5. Render Bottom Action Buttons
+            // 6. Render Bottom Action Buttons
             this.renderMenuButtons(ctx);
 
-            // 6. Render Floating Popups & Slashes
+            // 7. Render Floating Popups & Slashes
             this.renderEffects(ctx);
 
-            // 7. Screen Flash Overlay
+            // 8. Screen Flash Overlay
             if (this.flashAlpha > 0) {
                 ctx.fillStyle = `rgba(255, 255, 255, ${this.flashAlpha})`;
                 ctx.fillRect(0, 0, 640, 480);
             }
+
+            ctx.restore();
+        }
+
+        /**
+         * Render Luxurious Boss Health Bar & Title Banner
+         * @param {CanvasRenderingContext2D} ctx
+         */
+        renderBossBar(ctx) {
+            if (!this.enemy) return;
+
+            const enemy = this.enemy;
+            const barW = 380;
+            const barH = 12;
+            const barX = (640 - barW) / 2; // 130
+            const barY = 22;
+
+            ctx.save();
+
+            // 1. Header: Boss Title & Phase Crest
+            let phaseTitle = 'PHASE I • SACRED FLAME';
+            if (enemy.key === 'ignis_overdrive') {
+                phaseTitle = 'DANMAKU OVERDRIVE TRIAL';
+            } else if (this.ignisPhase === 2) {
+                phaseTitle = 'PHASE II • GRAVITY DOMAIN';
+            } else if (this.ignisPhase === 3) {
+                phaseTitle = enemy.canSpare ? 'PHASE III • SOUL HARMONY' : 'PHASE III • MORAL CLIMAX';
+            }
+
+            // Outer Gilded Crest Text
+            ctx.font = 'bold 11px "Courier New", Courier, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffd700';
+            ctx.fillText(`✦ ${enemy.name.toUpperCase()} ✦`, barX, barY - 7);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = this.ignisPhase === 2 ? '#00e5ff' : (this.ignisPhase === 3 ? '#ffeaa7' : '#ff7675');
+            ctx.fillText(phaseTitle, barX + barW, barY - 7);
+
+            // 2. Bar Base Frame (Deep Obsidian Base)
+            ctx.fillStyle = 'rgba(20, 8, 14, 0.9)';
+            ctx.fillRect(barX, barY, barW, barH);
+
+            const hpMax = enemy.maxHp || 100;
+            const hpCur = Math.max(0, Math.min(hpMax, enemy.hp));
+            const hpPct = hpCur / hpMax;
+
+            // Ghost damage lag bar
+            if (this.bossGhostHp !== undefined && this.bossGhostHp > hpCur) {
+                const ghostPct = Math.min(1, this.bossGhostHp / hpMax);
+                ctx.fillStyle = 'rgba(255, 200, 100, 0.7)';
+                ctx.fillRect(barX, barY, barW * ghostPct, barH);
+            }
+
+            // Main Fiery HP Gradient Fill
+            if (hpPct > 0) {
+                if (ctx.createLinearGradient) {
+                    const fillGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+                    fillGrad.addColorStop(0, '#e74c3c'); // Crimson
+                    fillGrad.addColorStop(0.5, '#f39c12'); // Amber
+                    fillGrad.addColorStop(1, '#f1c40f'); // Gold
+                    ctx.fillStyle = fillGrad;
+                } else {
+                    ctx.fillStyle = '#e74c3c';
+                }
+                ctx.fillRect(barX, barY, barW * hpPct, barH);
+
+                // Fine retro vertical hatching
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                for (let x = barX + 4; x < barX + barW * hpPct; x += 6) {
+                    ctx.fillRect(x, barY, 1, barH);
+                }
+            }
+
+            // 3. Ornate Metallic Gold Frame & End Brackets
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(barX, barY, barW, barH);
+
+            // Inner trim
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(barX + 1, barY + 1, barW - 2, barH - 2);
+
+            // Corner decorative brass notches
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(barX - 2, barY - 2, 4, 4);
+            ctx.fillRect(barX + barW - 2, barY - 2, 4, 4);
+            ctx.fillRect(barX - 2, barY + barH - 2, 4, 4);
+            ctx.fillRect(barX + barW - 2, barY + barH - 2, 4, 4);
+
+            // Numeric HP text (subtle pill below bar on right)
+            ctx.font = 'bold 9px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#dcdde1';
+            ctx.fillText(`${Math.ceil(hpCur)} / ${hpMax}`, barX + barW, barY + barH + 10);
 
             ctx.restore();
         }
@@ -1804,6 +2074,11 @@
             const w = enemy.spriteWidth * 3; // Upscale 3x
             const h = enemy.spriteHeight * 3;
 
+            // Ignis Blazing Boss Presence & Dynamic Flame Aura
+            if (enemy.key === 'ignis' || enemy.key === 'ignis_overdrive') {
+                this.renderIgnisAura(ctx, w, h);
+            }
+
             if (spriteImg) {
                 // Draw first frame of sprite
                 ctx.imageSmoothingEnabled = false;
@@ -1831,14 +2106,86 @@
                 ctx.fill();
             }
 
-            // Golden Aura when Spared / Yellow Name
+            // Golden Starlight Halo when Spared / Yellow Name
             if (enemy.canSpare) {
+                const starAngle = this.stateTimer * 2.2;
                 ctx.strokeStyle = '#ffff00';
                 ctx.lineWidth = 2;
                 ctx.strokeRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8);
+
+                // Rotating starlight sparkles
+                for (let s = 0; s < 4; s++) {
+                    const sa = starAngle + (Math.PI * 2 * s) / 4;
+                    const sx = Math.cos(sa) * (w * 0.65);
+                    const sy = Math.sin(sa) * (h * 0.65);
+                    ctx.fillStyle = '#ffff55';
+                    ctx.fillRect(sx - 2, sy - 2, 4, 4);
+                }
             }
 
             ctx.restore();
+        }
+
+        /**
+         * Render Ignis Dynamic Blazing Boss Aura, Floating Embers, and Lantern Glow
+         */
+        renderIgnisAura(ctx, w, h) {
+            const isPhase2 = (this.ignisPhase === 2);
+            const isPhase3 = (this.ignisPhase === 3);
+            const isPacifist = (isPhase3 && this.enemy && this.enemy.canSpare);
+
+            // 1. Ambient Radial Fire Aura
+            if (ctx.createRadialGradient) {
+                const pulse = 0.88 + Math.sin(this.stateTimer * 4.0) * 0.12;
+                const auraR = 85 * pulse;
+                const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, auraR);
+
+                if (isPhase2) {
+                    // Gravity Domain: Violet & Cyan Flame
+                    aura.addColorStop(0, 'rgba(155, 89, 182, 0.45)');
+                    aura.addColorStop(0.6, 'rgba(0, 229, 255, 0.18)');
+                    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                } else if (isPacifist) {
+                    // Starlight Harmony: Golden Serenity
+                    aura.addColorStop(0, 'rgba(255, 235, 59, 0.50)');
+                    aura.addColorStop(0.6, 'rgba(255, 180, 50, 0.18)');
+                    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                } else {
+                    // Sacred Flame: Fiery Crimson & Blazing Orange
+                    aura.addColorStop(0, 'rgba(255, 75, 20, 0.48)');
+                    aura.addColorStop(0.55, 'rgba(243, 156, 18, 0.20)');
+                    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                }
+
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. Floating Embers drifting upward behind Ignis
+            if (this.bossEmbers && this.bossEmbers.length > 0) {
+                for (let i = 0; i < this.bossEmbers.length; i++) {
+                    const e = this.bossEmbers[i];
+                    const alpha = Math.max(0, e.life / e.maxLife);
+                    ctx.fillStyle = isPhase2 ? `rgba(0, 229, 255, ${alpha})` : (isPacifist ? `rgba(255, 235, 59, ${alpha})` : `rgba(255, 160, 40, ${alpha})`);
+                    ctx.fillRect(e.x - e.size / 2, e.y - e.size / 2, e.size, e.size);
+                }
+            }
+
+            // 3. Sacred Lantern Warm Glow (Right hand area)
+            const lanX = w * 0.3;
+            const lanY = -h * 0.15;
+            if (ctx.createRadialGradient) {
+                const lanGlow = ctx.createRadialGradient(lanX, lanY, 2, lanX, lanY, 32);
+                lanGlow.addColorStop(0, 'rgba(255, 235, 59, 0.7)');
+                lanGlow.addColorStop(0.5, 'rgba(255, 140, 0, 0.25)');
+                lanGlow.addColorStop(1, 'rgba(255, 100, 0, 0)');
+                ctx.fillStyle = lanGlow;
+                ctx.beginPath();
+                ctx.arc(lanX, lanY, 32, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
 
         /**
@@ -1897,9 +2244,12 @@
          */
         renderSpeechBubble(ctx) {
             const bx = 380;
-            const by = 50;
+            const by = 46;
             const bw = 220;
-            const bh = 80;
+            const lineH = 18;
+
+            const lines = this.bubbleDisplayed.split('\n');
+            const bh = Math.max(76, 24 + lines.length * lineH);
 
             ctx.save();
             ctx.fillStyle = '#ffffff';
@@ -1908,7 +2258,11 @@
 
             // Rounded rectangle bubble
             ctx.beginPath();
-            ctx.roundRect(bx, by, bw, bh, 8);
+            if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(bx, by, bw, bh, 8);
+            } else {
+                ctx.rect(bx, by, bw, bh);
+            }
             ctx.fill();
             ctx.stroke();
 
@@ -1921,28 +2275,21 @@
             ctx.fill();
             ctx.stroke();
 
+            // Clip text inside bubble
+            if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(bx + 4, by + 4, bw - 8, bh - 8);
+                ctx.clip();
+            }
+
             // Dialogue text inside bubble
             ctx.fillStyle = '#000000';
-            ctx.font = 'bold 14px monospace';
+            ctx.font = 'bold 13px monospace';
             ctx.textAlign = 'left';
 
-            // Wrap text lines
-            const words = this.bubbleDisplayed.split(' ');
-            let line = '';
-            let lineY = by + 24;
-
-            for (let n = 0; n < words.length; n++) {
-                const testLine = line + words[n] + ' ';
-                const metrics = ctx.measureText(testLine);
-                if (metrics.width > bw - 20 && n > 0) {
-                    ctx.fillText(line, bx + 10, lineY);
-                    line = words[n] + ' ';
-                    lineY += 18;
-                } else {
-                    line = testLine;
-                }
-            }
-            ctx.fillText(line, bx + 10, lineY);
+            lines.forEach((l, idx) => {
+                ctx.fillText(l, bx + 12, by + 22 + idx * lineH);
+            });
 
             ctx.restore();
         }
@@ -1963,12 +2310,50 @@
             const bw = 520;
             const bh = 150;
 
-            ctx.fillStyle = '#000000';
+            // Deep obsidian gradient base
+            if (ctx.createRadialGradient) {
+                const bgGrad = ctx.createRadialGradient(
+                    bx + bw / 2, by + bh / 2, 20,
+                    bx + bw / 2, by + bh / 2, 300
+                );
+                bgGrad.addColorStop(0, '#120c1c');
+                bgGrad.addColorStop(1, '#06030c');
+                ctx.fillStyle = bgGrad;
+            } else {
+                ctx.fillStyle = '#06030c';
+            }
             ctx.fillRect(bx, by, bw, bh);
 
+            // Outer gold accent glow
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.20)';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(bx - 2, by - 2, bw + 4, bh + 4);
+
+            // Main beveled border
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 4;
-            ctx.strokeRect(bx, by, bw, bh);
+            ctx.strokeRect(bx + 2, by + 2, bw - 4, bh - 4);
+
+            // Inner gold trim
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.40)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx + 5, by + 5, bw - 10, bh - 10);
+
+            // 4 Corner ruby mounts
+            const cornerSize = 7;
+            const corners = [
+                [bx, by],
+                [bx + bw - cornerSize, by],
+                [bx, by + bh - cornerSize],
+                [bx + bw - cornerSize, by + bh - cornerSize]
+            ];
+            corners.forEach(([cxPos, cyPos]) => {
+                ctx.fillStyle = '#b33939';
+                ctx.fillRect(cxPos, cyPos, cornerSize, cornerSize);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cxPos, cyPos, cornerSize, cornerSize);
+            });
 
             // Box Interior Content by State
             switch (this.state) {
@@ -2007,14 +2392,29 @@
          * Render Typewriter Dialogue Text inside Menu Box
          */
         renderDialogueText(ctx, bx, by) {
+            const padX = 24;
+            const padY = 32;
+            const lineH = 26;
+            const bw = 520;
+            const bh = 150;
+
+            ctx.save();
+            if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(bx + 4, by + 4, bw - 8, bh - 8);
+                ctx.clip();
+            }
+
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 20px "Courier New", Courier, monospace';
+            ctx.font = 'bold 18px "Courier New", Courier, monospace';
             ctx.textAlign = 'left';
 
             const lines = this.dialogueDisplayed.split('\n');
             lines.forEach((line, idx) => {
-                ctx.fillText(line, bx + 24, by + 36 + idx * 30);
+                ctx.fillText(line, bx + padX, by + padY + idx * lineH);
             });
+
+            ctx.restore();
         }
 
         /**
@@ -2030,11 +2430,21 @@
             ctx.lineWidth = 3;
             ctx.strokeRect(gauge.x, gauge.y, gauge.width, gauge.height);
 
-            // Target strike zone (Center sweet-spot)
-            const targetX = gauge.x + gauge.width / 2;
-            ctx.fillStyle = 'rgba(255, 235, 59, 0.4)';
-            ctx.fillRect(targetX - 12, gauge.y + 2, 24, gauge.height - 4);
+            // Target strike zone (Randomized yellow target zone)
+            const targetX = gauge.targetX || (gauge.x + gauge.width / 2);
+            const yellowHalfWidth = 14;
 
+            // Translucent yellow fill
+            ctx.fillStyle = 'rgba(255, 235, 59, 0.40)';
+            ctx.fillRect(targetX - yellowHalfWidth, gauge.y + 2, yellowHalfWidth * 2, gauge.height - 4);
+
+            // Fine vertical hatching inside the yellow zone (authentic retro bar look)
+            ctx.fillStyle = 'rgba(255, 235, 59, 0.25)';
+            for (let hx = targetX - yellowHalfWidth + 2; hx < targetX + yellowHalfWidth; hx += 4) {
+                ctx.fillRect(hx, gauge.y + 2, 2, gauge.height - 4);
+            }
+
+            // Bright yellow sweet-spot center line
             ctx.strokeStyle = '#ffeb3b';
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -2042,7 +2452,7 @@
             ctx.lineTo(targetX, gauge.y + gauge.height);
             ctx.stroke();
 
-            // Sweeping Reticle Bar
+            // Sweeping Reticle Bar (white during loop, gold on crit/yellow hit)
             ctx.fillStyle = gauge.isCritical ? '#ffeb3b' : '#ffffff';
             ctx.fillRect(gauge.reticleX - 2, gauge.y - 4, 4, gauge.height + 8);
         }
@@ -2080,34 +2490,43 @@
             const spells = DP_SPELLS_DATA;
             const curDp = this.bulletEngine ? this.bulletEngine.getDp() : this.player.dp;
 
-            ctx.font = 'bold 18px "Courier New", Courier, monospace';
+            ctx.save();
+            if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(bx + 4, by + 4, 520 - 8, 150 - 8);
+                ctx.clip();
+            }
+
+            ctx.font = 'bold 15px "Courier New", Courier, monospace';
             ctx.textAlign = 'left';
 
             spells.forEach((sp, idx) => {
                 const isSelected = (idx === this.subIndex);
-                const y = by + 36 + idx * 30;
+                const y = by + 34 + idx * 28;
                 const canAfford = (curDp >= sp.cost);
 
                 if (isSelected) {
-                    this.renderSoulHeart(ctx, bx + 24, y - 6, 'red');
+                    this.renderSoulHeart(ctx, bx + 24, y - 5, 'red');
                     ctx.fillStyle = canAfford ? '#ffeb3b' : '#ff6666';
                 } else {
                     ctx.fillStyle = canAfford ? '#ffffff' : '#666666';
                 }
 
-                ctx.fillText(`* ${sp.desc}`, bx + 50, y);
+                ctx.fillText(`* ${sp.desc}`, bx + 48, y);
             });
 
             // [Back] option
             const isBackSelected = (this.subIndex === spells.length);
-            const backY = by + 36 + spells.length * 30;
+            const backY = by + 34 + spells.length * 28;
             if (isBackSelected) {
-                this.renderSoulHeart(ctx, bx + 24, backY - 6, 'red');
+                this.renderSoulHeart(ctx, bx + 24, backY - 5, 'red');
                 ctx.fillStyle = '#ffeb3b';
             } else {
                 ctx.fillStyle = '#888888';
             }
-            ctx.fillText('* [Back to Actions]', bx + 50, backY);
+            ctx.fillText('* [Back to Actions]', bx + 48, backY);
+
+            ctx.restore();
         }
 
         /**
@@ -2179,11 +2598,11 @@
          */
         renderStatsBar(ctx) {
             const sy = 414;
-            ctx.font = 'bold 16px "Courier New", Courier, monospace';
+            ctx.font = 'bold 15px "Courier New", Courier, monospace';
             ctx.textAlign = 'left';
 
             // Name & LV
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#ffd700';
             ctx.fillText(`${this.player.name}   LV ${this.player.lv}`, 60, sy);
 
             // HP Bar
@@ -2196,10 +2615,18 @@
             ctx.fillStyle = '#ffeb3b';
             ctx.fillText('HP', hpX, sy);
 
-            ctx.fillStyle = '#c02020'; // HP bar background red
-            ctx.fillRect(hpX + 30, sy - 14, hpW, 16);
-            ctx.fillStyle = '#ffff00'; // HP fill yellow
-            ctx.fillRect(hpX + 30, sy - 14, hpW * hpPct, 16);
+            // HP bar frame & background
+            ctx.fillStyle = '#6a0a0a';
+            ctx.fillRect(hpX + 28, sy - 14, hpW + 4, 16);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(hpX + 28, sy - 14, hpW + 4, 16);
+
+            // Vibrant yellow HP fill
+            if (hpPct > 0) {
+                ctx.fillStyle = '#ffea00';
+                ctx.fillRect(hpX + 30, sy - 12, hpW * hpPct, 12);
+            }
 
             ctx.fillStyle = '#ffffff';
             ctx.fillText(`${hpCur} / ${hpMax}`, hpX + hpW + 40, sy);
@@ -2213,10 +2640,18 @@
             ctx.fillStyle = '#00ffff';
             ctx.fillText('DP', dpX, sy);
 
-            ctx.fillStyle = '#223344';
-            ctx.fillRect(dpX + 30, sy - 14, dpW, 16);
-            ctx.fillStyle = '#00ffff';
-            ctx.fillRect(dpX + 30, sy - 14, dpW * dpPct, 16);
+            // DP bar frame & background
+            ctx.fillStyle = '#102230';
+            ctx.fillRect(dpX + 28, sy - 14, dpW + 4, 16);
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(dpX + 28, sy - 14, dpW + 4, 16);
+
+            // Neon cyan DP fill
+            if (dpPct > 0) {
+                ctx.fillStyle = '#00e5ff';
+                ctx.fillRect(dpX + 30, sy - 12, dpW * dpPct, 12);
+            }
 
             ctx.fillStyle = '#ffffff';
             ctx.fillText(`${Math.floor(dpCur)}%`, dpX + dpW + 36, sy);
@@ -2239,13 +2674,25 @@
                 const bx = startX + idx * (btnW + gap);
                 const isSelected = (idx === this.selectedButton && this.state === BATTLE_STATES.MENU_SELECT);
 
-                ctx.strokeStyle = isSelected ? '#ff8800' : '#c85a17';
-                ctx.lineWidth = 3;
-                ctx.fillStyle = '#000000';
+                // Button base (deep obsidian)
+                ctx.fillStyle = isSelected ? 'rgba(35, 18, 10, 0.95)' : 'rgba(12, 8, 18, 0.9)';
                 ctx.fillRect(bx, y, btnW, btnH);
-                ctx.strokeRect(bx, y, btnW, btnH);
 
-                ctx.fillStyle = isSelected ? '#ff8800' : '#e76f51';
+                // Button border (gilded glow on selection)
+                if (isSelected) {
+                    ctx.strokeStyle = '#ffd700';
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(bx, y, btnW, btnH);
+                    ctx.strokeStyle = 'rgba(255, 140, 0, 0.5)';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(bx - 2, y - 2, btnW + 4, btnH + 4);
+                } else {
+                    ctx.strokeStyle = '#8a4820';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(bx, y, btnW, btnH);
+                }
+
+                ctx.fillStyle = isSelected ? '#ffd700' : '#e76f51';
                 ctx.fillText(btn.label, bx + btnW / 2 + 8, y + 24);
 
                 if (isSelected) {

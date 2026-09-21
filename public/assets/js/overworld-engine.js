@@ -131,7 +131,7 @@
                 deathCount: 0,
                 inventory: ['Monster Candy', 'Monster Candy', 'Butterscotch Pie'],
                 x: 160,
-                y: 280,
+                y: 260,
                 width: 22,
                 height: 14, // Collision box centered near feet
                 direction: 'down', // 'down' | 'left' | 'right' | 'up'
@@ -148,6 +148,7 @@
             this.transitionAlpha = 0;
             this.transitioning = false;
             this.targetTransition = null;
+            this.doorCooldown = 0;
 
             // Dialogue System State
             this.dialogueQueue = [];
@@ -184,6 +185,11 @@
             this.puzzleExpected = ['red', 'blue', 'orange'];
             this.puzzleSolved = false;
             this.gateOffset = 0; // Animates gate opening
+
+            // Advanced Trial Puzzle State (Room 11: Chamber of Seven Runes)
+            this.trialSequence = [];
+            this.trialExpected = ['red', 'green', 'purple', 'gold', 'cyan', 'blue'];
+            this.trialSolved = false;
 
             // Encounter grace period. After any battle ends we ignore touch
             // encounters for a short window and nudge the player away from the
@@ -347,7 +353,7 @@
                     inspectables: [
                         {
                             id: 'flowerbed',
-                            x: 90, y: 220, width: 140, height: 120,
+                            x: 85, y: 190, width: 140, height: 140,
                             dialogue: [
                                 '* A bed of bright golden flowers broke your fall.',
                                 '* The petals are remarkably soft and fragrant.'
@@ -370,14 +376,15 @@
                     width: 640,
                     height: 480,
                     walls: [
-                        { x: 0, y: 0, width: 640, height: 100 }, // Top wall
+                        { x: 0, y: 0, width: 250, height: 100 }, // Top wall left
+                        { x: 390, y: 0, width: 250, height: 100 }, // Top wall right (gap = north trial chamber door)
                         { x: 0, y: 420, width: 220, height: 60 }, // Bottom wall left
                         { x: 420, y: 420, width: 220, height: 60 }, // Bottom wall right (gap = grotto door)
                         { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
                         { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
                         { x: 600, y: 0, width: 40, height: 210 }, // Right wall top
                         { x: 600, y: 310, width: 40, height: 170 }, // Right wall bottom
-                        { x: 295, y: 80, width: 50, height: 35 } // Riddle Tablet
+                        { x: 140, y: 80, width: 50, height: 35 } // Riddle Tablet
                     ],
                     doors: [
                         {
@@ -392,12 +399,16 @@
                         {
                             x: 220, y: 420, width: 200, height: 60,
                             targetRoom: 8, targetX: 320, targetY: 150
+                        },
+                        {
+                            x: 250, y: 0, width: 140, height: 100,
+                            targetRoom: 11, targetX: 320, targetY: 390
                         }
                     ],
                     inspectables: [
                         {
                             id: 'tablet',
-                            x: 285, y: 70, width: 70, height: 50,
+                            x: 130, y: 70, width: 70, height: 50,
                             dialogue: [
                                 '* An ancient riddle is chiseled into the stone tablet:',
                                 '* "First, the warmth of rubies (Red)."',
@@ -485,21 +496,25 @@
                     height: 480,
                     walls: [
                         { x: 0, y: 0, width: 640, height: 100 }, // Top wall
-                        { x: 0, y: 420, width: 640, height: 60 }, // Bottom wall
+                        // Bottom wall split to leave an open passage at x: 270..370 for the south exit door
+                        { x: 0, y: 420, width: 270, height: 60 }, // Bottom wall left
+                        { x: 370, y: 420, width: 270, height: 60 }, // Bottom wall right
                         { x: 0, y: 0, width: 40, height: 210 },  // Left wall top
                         { x: 0, y: 310, width: 40, height: 170 }, // Left wall bottom
                         { x: 600, y: 0, width: 40, height: 480 } // Right wall (solid)
                     ],
                     doors: [
                         {
-                            x: 270, y: 420, width: 100, height: 60,
+                            // Door starts at y=407 so the player (h=14, box extends 7px each side)
+                            // can intersect it at y≈413 without being blocked by the bottom wall.
+                            x: 270, y: 407, width: 100, height: 73,
                             targetRoom: 3, targetX: 320, targetY: 140
                         }
                     ],
                     inspectables: [
                         {
                             id: 'vault_plaque',
-                            x: 250, y: 80, width: 140, height: 40,
+                            x: 235, y: 108, width: 170, height: 46,
                             dialogue: [
                                 '* A tarnished plaque is bolted above the treasure:',
                                 '* "To the kind soul who spares rather than slays —',
@@ -508,7 +523,7 @@
                         },
                         {
                             id: 'vault_chest',
-                            x: 300, y: 250, width: 44, height: 40,
+                            x: 293, y: 137, width: 62, height: 56,
                             isTreasure: true,
                             dialogue: () => {
                                 if (this.treasureClaimed) {
@@ -835,6 +850,82 @@
                             }
                         }
                     ]
+                },
+                11: {
+                    id: 11,
+                    name: 'The Celestial Trial Chamber',
+                    width: 640,
+                    height: 480,
+                    walls: [
+                        { x: 0, y: 0, width: 640, height: 100 }, // Top wall
+                        // Bottom wall split to leave passage at x: 270..370 for South exit to Room 2
+                        { x: 0, y: 420, width: 270, height: 60 }, // Bottom wall left
+                        { x: 370, y: 420, width: 270, height: 60 }, // Bottom wall right
+                        { x: 0, y: 0, width: 40, height: 480 },  // Left wall (solid)
+                        { x: 600, y: 0, width: 40, height: 480 }, // Right wall (solid)
+                        { x: 270, y: 70, width: 100, height: 45 } // Celestial Stele
+                    ],
+                    doors: [
+                        {
+                            x: 270, y: 407, width: 100, height: 73,
+                            targetRoom: 2, targetX: 320, targetY: 150
+                        }
+                    ],
+                    inspectables: [
+                        {
+                            id: 'trial_stele',
+                            x: 270, y: 70, width: 100, height: 45,
+                            dialogue: [
+                                '* A grand celestial stele is carved with seven glowing constellations:',
+                                '* "Heed the Trial of the Seven Runes:"',
+                                '* "1. Begin at the Ember of Origin (Ruby - Red)."',
+                                '* "2. Leap to the Living Canopy (Emerald - Green)."',
+                                '* "3. Ascend to the Shadowed Crown (Amethyst - Purple)."',
+                                '* "4. Kindle the Golden Dawn (Topaz - Gold)."',
+                                '* "5. Plunge through the Glacial Mirror (Cyan)."',
+                                '* "6. Settle within the Abyssal Tide (Sapphire - Blue)."',
+                                '* "Walk the true path without a single misstep to claim the celestial boon."'
+                            ]
+                        },
+                        {
+                            id: 'trial_altar',
+                            x: 290, y: 112, width: 60, height: 40,
+                            isTreasure: true,
+                            canClaim: () => this.trialSolved,
+                            reward: { item: 'Prism Ribbon', exp: 60, gold: 150 },
+                            dialogue: () => {
+                                if (this.claimedRewards['11:trial_altar']) {
+                                    return ['* The Celestial Altar stands peaceful. Its blessing rests with you.'];
+                                }
+                                if (this.trialSolved) {
+                                    return [
+                                        '* The Celestial Altar opens in a radiant burst of starlight!',
+                                        '* You gained the Prism Ribbon, 60 EXP, and 150 GOLD!',
+                                        '* (You conquered the Trial of the Seven Runes!)'
+                                    ];
+                                }
+                                return [
+                                    '* A sacred altar is enveloped in a shimmering crystalline barrier.',
+                                    '* Six unlit constellation sigils hum above the stone.',
+                                    '* "Conquer the Nine Stones to shatter the seal."'
+                                ];
+                            }
+                        }
+                    ],
+                    plates: [
+                        // Row 1 (top)
+                        { id: 'red', name: 'Ruby', color: '#e74c3c', glow: '#ff7675', x: 200, y: 190, width: 38, height: 38, pressed: false },
+                        { id: 'gold', name: 'Topaz', color: '#f1c40f', glow: '#ffeaa7', x: 320, y: 190, width: 38, height: 38, pressed: false },
+                        { id: 'green', name: 'Emerald', color: '#2ecc71', glow: '#55efc4', x: 440, y: 190, width: 38, height: 38, pressed: false },
+                        // Row 2 (mid)
+                        { id: 'blue', name: 'Sapphire', color: '#3498db', glow: '#74b9ff', x: 200, y: 270, width: 38, height: 38, pressed: false },
+                        { id: 'purple', name: 'Amethyst', color: '#9b59b6', glow: '#a29bfe', x: 320, y: 270, width: 38, height: 38, pressed: false },
+                        { id: 'orange', name: 'Amber', color: '#e67e22', glow: '#fab1a0', x: 440, y: 270, width: 38, height: 38, pressed: false },
+                        // Row 3 (bottom)
+                        { id: 'cyan', name: 'Cyan', color: '#1abc9c', glow: '#81ecec', x: 200, y: 350, width: 38, height: 38, pressed: false },
+                        { id: 'rose', name: 'Rose', color: '#fd79a8', glow: '#ffb8b8', x: 320, y: 350, width: 38, height: 38, pressed: false },
+                        { id: 'navy', name: 'Lapis', color: '#3c40c6', glow: '#575fcf', x: 440, y: 350, width: 38, height: 38, pressed: false }
+                    ]
                 }
             };
         }
@@ -845,6 +936,8 @@
         reset() {
             this.puzzleSequence = [];
             this.puzzleSolved = false;
+            this.trialSequence = [];
+            this.trialSolved = false;
             this.gateOffset = 0;
             this.treasureClaimed = false;
             this.claimedRewards = {};
@@ -852,6 +945,7 @@
             this.visitedRooms = { 1: true };
             this.journal = { seenMonsters: {}, readLore: {} };
             this.encounterCooldown = 0;
+            this.doorCooldown = 0;
             this.postBattleMonsterKey = null;
 
             if (this.monsters) {
@@ -949,6 +1043,11 @@
                 this.encounterCooldown = Math.max(0, this.encounterCooldown - timeDelta);
             }
 
+            // Decay the doorway transition cooldown
+            if (this.doorCooldown > 0) {
+                this.doorCooldown = Math.max(0, this.doorCooldown - timeDelta);
+            }
+
             // State Machine Handling
             if (this.state === OVERWORLD_STATES.TRANSITION) {
                 this.updateTransition(timeDelta);
@@ -1027,22 +1126,53 @@
                     p.walkTimer = 0;
                     p.animFrame = (p.animFrame + 1) % 4;
                 }
+
+                // Micro-interaction: footstep dust motes & flowerbed petal scatter
+                this.stepParticleTimer = (this.stepParticleTimer || 0) + dt;
+                const spawnInterval = p.isRunning ? 0.08 : 0.14;
+                if (this.stepParticleTimer >= spawnInterval) {
+                    this.stepParticleTimer = 0;
+                    this.spawnStepParticle();
+                }
             } else {
                 p.walkTimer = 0;
                 p.animFrame = 0; // Reset to idle frame
             }
 
-            // Move with axis-separated collision detection for smooth wall sliding
+            // Move with axis-separated collision detection for smooth wall sliding & doorway funneling
             const newX = p.x + dx * currentSpeed * dt;
             const newY = p.y + dy * currentSpeed * dt;
 
-            // Check X collision
+            // Check X collision with doorway corner-assist
             if (!this.checkWallCollision(newX, p.y)) {
                 p.x = newX;
+            } else if (dx !== 0 && dy === 0) {
+                const assistY = this.getDoorwayCornerAssist(newX, p.y, dx, 0);
+                if (assistY !== 0) {
+                    const nudgedY = p.y + assistY * currentSpeed * dt;
+                    if (!this.checkWallCollision(p.x, nudgedY)) {
+                        p.y = nudgedY;
+                        if (!this.checkWallCollision(newX, nudgedY)) {
+                            p.x = newX;
+                        }
+                    }
+                }
             }
-            // Check Y collision
+
+            // Check Y collision with doorway corner-assist
             if (!this.checkWallCollision(p.x, newY)) {
                 p.y = newY;
+            } else if (dy !== 0 && dx === 0) {
+                const assistX = this.getDoorwayCornerAssist(p.x, newY, 0, dy);
+                if (assistX !== 0) {
+                    const nudgedX = p.x + assistX * currentSpeed * dt;
+                    if (!this.checkWallCollision(nudgedX, p.y)) {
+                        p.x = nudgedX;
+                        if (!this.checkWallCollision(nudgedX, newY)) {
+                            p.y = newY;
+                        }
+                    }
+                }
             }
 
             // Room-specific triggers and roaming entities
@@ -1107,6 +1237,57 @@
         }
 
         /**
+         * Doorway Corner-Slide & Funneling Assistance
+         * Guides the player smoothly into doorway openings without catching on 1-20px wall corners.
+         */
+        getDoorwayCornerAssist(testPx, testPy, dirX, dirY) {
+            const room = this.rooms[this.currentRoomId];
+            if (!room || !room.doors) return 0;
+
+            const halfW = this.player.width / 2; // 11
+            const halfH = this.player.height / 2; // 7
+
+            for (let i = 0; i < room.doors.length; i++) {
+                const door = room.doors[i];
+                if (door.isLocked && door.isLocked()) continue;
+
+                // Horizontal movement into East/West doorways
+                if (dirX !== 0) {
+                    const isEastDoor = (door.x >= 580 && dirX > 0);
+                    const isWestDoor = (door.x <= 40 && dirX < 0);
+                    if (isEastDoor || isWestDoor) {
+                        const doorTop = door.y;
+                        const doorBottom = door.y + door.height;
+                        if (testPy < doorTop + halfH && testPy >= doorTop - 20) {
+                            return 1; // Nudge downward towards doorway center
+                        }
+                        if (testPy > doorBottom - halfH && testPy <= doorBottom + 20) {
+                            return -1; // Nudge upward towards doorway center
+                        }
+                    }
+                }
+
+                // Vertical movement into North/South doorways
+                if (dirY !== 0) {
+                    const isNorthDoor = (door.y <= 100 && dirY < 0);
+                    const isSouthDoor = (door.y >= 400 && dirY > 0);
+                    if (isNorthDoor || isSouthDoor) {
+                        const doorLeft = door.x;
+                        const doorRight = door.x + door.width;
+                        if (testPx < doorLeft + halfW && testPx >= doorLeft - 20) {
+                            return 1; // Nudge rightward towards doorway center
+                        }
+                        if (testPx > doorRight - halfW && testPx <= doorRight + 20) {
+                            return -1; // Nudge leftward towards doorway center
+                        }
+                    }
+                }
+            }
+
+            return 0;
+        }
+
+        /**
          * Update entities, puzzles, and roaming monsters in active room
          */
         updateRoomEntities(input, dt) {
@@ -1132,36 +1313,105 @@
 
                     const isSteppingOn = aabbIntersect(playerBox, plateBox);
 
-                    if (isSteppingOn && !plate.pressed) {
-                        // Check if this plate is the next expected plate in sequence
-                        const nextExpected = this.puzzleExpected[this.puzzleSequence.length];
+                    if (isSteppingOn) {
+                        if (!plate._contact) {
+                            plate._contact = true;
 
-                        if (plate.id === nextExpected) {
-                            // Correct step!
-                            plate.pressed = true;
-                            this.puzzleSequence.push(plate.id);
-                            playAudioChime('graze');
+                            if (!plate.pressed) {
+                                // Check if this plate is the next expected plate in sequence
+                                const nextExpected = this.puzzleExpected[this.puzzleSequence.length];
 
-                            // Check if puzzle is fully solved!
-                            if (this.puzzleSequence.length === this.puzzleExpected.length) {
-                                this.puzzleSolved = true;
-                                playAudioChime('heal');
-                                this.setDialogue([
-                                    '* An ancient chime echoes through the hall...',
-                                    '* The three prism lights ignite in brilliant harmony!',
-                                    '* The grand iron portcullis rises!'
-                                ], 'narrator');
+                                if (plate.id === nextExpected) {
+                                    // Correct step!
+                                    plate.pressed = true;
+                                    this.puzzleSequence.push(plate.id);
+                                    playAudioChime('graze');
+
+                                    // Check if puzzle is fully solved!
+                                    if (this.puzzleSequence.length === this.puzzleExpected.length) {
+                                        this.puzzleSolved = true;
+                                        playAudioChime('heal');
+                                        this.setDialogue([
+                                            '* An ancient chime echoes through the hall...',
+                                            '* The three prism lights ignite in brilliant harmony!',
+                                            '* The grand iron portcullis rises!'
+                                        ], 'narrator');
+                                    }
+                                } else {
+                                    // Incorrect step! Reset all plates
+                                    playAudioChime('hit');
+                                    room.plates.forEach(pl => { pl.pressed = false; });
+                                    this.puzzleSequence = [];
+                                    this.setDialogue([
+                                        '* A hollow buzz sounds from below the floor.',
+                                        '* The switch mechanism clicks and resets.'
+                                    ], 'narrator');
+                                }
                             }
-                        } else {
-                            // Incorrect step! Reset all plates
-                            playAudioChime('hit');
-                            room.plates.forEach(pl => { pl.pressed = false; });
-                            this.puzzleSequence = [];
-                            this.setDialogue([
-                                '* A hollow buzz sounds from below the floor.',
-                                '* The switch mechanism clicks and resets.'
-                            ], 'narrator');
                         }
+                    } else {
+                        // Reset contact state once player steps off this plate
+                        plate._contact = false;
+                    }
+                });
+            }
+
+            // === ROOM 11: 9-Plate Celestial Matrix Trial ===
+            if (this.currentRoomId === 11 && !this.trialSolved) {
+                const room = this.rooms[11];
+                const playerBox = {
+                    x: p.x - p.width / 2,
+                    y: p.y - p.height / 2,
+                    width: p.width,
+                    height: p.height
+                };
+
+                room.plates.forEach(plate => {
+                    const plateBox = {
+                        x: plate.x - plate.width / 2,
+                        y: plate.y - plate.height / 2,
+                        width: plate.width,
+                        height: plate.height
+                    };
+
+                    const isSteppingOn = aabbIntersect(playerBox, plateBox);
+
+                    if (isSteppingOn) {
+                        if (!plate._contact) {
+                            plate._contact = true;
+
+                            if (!plate.pressed) {
+                                const nextExpected = this.trialExpected[this.trialSequence.length];
+
+                                if (plate.id === nextExpected) {
+                                    // Correct step!
+                                    plate.pressed = true;
+                                    this.trialSequence.push(plate.id);
+                                    playAudioChime('graze');
+
+                                    // Check if all 6 steps are completed!
+                                    if (this.trialSequence.length === this.trialExpected.length) {
+                                        this.trialSolved = true;
+                                        playAudioChime('heal');
+                                        this.setDialogue([
+                                            '* A glorious celestial chord resonates throughout the chamber!',
+                                            '* All six constellation runes blaze with brilliant starlight!',
+                                            '* The prismatic barrier shatters — the Celestial Altar is unlocked!'
+                                        ], 'narrator');
+                                    }
+                                } else {
+                                    // Incorrect step! Reset all plates
+                                    playAudioChime('hit');
+                                    room.plates.forEach(pl => { pl.pressed = false; });
+                                    this.trialSequence = [];
+                                    this.setDialogue([
+                                        '* A resonant buzz echoes beneath the stones. The sequence resets.'
+                                    ], 'narrator');
+                                }
+                            }
+                        }
+                    } else {
+                        plate._contact = false;
                     }
                 });
             }
@@ -1262,6 +1512,9 @@
          * Check doorways between rooms
          */
         checkDoorways() {
+            if (this.doorCooldown > 0) {
+                return;
+            }
             const p = this.player;
             const room = this.rooms[this.currentRoomId];
             if (!room || !room.doors) return;
@@ -1301,6 +1554,8 @@
 
                     // No requirement (or requirement met): open it.
                     this._gateNag = null;
+                    this.doorCooldown = 0.35;
+                    playAudioChime('graze');
                     this.startRoomTransition(door.targetRoom, door.targetX, door.targetY);
                     break;
                 }
@@ -1343,6 +1598,19 @@
                     this.visitedRooms[this.currentRoomId] = true;
                     this.player.x = tr.spawnX;
                     this.player.y = tr.spawnY;
+                    this.doorCooldown = 0.35;
+
+                    // Set natural entrance facing direction into the new chamber
+                    if (tr.spawnX <= 120) {
+                        this.player.direction = 'right';
+                    } else if (tr.spawnX >= 520) {
+                        this.player.direction = 'left';
+                    } else if (tr.spawnY <= 180) {
+                        this.player.direction = 'down';
+                    } else if (tr.spawnY >= 340) {
+                        this.player.direction = 'up';
+                    }
+
                     tr.phase = 'fadeIn';
                 }
             } else if (tr.phase === 'fadeIn') {
@@ -1678,6 +1946,12 @@
             if (this.claimedRewards[key]) {
                 const already = typeof item.dialogue === 'function' ? item.dialogue() : (item.dialogue || []);
                 this.setDialogue(already.length ? already : ['* (This stash is already empty.)'], 'narrator');
+                return;
+            }
+
+            if (typeof item.canClaim === 'function' && !item.canClaim()) {
+                const sealed = typeof item.dialogue === 'function' ? item.dialogue() : (item.dialogue || []);
+                this.setDialogue(sealed.length ? sealed : ['* (It is firmly sealed.)'], 'narrator');
                 return;
             }
 
@@ -2089,10 +2363,86 @@
         }
 
         /**
+         * Word-wraps text so no line exceeds maxChars, preserving manual \n.
+         * @param {string} text
+         * @param {number} maxChars
+         * @returns {string}
+         */
+        wrapText(text, maxChars = 44) {
+            if (!text) return '';
+            const paragraphs = String(text).split('\n');
+            const resultLines = [];
+
+            for (let p = 0; p < paragraphs.length; p++) {
+                const paragraph = paragraphs[p];
+                if (paragraph.length <= maxChars) {
+                    resultLines.push(paragraph);
+                    continue;
+                }
+
+                const words = paragraph.split(' ');
+                let currentLine = '';
+
+                for (let w = 0; w < words.length; w++) {
+                    const word = words[w];
+                    if (!word) continue;
+
+                    if (currentLine.length === 0) {
+                        if (word.length > maxChars) {
+                            let rem = word;
+                            while (rem.length > maxChars) {
+                                resultLines.push(rem.slice(0, maxChars));
+                                rem = rem.slice(maxChars);
+                            }
+                            currentLine = rem;
+                        } else {
+                            currentLine = word;
+                        }
+                    } else if (currentLine.length + 1 + word.length <= maxChars) {
+                        currentLine += ' ' + word;
+                    } else {
+                        resultLines.push(currentLine);
+                        if (word.length > maxChars) {
+                            let rem = word;
+                            while (rem.length > maxChars) {
+                                resultLines.push(rem.slice(0, maxChars));
+                                rem = rem.slice(maxChars);
+                            }
+                            currentLine = rem;
+                        } else {
+                            currentLine = word;
+                        }
+                    }
+                }
+
+                if (currentLine.length > 0) {
+                    resultLines.push(currentLine);
+                }
+            }
+
+            return resultLines.join('\n');
+        }
+
+        /**
          * Set Dialogue text with typewriter synthesis
          */
         setDialogue(lines, speaker = 'narrator', onFinish = null) {
-            this.dialogueQueue = Array.isArray(lines) ? [...lines] : [String(lines || '')];
+            const rawList = Array.isArray(lines) ? [...lines] : [String(lines || '')];
+            const processedQueue = [];
+
+            // Wrap each entry and break into 3-line dialogue pages if long
+            rawList.forEach(entry => {
+                const wrapped = this.wrapText(entry, 44);
+                const wrappedLines = wrapped.split('\n');
+
+                // If more than 3 lines, break into pages of 3 lines max
+                for (let i = 0; i < wrappedLines.length; i += 3) {
+                    const chunk = wrappedLines.slice(i, i + 3).join('\n');
+                    processedQueue.push(chunk);
+                }
+            });
+
+            this.dialogueQueue = processedQueue.length > 0 ? processedQueue : [''];
             this.dialogueSpeaker = speaker;
             this.onDialogueFinish = onFinish;
             this.state = OVERWORLD_STATES.DIALOGUE;
@@ -2157,20 +2507,69 @@
         }
 
         /**
-         * Update ambient particle systems
+         * Spawn micro-interaction footstep dust or scattered golden flower petals
+         */
+        spawnStepParticle() {
+            const p = this.player;
+            // Room 1 Golden Flowerbed area: x: 100..210, y: 240..310
+            const onFlowerbed = (this.currentRoomId === 1 && distance(p.x, p.y, 155, 275) < 55);
+
+            if (onFlowerbed) {
+                // Scatter golden petal that flutters up and fades
+                this.particles.push({
+                    x: p.x + (Math.random() - 0.5) * 12,
+                    y: p.y + 4,
+                    vx: (Math.random() - 0.5) * 24,
+                    vy: -14 - Math.random() * 20,
+                    size: 2.8,
+                    color: Math.random() > 0.4 ? '#ffd700' : '#ffea3b',
+                    alpha: 0.95,
+                    life: 0,
+                    maxLife: 0.45,
+                    isPetal: true
+                });
+            } else {
+                // Subtle dust puff behind the player's boots
+                this.particles.push({
+                    x: p.x + (Math.random() - 0.5) * 8,
+                    y: p.y + 5,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: -4 - Math.random() * 6,
+                    size: 2.0,
+                    color: '#4c336b',
+                    alpha: 0.55,
+                    life: 0,
+                    maxLife: 0.32,
+                    isDust: true
+                });
+            }
+        }
+
+        /**
+         * Update ambient particle systems (ambient motes, dust puffs, and golden petals)
          */
         updateParticles(dt) {
-            this.particles.forEach(pt => {
+            for (let i = this.particles.length - 1; i >= 0; i--) {
+                const pt = this.particles[i];
                 pt.x += pt.vx * dt;
                 pt.y += pt.vy * dt;
                 pt.life += dt;
 
-                if (pt.y < 0 || pt.life > pt.maxLife) {
-                    pt.x = Math.random() * 640;
-                    pt.y = 480 + 10;
-                    pt.life = 0;
+                // Temporary step particles (petals & dust) fade out then get removed
+                if (pt.isPetal || pt.isDust) {
+                    pt.alpha = Math.max(0, 1.0 - (pt.life / pt.maxLife));
+                    if (pt.life >= pt.maxLife) {
+                        this.particles.splice(i, 1);
+                    }
+                } else {
+                    // Ambient floating motes loop smoothly inside room bounds
+                    if (pt.y < 95 || pt.life > pt.maxLife) {
+                        pt.x = 45 + Math.random() * 550;
+                        pt.y = 415;
+                        pt.life = 0;
+                    }
                 }
-            });
+            }
         }
 
         /**
@@ -2249,6 +2648,11 @@
             // 5. Ambient Particles
             this.renderParticles(ctx);
 
+            // 5b. Interactive Proximity Prompts (Micro-Interactions)
+            if (this.state === OVERWORLD_STATES.EXPLORING) {
+                this.renderProximityPrompts(ctx);
+            }
+
             // 6. Dialogue Box
             if (this.state === OVERWORLD_STATES.DIALOGUE) {
                 this.renderDialogueBox(ctx);
@@ -2279,49 +2683,68 @@
         /**
          * Mini-map of the Sunken Ruins, drawn top-right.
          *
-         * Only visited rooms are revealed; the current room pulses. Layout is a
-         * hand-tuned grid that mirrors the in-game compass directions.
+        /**
+         * Mini-map of the Sunken Ruins, drawn top-right.
+         * Micro-Design: Translucent gothic radar card, CRT frame, illuminated corridors,
+         * pulsing red soul heart for player position, and glowing room badge.
          */
         renderMiniMap(ctx) {
             // Grid coordinates (col, row) for each room on the mini-map
             const layout = {
-                1: { c: 0, r: 1, name: 'Petal Bed' },
+                1: { c: 0, r: 1, name: 'Petal Bed', icon: 'flower' },
                 2: { c: 1, r: 1, name: 'Hall of Prism' },
                 3: { c: 2, r: 1, name: 'Crossroad' },
-                4: { c: 3, r: 1, name: 'Hearth' },
-                5: { c: 2, r: 0, name: 'Vault' },
+                4: { c: 3, r: 1, name: 'Hearth', icon: 'boss' },
+                5: { c: 2, r: 0, name: 'Vault', icon: 'chest' },
                 6: { c: 2, r: 2, name: 'Cavern' },
-                7: { c: 3, r: 2, name: 'Library' },
-                8: { c: 1, r: 2, name: 'Grotto' },
-                9: { c: 1, r: 3, name: 'Spring' },
-                10: { c: 2, r: 3, name: 'Shrine' }
+                7: { c: 3, r: 2, name: 'Library', icon: 'book' },
+                8: { c: 1, r: 2, name: 'Grotto', icon: 'crystal' },
+                9: { c: 1, r: 3, name: 'Spring', icon: 'spring' },
+                10: { c: 2, r: 3, name: 'Shrine', icon: 'shrine' },
+                11: { c: 1, r: 0, name: 'Trial', icon: 'puzzle' }
             };
 
             const cell = 24;
-            const pad = 6;
+            const pad = 7;
             const cols = 4;
             const rows = 4;
             const panelW = cols * cell + pad * 2;
-            const panelH = rows * cell + pad * 2 + 14;
-            const px = 640 - panelW - 10;
-            const py = 10;
+            const panelH = rows * cell + pad * 2 + 18;
+            const px = 640 - panelW - 12;
+            const py = 12;
 
-            // Panel background
-            ctx.fillStyle = 'rgba(6, 10, 16, 0.78)';
+            ctx.save();
+
+            // 1. Dark Glass Card Background with subtle radial depth
+            ctx.fillStyle = 'rgba(8, 6, 16, 0.88)';
             ctx.fillRect(px, py, panelW, panelH);
-            ctx.strokeStyle = 'rgba(76, 50, 110, 0.9)';
+
+            // 2. Beveled Gothic Frame with Corner Brackets
+            ctx.strokeStyle = 'rgba(120, 90, 170, 0.6)';
             ctx.lineWidth = 1;
             ctx.strokeRect(px, py, panelW, panelH);
 
-            // Title
-            ctx.fillStyle = '#8b9bb4';
-            ctx.font = '9px "Courier New", monospace';
+            // Brass/Gilded corner notches
+            ctx.fillStyle = '#b388ff';
+            ctx.fillRect(px, py, 3, 3);
+            ctx.fillRect(px + panelW - 3, py, 3, 3);
+            ctx.fillRect(px, py + panelH - 3, 3, 3);
+            ctx.fillRect(px + panelW - 3, py + panelH - 3, 3, 3);
+
+            // 3. Header Bar with Glowing Gem
+            ctx.fillStyle = 'rgba(30, 20, 50, 0.7)';
+            ctx.fillRect(px + 1, py + 1, panelW - 2, 13);
+            ctx.fillStyle = '#00e5ff';
+            ctx.fillRect(px + pad, py + 5, 4, 4);
+
+            ctx.fillStyle = '#d1c4e9';
+            ctx.font = 'bold 8px monospace';
             ctx.textAlign = 'left';
-            ctx.fillText('MAP', px + pad, py + 10);
+            ctx.fillText('RUINS COMPASS', px + pad + 8, py + 9);
 
             const pulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.5;
 
-            // Draw connection lines + room cells for visited rooms
+            // 4. Draw connection corridors & room cells
             for (const idStr of Object.keys(layout)) {
                 const id = Number(idStr);
                 const L = layout[id];
@@ -2331,23 +2754,32 @@
                 const isCurrent = (id === this.currentRoomId);
 
                 if (!visited && !isCurrent) {
-                    // Unknown room: faint dotted square
-                    ctx.strokeStyle = 'rgba(90, 100, 120, 0.25)';
-                    ctx.strokeRect(cx - 8, cy - 6, 16, 12);
+                    // Discreet unexplored grid point (clean micro-dot instead of clunky box)
+                    ctx.fillStyle = 'rgba(140, 120, 180, 0.18)';
+                    ctx.fillRect(cx - 1, cy - 1, 2, 2);
                     continue;
                 }
 
-                // Connections to adjacent visited rooms
+                // Corridors connecting to visited rooms
                 const room = this.rooms[id];
                 if (room && room.doors) {
-                    ctx.strokeStyle = 'rgba(140, 160, 190, 0.5)';
-                    ctx.lineWidth = 1;
                     room.doors.forEach(d => {
                         const tL = layout[d.targetRoom];
                         if (!tL) return;
                         if (!this.visitedRooms[d.targetRoom] && d.targetRoom !== this.currentRoomId) return;
                         const tx = px + pad + tL.c * cell + cell / 2;
                         const ty = py + 14 + pad + tL.r * cell + cell / 2;
+
+                        // Hallway path
+                        ctx.strokeStyle = 'rgba(179, 136, 255, 0.4)';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+                        ctx.lineTo(tx, ty);
+                        ctx.stroke();
+
+                        ctx.strokeStyle = 'rgba(237, 231, 246, 0.7)';
+                        ctx.lineWidth = 1;
                         ctx.beginPath();
                         ctx.moveTo(cx, cy);
                         ctx.lineTo(tx, ty);
@@ -2355,170 +2787,832 @@
                     });
                 }
 
-                // Room cell
-                let fill = '#221a34';
-                if (isCurrent) {
-                    fill = `rgba(255, 235, 59, ${0.55 + pulse * 0.4})`;
-                } else if (visited) {
-                    fill = '#3a2d55';
-                }
-                ctx.fillStyle = fill;
-                ctx.fillRect(cx - 8, cy - 6, 16, 12);
-                ctx.strokeStyle = isCurrent ? '#ffeb3b' : '#6a5a90';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(cx - 8, cy - 6, 16, 12);
+                // Room Cell Background
+                const rw = 16;
+                const rh = 13;
+                const rx = cx - rw / 2;
+                const ry = cy - rh / 2;
 
-                // Room number
-                ctx.fillStyle = isCurrent ? '#1a1a1a' : '#c8b8e8';
-                ctx.font = '8px "Courier New", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(String(id), cx, cy + 3);
+                if (isCurrent) {
+                    // Current Room: Glowing golden halo
+                    ctx.fillStyle = `rgba(255, 235, 59, ${0.25 + pulse * 0.25})`;
+                    ctx.fillRect(rx - 2, ry - 2, rw + 4, rh + 4);
+
+                    ctx.fillStyle = '#2d184a';
+                    ctx.fillRect(rx, ry, rw, rh);
+                    ctx.strokeStyle = '#ffeb3b';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(rx, ry, rw, rh);
+
+                    // Pulsing Red Soul Heart in center of current room
+                    const heartScale = 0.8 + pulse * 0.25;
+                    ctx.fillStyle = '#ff2244';
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy + 2 * heartScale);
+                    ctx.lineTo(cx - 3 * heartScale, cy - 1 * heartScale);
+                    ctx.arc(cx - 1.5 * heartScale, cy - 2.5 * heartScale, 1.5 * heartScale, Math.PI, 0);
+                    ctx.arc(cx + 1.5 * heartScale, cy - 2.5 * heartScale, 1.5 * heartScale, Math.PI, 0);
+                    ctx.lineTo(cx + 3 * heartScale, cy - 1 * heartScale);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    // Visited Room
+                    ctx.fillStyle = '#201633';
+                    ctx.fillRect(rx, ry, rw, rh);
+                    ctx.strokeStyle = 'rgba(167, 139, 250, 0.6)';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(rx, ry, rw, rh);
+
+                    // Room ID number
+                    ctx.fillStyle = '#c4b5fd';
+                    ctx.font = 'bold 8px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(id), cx, cy + 3);
+                }
             }
 
-            // Current room name label
+            // 5. Current Room Name Footer Pill
             const cur = layout[this.currentRoomId];
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#e7ecf3';
-            ctx.font = '8px "Courier New", monospace';
-            ctx.fillText(cur ? cur.name : '', px + panelW / 2, py + panelH - 4);
+            if (cur) {
+                const footY = py + panelH - 12;
+                ctx.fillStyle = 'rgba(20, 12, 34, 0.9)';
+                ctx.fillRect(px + 4, footY - 4, panelW - 8, 12);
+                ctx.strokeStyle = 'rgba(167, 139, 250, 0.4)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(px + 4, footY - 4, panelW - 8, 12);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 7.5px monospace';
+                ctx.fillText(`RM ${this.currentRoomId}: ${cur.name.toUpperCase()}`, px + panelW / 2, footY + 4.5);
+            }
+
+            ctx.restore();
         }
 
         /**
          * Render Room Background, Stone Pavers & Walls
+         * Micro-design: Authentic retro gothic stone masonry, staggered flagstone floor pavers,
+         * ambient lighting shadows, hanging moss vines, wall torches, and skylight shafts.
          */
         renderRoomBackground(ctx) {
             const roomId = this.currentRoomId;
 
-            // Floor Color
-            ctx.fillStyle = '#211533';
+            // 1. Deep Ruins Base Floor
+            ctx.fillStyle = '#1c122c';
             ctx.fillRect(40, 100, 560, 320);
 
-            // Retro Stone Floor Grid Pavers (32x32)
-            ctx.strokeStyle = '#2d1d44';
+            // 2. Staggered Stone Flagstone Pavers (Authentic Undertale Ruins masonry)
+            const tileW = 40;
+            const tileH = 26;
             ctx.lineWidth = 1;
-            for (let x = 40; x < 600; x += 32) {
-                ctx.beginPath();
-                ctx.moveTo(x, 100);
-                ctx.lineTo(x, 420);
-                ctx.stroke();
-            }
-            for (let y = 100; y < 420; y += 32) {
-                ctx.beginPath();
-                ctx.moveTo(40, y);
-                ctx.lineTo(600, y);
-                ctx.stroke();
-            }
 
-            // Upper Stone Wall Bricks
-            ctx.fillStyle = '#3a2555';
-            ctx.fillRect(0, 0, 640, 100);
+            for (let y = 100; y < 420; y += tileH) {
+                const rowIdx = Math.floor((y - 100) / tileH);
+                const rowOffset = (rowIdx % 2 === 1) ? 20 : 0;
 
-            // Wall Decorative Ledge & Shadow
-            ctx.fillStyle = '#4c326e';
-            ctx.fillRect(0, 96, 640, 6);
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-            ctx.fillRect(40, 102, 560, 14);
+                for (let x = 40 - rowOffset; x < 600; x += tileW) {
+                    const drawX = Math.max(40, x);
+                    const drawW = Math.min(x + tileW, 600) - drawX;
+                    const drawH = Math.min(y + tileH, 420) - y;
+                    if (drawW <= 0 || drawH <= 0) continue;
 
-            // Bottom Wall
-            ctx.fillStyle = '#2b1a40';
-            ctx.fillRect(0, 420, 640, 60);
-            ctx.fillStyle = '#3d255a';
-            ctx.fillRect(0, 420, 640, 4);
+                    // Deterministic pseudo-random variation per tile (zero allocations)
+                    const hash = Math.abs((rowIdx * 37 + Math.floor(x / tileW) * 73) % 7);
+                    const tileColors = ['#231737', '#27193d', '#2c1c44', '#211534', '#291a41', '#25173a', '#1f1331'];
+                    ctx.fillStyle = tileColors[hash];
+                    ctx.fillRect(drawX, y, drawW, drawH);
 
-            // Left & Right Walls
-            ctx.fillStyle = '#311e49';
-            ctx.fillRect(0, 0, 40, 480);
-            ctx.fillRect(600, 0, 40, 480);
+                    // Flagstone top/left bevel highlight
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+                    ctx.fillRect(drawX, y, drawW, 1);
+                    ctx.fillRect(drawX, y, 1, drawH);
 
-            // Doorway Openings
-            this.renderDoorways(ctx, roomId);
-        }
+                    // Flagstone mortar seam shadow
+                    ctx.fillStyle = '#140c20';
+                    ctx.fillRect(drawX, y + drawH - 1, drawW, 1);
+                    ctx.fillRect(drawX + drawW - 1, y, 1, drawH);
 
-        /**
-         * Render Archway Doorways based on Room ID
-         */
-        renderDoorways(ctx, roomId) {
-            // East Doorway Archway
-            if (roomId === 1 || roomId === 2 || roomId === 3 || roomId === 6) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(596, 210, 44, 100);
-                ctx.strokeStyle = '#4c326e';
-                ctx.strokeRect(596, 210, 44, 100);
-            }
-
-            // West Doorway Archway
-            if (roomId === 2 || roomId === 3 || roomId === 4 || roomId === 7) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(0, 210, 44, 100);
-                ctx.strokeStyle = '#4c326e';
-                ctx.strokeRect(0, 210, 44, 100);
-            }
-
-            // North Doorways: vault (3), cavern (6), grotto (8), spring (9)
-            if (roomId === 3 || roomId === 6 || roomId === 8 || roomId === 9) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(250, 0, 140, 104);
-                ctx.strokeStyle = '#4c326e';
-                ctx.strokeRect(250, 0, 140, 104);
-                // Faint vault/grotto glow
-                ctx.fillStyle = 'rgba(255, 215, 0, 0.06)';
-                ctx.fillRect(260, 0, 120, 100);
-            }
-
-            // South Doorways: vault back to 3 (5), crossroad→cavern (3),
-            // grotto→spring (8), spring/whispering back (9 & 6 opening handled below)
-            if (roomId === 5 || roomId === 9) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(270, 416, 100, 64);
-                ctx.strokeStyle = '#4c326e';
-                ctx.strokeRect(270, 416, 100, 64);
-            }
-
-            // Room 3 south door to Whispering Cavern (wider opening)
-            if (roomId === 3) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(240, 416, 160, 64);
-                ctx.strokeStyle = '#4c326e';
-                ctx.strokeRect(240, 416, 160, 64);
-            }
-
-            // Room 2 south door to Crystal Grotto
-            if (roomId === 2) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(220, 416, 200, 64);
-                ctx.strokeStyle = '#4c326e';
-                ctx.strokeRect(220, 416, 200, 64);
-            }
-
-            // Room 6 south gate to the Sunken Shrine (iron portcullis look)
-            if (roomId === 6) {
-                const hasKey = Array.isArray(this.player.inventory)
-                    && this.player.inventory.indexOf('Rusty Key') !== -1;
-                ctx.fillStyle = hasKey ? '#0e0817' : '#2a1010';
-                ctx.fillRect(220, 416, 200, 64);
-                ctx.strokeStyle = hasKey ? '#4c326e' : '#c0392b';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(220, 416, 200, 64);
-                if (!hasKey) {
-                    // Portcullis bars
-                    ctx.strokeStyle = '#7a2f28';
-                    ctx.lineWidth = 3;
-                    for (let bx = 240; bx <= 400; bx += 20) {
-                        ctx.beginPath();
-                        ctx.moveTo(bx, 420);
-                        ctx.lineTo(bx, 478);
-                        ctx.stroke();
+                    // Occasional weathered crack on ancient stone
+                    if (hash === 3 && drawW >= 24) {
+                        ctx.fillStyle = 'rgba(10, 6, 18, 0.6)';
+                        ctx.fillRect(drawX + 8, y + 6, 8, 1);
+                        ctx.fillRect(drawX + 14, y + 7, 6, 1);
                     }
                 }
             }
 
-            // Room 10 north gate back to the Cavern
-            if (roomId === 10) {
-                ctx.fillStyle = '#0e0817';
-                ctx.fillRect(220, 0, 200, 100);
-                ctx.strokeStyle = '#6a5a90';
+            // 2b. Paved Walkways & Roads ("Jalan")
+            this.renderWalkways(ctx, roomId);
+
+            // 3. Ambient Occlusion Shadow along Top and Side Walls
+            if (ctx.createLinearGradient) {
+                const topShadow = ctx.createLinearGradient(0, 100, 0, 134);
+                topShadow.addColorStop(0, 'rgba(10, 6, 18, 0.75)');
+                topShadow.addColorStop(1, 'rgba(10, 6, 18, 0)');
+                ctx.fillStyle = topShadow;
+                ctx.fillRect(40, 100, 560, 34);
+
+                const leftShadow = ctx.createLinearGradient(40, 0, 64, 0);
+                leftShadow.addColorStop(0, 'rgba(10, 6, 18, 0.55)');
+                leftShadow.addColorStop(1, 'rgba(10, 6, 18, 0)');
+                ctx.fillStyle = leftShadow;
+                ctx.fillRect(40, 100, 24, 320);
+
+                const rightShadow = ctx.createLinearGradient(600, 0, 576, 0);
+                rightShadow.addColorStop(0, 'rgba(10, 6, 18, 0.55)');
+                rightShadow.addColorStop(1, 'rgba(10, 6, 18, 0)');
+                ctx.fillStyle = rightShadow;
+                ctx.fillRect(576, 100, 24, 320);
+            }
+
+            // 4. Upper Stone Brick Wall (y = 0..100)
+            const brickH = 20;
+            const brickW = 48;
+            for (let by = 0; by < 96; by += brickH) {
+                const bRow = Math.floor(by / brickH);
+                const bOffset = (bRow % 2 === 1) ? 24 : 0;
+                for (let bx = -bOffset; bx < 640; bx += brickW) {
+                    const bHash = Math.abs((bRow * 19 + Math.floor(bx / brickW) * 31) % 5);
+                    const wallColors = ['#382452', '#34214e', '#3e295a', '#301d48', '#3b2656'];
+                    ctx.fillStyle = wallColors[bHash];
+                    ctx.fillRect(Math.max(0, bx), by, Math.min(brickW, 640 - bx), brickH);
+
+                    // Mortar lines
+                    ctx.fillStyle = '#1c112a';
+                    ctx.fillRect(Math.max(0, bx), by + brickH - 1, Math.min(brickW, 640 - bx), 1);
+                    ctx.fillRect(Math.max(0, bx + brickW - 1), by, 1, brickH);
+
+                    // Top brick highlight
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                    ctx.fillRect(Math.max(0, bx), by, Math.min(brickW, 640 - bx), 1);
+                }
+            }
+
+            // Wall Carved Cornice / Base Ledge (y = 94..102)
+            ctx.fillStyle = '#4c336b';
+            ctx.fillRect(0, 94, 640, 4);
+            ctx.fillStyle = '#5a3d7d';
+            ctx.fillRect(0, 98, 640, 3);
+            ctx.fillStyle = '#26173a';
+            ctx.fillRect(0, 101, 640, 2);
+
+            // Hanging Lush Vines / Ivy on the Walls
+            const vineClusters = [
+                { x: 80, y: 30, len: 45 },
+                { x: 210, y: 40, len: 35 },
+                { x: 440, y: 25, len: 50 },
+                { x: 550, y: 35, len: 40 }
+            ];
+            vineClusters.forEach(v => {
+                ctx.fillStyle = '#23522c';
+                ctx.fillRect(v.x, v.y, 8, v.len);
+                ctx.fillStyle = '#398347';
+                ctx.fillRect(v.x + 2, v.y + 4, 5, v.len - 6);
+                ctx.fillStyle = '#56ba69';
+                for (let vy = v.y + 6; vy < v.y + v.len; vy += 8) {
+                    ctx.fillRect(v.x - 3, vy, 4, 3);
+                    ctx.fillRect(v.x + 7, vy + 4, 4, 3);
+                }
+            });
+
+            // Animated Torch Sconces on Walls
+            this.renderWallTorch(ctx, 120, 60);
+            this.renderWallTorch(ctx, 520, 60);
+
+            // Bottom Wall Baseboard (y = 420..480)
+            ctx.fillStyle = '#27173a';
+            ctx.fillRect(0, 420, 640, 60);
+            ctx.fillStyle = '#3e265c';
+            ctx.fillRect(0, 420, 640, 4);
+            ctx.fillStyle = '#1a0e28';
+            ctx.fillRect(0, 424, 640, 2);
+
+            // Left & Right Solid Border Columns
+            ctx.fillStyle = '#2f1c46';
+            ctx.fillRect(0, 0, 40, 480);
+            ctx.fillRect(600, 0, 40, 480);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.fillRect(38, 0, 2, 480);
+            ctx.fillRect(600, 0, 2, 480);
+
+            // Doorway Openings
+            this.renderDoorways(ctx, roomId);
+
+            // Room 1 Sunbeam / Skylight Shaft (Frisk's fall from Mount Ebott!)
+            if (roomId === 1) {
+                this.renderSkylightShaft(ctx);
+            }
+        }
+
+        /**
+         * Render Animated Wall Torch with Warm Ambient Glow
+         */
+        renderWallTorch(ctx, tx, ty) {
+            // Wrought-iron fixture bracket
+            ctx.fillStyle = '#161616';
+            ctx.fillRect(tx - 3, ty + 6, 6, 12);
+            ctx.fillRect(tx - 6, ty + 12, 12, 3);
+
+            // Torch wooden handle
+            ctx.fillStyle = '#5c3a1e';
+            ctx.fillRect(tx - 2, ty, 4, 10);
+            ctx.fillStyle = '#7a4e29';
+            ctx.fillRect(tx - 1, ty + 2, 2, 8);
+
+            // Torch metal head rim
+            ctx.fillStyle = '#2d2d2d';
+            ctx.fillRect(tx - 4, ty - 2, 8, 3);
+
+            // Warm radial ambient light glow
+            if (ctx.createRadialGradient) {
+                const glow = ctx.createRadialGradient(tx, ty - 6, 2, tx, ty - 6, 42);
+                glow.addColorStop(0, 'rgba(255, 180, 50, 0.28)');
+                glow.addColorStop(0.5, 'rgba(255, 120, 20, 0.12)');
+                glow.addColorStop(1, 'rgba(255, 100, 10, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(tx, ty - 6, 42, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Animated flickering fire flame (3 frames)
+            const flameFrame = Math.floor(this.playtimeSeconds * 9 + tx) % 3;
+            const flickerH = flameFrame === 1 ? 8 : (flameFrame === 2 ? 11 : 9);
+            const flickerW = flameFrame === 1 ? 7 : 5;
+
+            // Outer flame (warm orange)
+            ctx.fillStyle = '#ff6b00';
+            ctx.beginPath();
+            ctx.arc(tx, ty - 4, flickerW, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(tx - flickerW / 2, ty - 4 - flickerH, flickerW, flickerH);
+
+            // Mid flame (amber yellow)
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(tx, ty - 4, flickerW * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(tx - 1.5, ty - 4 - flickerH * 0.75, 3, flickerH * 0.75);
+
+            // Inner core (bright white)
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(tx - 1, ty - 4, 2, 3);
+        }
+
+        /**
+         * Render Heavenly Sunlight Shaft over Room 1 Golden Flowerbed
+         */
+        renderSkylightShaft(ctx) {
+            ctx.save();
+            if (ctx.createLinearGradient) {
+                const sunGrad = ctx.createLinearGradient(155, 0, 155, 320);
+                sunGrad.addColorStop(0, 'rgba(255, 245, 170, 0.22)');
+                sunGrad.addColorStop(0.6, 'rgba(255, 235, 130, 0.12)');
+                sunGrad.addColorStop(1, 'rgba(255, 220, 80, 0)');
+                ctx.fillStyle = sunGrad;
+
+                // Angled skylight beam trapezoid
+                ctx.beginPath();
+                ctx.moveTo(130, 0);
+                ctx.lineTo(195, 0);
+                ctx.lineTo(235, 320);
+                ctx.lineTo(75, 320);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Floating illuminated dust motes in the beam
+            ctx.fillStyle = 'rgba(255, 250, 200, 0.85)';
+            for (let i = 0; i < 14; i++) {
+                const mx = 95 + ((i * 37 + this.playtimeSeconds * 6) % 125);
+                const my = 40 + ((i * 47 + this.playtimeSeconds * 14) % 270);
+                const sz = (i % 3 === 0) ? 2 : 1.2;
+                ctx.fillRect(mx, my, sz, sz);
+            }
+            ctx.restore();
+        }
+
+        /**
+         * Render Paved Walkways & Roads ("Jalan")
+         * Micro-Design: Clear cobblestone paths, paved promenades, royal runner carpets,
+         * and decorative stone borders guiding the player between entrances and points of interest.
+         */
+        renderWalkways(ctx, roomId) {
+            ctx.save();
+
+            // Helper to draw a stone road segment with distinct borders and cobblestones
+            const drawStoneRoad = (rx, ry, rw, rh, isVertical = false) => {
+                // Road base fill (rich ancient paving tone)
+                ctx.fillStyle = '#2f2042';
+                ctx.fillRect(rx, ry, rw, rh);
+
+                // Side curb borders
+                ctx.fillStyle = '#4e346b';
+                if (!isVertical) {
+                    // Horizontal road: borders top & bottom
+                    ctx.fillRect(rx, ry, rw, 3);
+                    ctx.fillRect(rx, ry + rh - 3, rw, 3);
+                    // Lighter curb bevel
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                    ctx.fillRect(rx, ry, rw, 1);
+                    ctx.fillRect(rx, ry + rh - 3, rw, 1);
+                } else {
+                    // Vertical road: borders left & right
+                    ctx.fillRect(rx, ry, 3, rh);
+                    ctx.fillRect(rx + rw - 3, ry, 3, rh);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                    ctx.fillRect(rx, ry, 1, rh);
+                    ctx.fillRect(rx + rw - 3, ry, 1, rh);
+                }
+
+                // Cobblestone paver grid texture along the road
+                const step = 20;
+                ctx.fillStyle = '#231634';
+                if (!isVertical) {
+                    for (let x = rx + 4; x < rx + rw - 4; x += step) {
+                        ctx.fillRect(x, ry + 4, 1, rh - 8);
+                    }
+                } else {
+                    for (let y = ry + 4; y < ry + rh - 4; y += step) {
+                        ctx.fillRect(rx + 4, y, rw - 8, 1);
+                    }
+                }
+            };
+
+            // === ROOM 1: The Petal Bed Walkway ===
+            if (roomId === 1) {
+                // Main stone road from Golden Flowerbed edge across room to East Archway
+                // Road centered at y = 260, height 48 (y: 236..284).
+                // Starts flush at x = 205 where the flowerbed's right moss edge meets the floor,
+                // ensuring top & bottom curb rails emerge with exact symmetry and zero exposed gaps.
+                drawStoneRoad(205, 236, 395, 48, false);
+
+                // Circular paved stone plaza encircling the SAVE Star at (380, 260)
+                ctx.fillStyle = '#2f2042';
+                ctx.beginPath();
+                ctx.arc(380, 260, 36, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Plaza ring border
+                ctx.strokeStyle = '#523770';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(380, 260, 36, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(380, 260, 37, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Radial stone paving segments centered on (380, 260)
+                ctx.strokeStyle = '#231634';
+                ctx.lineWidth = 1;
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+                    ctx.beginPath();
+                    ctx.moveTo(380 + Math.cos(a) * 16, 260 + Math.sin(a) * 16);
+                    ctx.lineTo(380 + Math.cos(a) * 34, 260 + Math.sin(a) * 34);
+                    ctx.stroke();
+                }
+
+                // Scatter golden petals along the paved walkway
+                ctx.fillStyle = '#ffd700';
+                const petals = [
+                    [225, 252], [255, 268], [290, 248], [330, 265],
+                    [425, 250], [465, 268], [510, 245], [545, 262]
+                ];
+                petals.forEach(([px, py]) => {
+                    ctx.fillRect(px, py, 2.5, 2);
+                });
+            }
+
+            // === ROOM 2: Hall of the Prism Walkway ===
+            if (roomId === 2) {
+                // East-West main promenade
+                drawStoneRoad(40, 236, 560, 48, false);
+
+                // South branch leading down to Crystal Grotto
+                drawStoneRoad(296, 284, 48, 136, true);
+
+                // Colored stone mosaic rings under the 3 pressure plates
+                const plateRings = [
+                    { x: 180, y: 260, col: 'rgba(231, 76, 60, 0.45)' },
+                    { x: 320, y: 260, col: 'rgba(52, 152, 219, 0.45)' },
+                    { x: 460, y: 260, col: 'rgba(230, 126, 34, 0.45)' }
+                ];
+                plateRings.forEach(r => {
+                    ctx.strokeStyle = r.col;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, 28, 0, Math.PI * 2);
+                    ctx.stroke();
+                });
+            }
+
+            // === ROOM 3: The Ancient Crossroads ===
+            if (roomId === 3) {
+                // Horizontal Avenue (West to East)
+                drawStoneRoad(40, 236, 560, 48, false);
+
+                // Vertical Avenue (North Vault to South Cavern)
+                drawStoneRoad(296, 100, 48, 320, true);
+
+                // Grand Central Compass Plaza at (320, 260)
+                const cx = 320;
+                const cy = 260;
+                ctx.fillStyle = '#2f2042';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#5a3d7d';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Inner medallion ring
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 4-Point Compass Rose Star
+                ctx.fillStyle = '#ffd700';
+                // North Point
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 24);
+                ctx.lineTo(cx - 5, cy - 5);
+                ctx.lineTo(cx + 5, cy - 5);
+                ctx.closePath();
+                ctx.fill();
+                // South Point
+                ctx.beginPath();
+                ctx.moveTo(cx, cy + 24);
+                ctx.lineTo(cx - 5, cy + 5);
+                ctx.lineTo(cx + 5, cy + 5);
+                ctx.closePath();
+                ctx.fill();
+                // East Point
+                ctx.beginPath();
+                ctx.moveTo(cx + 24, cy);
+                ctx.lineTo(cx + 5, cy - 5);
+                ctx.lineTo(cx + 5, cy + 5);
+                ctx.closePath();
+                ctx.fill();
+                // West Point
+                ctx.beginPath();
+                ctx.moveTo(cx - 24, cy);
+                ctx.lineTo(cx - 5, cy - 5);
+                ctx.lineTo(cx - 5, cy + 5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Center silver jewel
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // === ROOM 4: Hearth of the Guardian (Royal Carpet Runner) ===
+            if (roomId === 4) {
+                // Velvet crimson runner from West entrance to center arena
+                ctx.fillStyle = '#7a1932';
+                ctx.fillRect(40, 238, 280, 44);
+
+                // Gold braided trim borders
+                ctx.fillStyle = '#caa53d';
+                ctx.fillRect(40, 238, 280, 3);
+                ctx.fillRect(40, 279, 280, 3);
+
+                // Golden royal dais under SAVE Star at (120, 260)
+                ctx.fillStyle = '#5c1024';
+                ctx.beginPath();
+                ctx.arc(120, 260, 28, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(120, 260, 28, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255, 235, 120, 0.4)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(120, 260, 24, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // North carpet avenue leading to the Great Surface Gate
+                ctx.fillStyle = '#7a1932';
+                ctx.fillRect(296, 102, 48, 140);
+                ctx.fillStyle = '#caa53d';
+                ctx.fillRect(296, 102, 3, 140);
+                ctx.fillRect(341, 102, 3, 140);
+
+                // Grand circular boss arena dais at (320, 260)
+                ctx.fillStyle = '#7a1932';
+                ctx.beginPath();
+                ctx.arc(320, 260, 56, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(320, 260, 56, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Gold sunburst pattern
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+                ctx.lineWidth = 1.5;
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+                    ctx.beginPath();
+                    ctx.moveTo(320 + Math.cos(a) * 20, 260 + Math.sin(a) * 20);
+                    ctx.lineTo(320 + Math.cos(a) * 50, 260 + Math.sin(a) * 50);
+                    ctx.stroke();
+                }
+            }
+
+            // === ROOM 5: The Hidden Vault ===
+            if (roomId === 5) {
+                // Central gilded stone aisle from south entrance (y=407) all the way to the plaque (y=110)
+                drawStoneRoad(296, 108, 48, 312, true);
+
+                // Grand entrance foyer plaza at floor center (320, 260) — octagonal stone mosaic
+                ctx.fillStyle = '#1e1530';
+                ctx.beginPath();
+                ctx.arc(320, 260, 78, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Octagonal mosaic border ring
+                ctx.strokeStyle = '#8c6c10';
                 ctx.lineWidth = 2;
-                ctx.strokeRect(220, 0, 200, 100);
+                ctx.beginPath();
+                ctx.arc(320, 260, 78, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(320, 260, 74, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 8 golden radial paving spokes from center
+                ctx.strokeStyle = '#8c6c10';
+                ctx.lineWidth = 1;
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+                    ctx.beginPath();
+                    ctx.moveTo(320 + Math.cos(a) * 20, 260 + Math.sin(a) * 20);
+                    ctx.lineTo(320 + Math.cos(a) * 72, 260 + Math.sin(a) * 72);
+                    ctx.stroke();
+                }
+
+                // Inner concentric medallion
+                ctx.strokeStyle = '#caa53d';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(320, 260, 24, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Central golden coin sunburst
+                ctx.fillStyle = '#7a5c10';
+                ctx.beginPath();
+                ctx.arc(320, 260, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#caa53d';
+                ctx.beginPath();
+                ctx.arc(320, 260, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffe082';
+                ctx.beginPath();
+                ctx.arc(320, 260, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Gold diamond inlay markers along the aisle path
+                ctx.fillStyle = '#caa53d';
+                for (let y = 132; y < 400; y += 32) {
+                    if (y > 230 && y < 295) continue; // Skip through plaza
+                    ctx.beginPath();
+                    ctx.moveTo(320, y);
+                    ctx.lineTo(326, y + 7);
+                    ctx.lineTo(320, y + 14);
+                    ctx.lineTo(314, y + 7);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // 4 decorative gem alcove niches on left wall (x ≈ 55, y at quarter heights)
+                const alcovesL = [140, 210, 310, 380];
+                alcovesL.forEach((ay, i) => {
+                    // Alcove niche recess
+                    ctx.fillStyle = '#130e1e';
+                    ctx.fillRect(44, ay, 32, 28);
+                    ctx.strokeStyle = '#8c6c10';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(44, ay, 32, 28);
+
+                    // Glowing gem inside (color cycles: ruby, emerald, sapphire, amethyst)
+                    const gemColors = ['#e53935', '#43a047', '#1e88e5', '#8e24aa'];
+                    const gemGlows = ['rgba(229,57,53,0.3)', 'rgba(67,160,71,0.3)', 'rgba(30,136,229,0.3)', 'rgba(142,36,170,0.3)'];
+                    const gemPulse = 0.6 + Math.sin(this.playtimeSeconds * 3 + i * 1.2) * 0.3;
+
+                    ctx.fillStyle = gemGlows[i];
+                    ctx.fillRect(44, ay, 32, 28);
+
+                    ctx.fillStyle = gemColors[i];
+                    ctx.beginPath();
+                    ctx.arc(60, ay + 14, 7, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = `rgba(255, 255, 255, ${gemPulse * 0.5})`;
+                    ctx.fillRect(57, ay + 11, 3, 2);
+                });
+
+                // 4 decorative gem alcove niches on right wall
+                const alcovesR = [140, 210, 310, 380];
+                alcovesR.forEach((ay, i) => {
+                    ctx.fillStyle = '#130e1e';
+                    ctx.fillRect(564, ay, 32, 28);
+                    ctx.strokeStyle = '#8c6c10';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(564, ay, 32, 28);
+
+                    const gemColors = ['#e53935', '#43a047', '#1e88e5', '#8e24aa'];
+                    const gemGlows = ['rgba(229,57,53,0.3)', 'rgba(67,160,71,0.3)', 'rgba(30,136,229,0.3)', 'rgba(142,36,170,0.3)'];
+                    const gemPulse = 0.6 + Math.sin(this.playtimeSeconds * 3 + i * 1.2 + Math.PI) * 0.3;
+
+                    ctx.fillStyle = gemGlows[i];
+                    ctx.fillRect(564, ay, 32, 28);
+
+                    ctx.fillStyle = gemColors[i];
+                    ctx.beginPath();
+                    ctx.arc(580, ay + 14, 7, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = `rgba(255, 255, 255, ${gemPulse * 0.5})`;
+                    ctx.fillRect(577, ay + 11, 3, 2);
+                });
+
+                // Scattered gold coin sparkles across the floor
+                const coinSparkle = Math.sin(this.playtimeSeconds * 5) > 0;
+                const coinPositions = [
+                    [115, 155], [520, 170], [100, 300], [530, 290],
+                    [145, 370], [490, 360], [200, 180], [450, 380]
+                ];
+                coinPositions.forEach(([cx, cy], ci) => {
+                    const on = Math.sin(this.playtimeSeconds * 4 + ci * 0.9) > 0;
+                    ctx.fillStyle = on ? '#ffe082' : '#caa53d';
+                    ctx.fillRect(cx, cy, 3, 2);
+                });
+            }
+
+            // === ROOM 6: Whispering Cavern ===
+            if (roomId === 6) {
+                // Winding cavern path curving around the pool
+                drawStoneRoad(296, 100, 48, 80, true);
+                // Curve East towards Library
+                drawStoneRoad(296, 170, 304, 44, false);
+                drawStoneRoad(560, 210, 40, 54, true);
+                // Branch South towards Sunken Shrine
+                drawStoneRoad(296, 340, 48, 80, true);
+            }
+
+            // === ROOM 7: The Forgotten Library ===
+            if (roomId === 7) {
+                // Rich wooden parquet aisle from West entrance
+                ctx.fillStyle = '#3a2414';
+                ctx.fillRect(40, 238, 560, 44);
+                ctx.fillStyle = '#5c3d24';
+                ctx.fillRect(40, 238, 560, 2);
+                ctx.fillRect(40, 280, 560, 2);
+                // Parquet plank seams
+                ctx.fillStyle = '#22140a';
+                for (let x = 44; x < 600; x += 18) {
+                    ctx.fillRect(x, 240, 1, 40);
+                }
+            }
+
+            // === ROOM 8: Crystal Grotto ===
+            if (roomId === 8) {
+                // Azure crystalline path
+                drawStoneRoad(296, 100, 48, 320, true);
+                // Crystalline flecks along the path
+                ctx.fillStyle = '#4cc9f0';
+                for (let y = 120; y < 400; y += 22) {
+                    ctx.fillRect(312 + ((y * 13) % 16), y, 2.5, 2.5);
+                }
+            }
+
+            // === ROOM 9: The Deep Spring ===
+            if (roomId === 9) {
+                // Gentle mossy stone path to spring
+                drawStoneRoad(296, 100, 48, 140, true);
+            }
+
+            // === ROOM 10: The Sunken Shrine ===
+            if (roomId === 10) {
+                // Sacred temple path
+                drawStoneRoad(296, 100, 48, 220, true);
+                // Carved hieroglyph lines
+                ctx.fillStyle = '#ffd700';
+                for (let y = 120; y < 300; y += 32) {
+                    ctx.fillRect(314, y, 12, 2);
+                    ctx.fillRect(318, y - 4, 4, 10);
+                }
+            }
+
+            // === ROOM 11: The Celestial Trial Chamber ===
+            if (roomId === 11) {
+                // Central paved trial arena with cosmic constellation floor circle
+                ctx.fillStyle = '#181228';
+                ctx.beginPath();
+                ctx.arc(320, 270, 160, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Concentric celestial rings
+                ctx.strokeStyle = '#3d2d60';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(320, 270, 160, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#5a3d8c';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(320, 270, 150, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Connecting stone paths
+                drawStoneRoad(296, 370, 48, 50, true); // South aisle from entrance to grid
+                drawStoneRoad(296, 120, 48, 60, true); // North aisle to altar
+
+                // Connecting grid lines between plates
+                ctx.strokeStyle = '#372355';
+                ctx.lineWidth = 3;
+                [190, 270, 350].forEach(gy => {
+                    ctx.beginPath();
+                    ctx.moveTo(200, gy);
+                    ctx.lineTo(440, gy);
+                    ctx.stroke();
+                });
+                [200, 320, 440].forEach(gx => {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, 190);
+                    ctx.lineTo(gx, 350);
+                    ctx.stroke();
+                });
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Render Archway Doorways based on Room ID
+         * Featuring 3D perspective stone staircases/hallways, flanking columns, lit torch sconces,
+         * animated glowing floor chevrons, and inner corridor depth.
+         */
+        renderDoorways(ctx, roomId) {
+            // East Doorways (Rooms 1, 2, 3, 6)
+            if (roomId === 1 || roomId === 2 || roomId === 3 || roomId === 6) {
+                this.renderEastPortal(ctx, 594, 210, 46, 100);
+            }
+
+            // West Doorways (Rooms 2, 3, 4, 7)
+            if (roomId === 2 || roomId === 3 || roomId === 4 || roomId === 7) {
+                this.renderWestPortal(ctx, 0, 210, 46, 100);
+            }
+
+            // North Doorways: vault (3), cavern (6), grotto (8), spring (9), shrine (10), trial (2)
+            if (roomId === 2) {
+                this.renderNorthPortal(ctx, 250, 0, 140, 102, { isCrystal: true });
+            } else if (roomId === 3) {
+                this.renderNorthPortal(ctx, 250, 0, 140, 102, { isGold: true });
+            } else if (roomId === 9) {
+                this.renderNorthPortal(ctx, 220, 0, 200, 102, { isCrystal: true });
+            } else if (roomId === 6 || roomId === 8 || roomId === 10) {
+                this.renderNorthPortal(ctx, 220, 0, 200, 102);
+            }
+
+            // South Doorways: vault back to 3 (5), trial back to 2 (11), crossroad→cavern (3),
+            // hall→grotto (2), grotto→spring (8), cavern→shrine (6)
+            if (roomId === 5) {
+                this.renderSouthPortal(ctx, 270, 412, 100, 68, { isGold: true });
+            } else if (roomId === 11) {
+                this.renderSouthPortal(ctx, 270, 412, 100, 68, { isCrystal: true });
+            } else if (roomId === 3) {
+                this.renderSouthPortal(ctx, 240, 412, 160, 68);
+            } else if (roomId === 2) {
+                this.renderSouthPortal(ctx, 220, 412, 200, 68, { isCrystal: true });
+            } else if (roomId === 8) {
+                this.renderSouthPortal(ctx, 270, 412, 100, 68, { isCrystal: true });
+            } else if (roomId === 6) {
+                const hasKey = Array.isArray(this.player.inventory)
+                    && this.player.inventory.indexOf('Rusty Key') !== -1;
+                this.renderSouthPortal(ctx, 220, 412, 200, 68, { isPortcullis: true, hasKey });
             }
 
             // Room 4: North Grand Surface Gate
@@ -2534,17 +3628,19 @@
 
                 if (isOpen) {
                     // Radiant sunlight rays pouring into the room
-                    const grad = ctx.createLinearGradient(320, 100, 320, 240);
-                    grad.addColorStop(0, 'rgba(255, 245, 200, 0.45)');
-                    grad.addColorStop(1, 'rgba(255, 245, 200, 0)');
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.moveTo(250, 102);
-                    ctx.lineTo(390, 102);
-                    ctx.lineTo(440, 240);
-                    ctx.lineTo(200, 240);
-                    ctx.closePath();
-                    ctx.fill();
+                    if (ctx.createLinearGradient) {
+                        const grad = ctx.createLinearGradient(320, 100, 320, 240);
+                        grad.addColorStop(0, 'rgba(255, 245, 200, 0.45)');
+                        grad.addColorStop(1, 'rgba(255, 245, 200, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.moveTo(250, 102);
+                        ctx.lineTo(390, 102);
+                        ctx.lineTo(440, 240);
+                        ctx.lineTo(200, 240);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
                 } else {
                     // Burning Barrier Flames
                     ctx.fillStyle = 'rgba(255, 80, 0, 0.8)';
@@ -2558,6 +3654,432 @@
         }
 
         /**
+         * Render an Ornate Descending South Portal / Archway
+         * Featuring 3D perspective stone steps, flanking archway pillars with lit torch sconces,
+         * animated glowing floor chevrons, and inner corridor depth.
+         */
+        renderSouthPortal(ctx, x, y, width, height, theme = {}) {
+            const chvPulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.4;
+            const isGold = theme.isGold || false;
+            const isCrystal = theme.isCrystal || false;
+            const isPortcullis = theme.isPortcullis || false;
+            const hasKey = theme.hasKey || false;
+
+            const cx = x + width / 2;
+            const pillarW = 14;
+
+            // 1. Flanking Stone Pillars (Left & Right)
+            const drawPillar = (px) => {
+                // Base block
+                ctx.fillStyle = isGold ? '#5c4515' : '#27173a';
+                ctx.fillRect(px, y, pillarW, height);
+                // Pillar shaft body
+                ctx.fillStyle = isGold ? '#7a5c1e' : '#452b61';
+                ctx.fillRect(px + 2, y, pillarW - 4, height);
+                // Vertical highlight bevel
+                ctx.fillStyle = isGold ? 'rgba(255, 220, 120, 0.35)' : 'rgba(255, 255, 255, 0.12)';
+                ctx.fillRect(px + 2, y, 2, height);
+                // Capital cornice trim at top
+                ctx.fillStyle = isGold ? '#caa53d' : '#6f489c';
+                ctx.fillRect(px - 2, y - 2, pillarW + 4, 4);
+                ctx.fillStyle = isGold ? '#ffe082' : '#8e62c2';
+                ctx.fillRect(px - 1, y - 2, pillarW + 2, 1);
+            };
+
+            // Left and right pillars
+            drawPillar(x - pillarW + 2);
+            drawPillar(x + width - 2);
+
+            // 2. Ornate Gothic Arch Keystone / Lintel Header (y = y - 3 .. y + 4)
+            ctx.fillStyle = isGold ? '#5c4515' : '#27173a';
+            ctx.fillRect(x, y - 3, width, 7);
+            ctx.fillStyle = isGold ? '#7a5c1e' : '#4c336b';
+            ctx.fillRect(x, y - 2, width, 5);
+            ctx.fillStyle = isGold ? '#caa53d' : '#6f489c';
+            ctx.fillRect(x, y - 2, width, 1.5);
+            // Central carved keystone
+            ctx.fillStyle = isGold ? '#caa53d' : '#5f3c82';
+            ctx.fillRect(cx - 10, y - 5, 20, 9);
+            ctx.fillStyle = isGold ? '#ffd700' : '#8254b0';
+            ctx.fillRect(cx - 8, y - 5, 16, 2);
+            ctx.fillStyle = isGold ? '#ffe082' : '#27173a';
+            ctx.fillRect(cx - 3, y - 1, 6, 4);
+
+            // 3. Descending Perspective Stone Steps (5 Stepped Treads)
+            const stepCount = 5;
+            const stepH = Math.floor((height - 4) / stepCount);
+
+            for (let s = 0; s < stepCount; s++) {
+                const stepY = y + 4 + s * stepH;
+                const inset = s * 4;
+                const stepX = x + inset;
+                const stepW = width - inset * 2;
+                if (stepW <= 0) continue;
+
+                // Step Tread Fill (Recedes into darkness with distance)
+                if (isGold) {
+                    const goldTreads = ['#4a3612', '#3d2c0e', '#30220a', '#241907', '#181004'];
+                    ctx.fillStyle = goldTreads[s] || '#120d04';
+                } else if (isCrystal) {
+                    const crystalTreads = ['#203055', '#192544', '#131c33', '#0e1424', '#080c16'];
+                    ctx.fillStyle = crystalTreads[s] || '#080c16';
+                } else {
+                    const ruinsTreads = ['#3d2757', '#321f47', '#271838', '#1d112b', '#120a1c'];
+                    ctx.fillStyle = ruinsTreads[s] || '#0a0512';
+                }
+                ctx.fillRect(stepX, stepY, stepW, stepH);
+
+                // Step Top Lip Bevel Highlight
+                if (isGold) {
+                    ctx.fillStyle = s === 0 ? '#caa53d' : 'rgba(202, 165, 61, 0.4)';
+                } else if (isCrystal) {
+                    ctx.fillStyle = s === 0 ? '#4cc9f0' : 'rgba(76, 201, 240, 0.35)';
+                } else {
+                    ctx.fillStyle = s === 0 ? '#7a52a3' : 'rgba(122, 82, 163, 0.35)';
+                }
+                ctx.fillRect(stepX, stepY, stepW, 1.5);
+
+                // Step Riser Drop Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.fillRect(stepX, stepY + stepH - 1.5, stepW, 1.5);
+
+                // Flagstone vertical mortar seams on steps (perspective depth lines)
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                const seamSpacing = 36;
+                for (let sx = stepX + seamSpacing; sx < stepX + stepW - 8; sx += seamSpacing) {
+                    ctx.fillRect(sx, stepY, 1, stepH);
+                }
+            }
+
+            // 4. Perspective Corridor Side Walls (Angled Jamb Insets)
+            ctx.fillStyle = isGold ? '#2a1a08' : '#140c20';
+            ctx.beginPath();
+            ctx.moveTo(x, y + 4);
+            ctx.lineTo(x + (stepCount - 1) * 4, y + height);
+            ctx.lineTo(x, y + height);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x + width, y + 4);
+            ctx.lineTo(x + width - (stepCount - 1) * 4, y + height);
+            ctx.lineTo(x + width, y + height);
+            ctx.closePath();
+            ctx.fill();
+
+            // 5. Corridor Depth Darkness Gradient at the bottom
+            if (ctx.createLinearGradient) {
+                const depthGrad = ctx.createLinearGradient(0, y + 4, 0, y + height);
+                depthGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                depthGrad.addColorStop(0.5, 'rgba(0, 0, 0, 0.15)');
+                depthGrad.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+                ctx.fillStyle = depthGrad;
+                ctx.fillRect(x, y + 4, width, height - 4);
+            }
+
+            // 6. Flanking Torches / Crystals on the Pillars with Radial Glow
+            const torchY = y + 16;
+            const torchL = x - pillarW / 2 + 1;
+            const torchR = x + width + pillarW / 2 - 3;
+
+            if (isCrystal) {
+                // Glowing cyan crystal cluster sconces
+                const drawCrystalSconce = (tx) => {
+                    ctx.fillStyle = '#4cc9f0';
+                    ctx.beginPath(); ctx.arc(tx, torchY, 4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(tx - 1, torchY - 1, 2, 2);
+                    if (ctx.createRadialGradient) {
+                        const cg = ctx.createRadialGradient(tx, torchY, 1, tx, torchY, 28);
+                        cg.addColorStop(0, 'rgba(76, 201, 240, 0.35)');
+                        cg.addColorStop(1, 'rgba(76, 201, 240, 0)');
+                        ctx.fillStyle = cg;
+                        ctx.beginPath(); ctx.arc(tx, torchY, 28, 0, Math.PI * 2); ctx.fill();
+                    }
+                };
+                drawCrystalSconce(torchL);
+                drawCrystalSconce(torchR);
+            } else if (isGold) {
+                this.renderWallTorch(ctx, torchL, torchY);
+                this.renderWallTorch(ctx, torchR, torchY);
+                if (ctx.createRadialGradient) {
+                    const goldPool = ctx.createRadialGradient(cx, y + 18, 5, cx, y + 18, 60);
+                    goldPool.addColorStop(0, 'rgba(255, 215, 0, 0.16)');
+                    goldPool.addColorStop(1, 'rgba(255, 215, 0, 0)');
+                    ctx.fillStyle = goldPool;
+                    ctx.fillRect(x, y, width, height);
+                }
+            } else {
+                this.renderWallTorch(ctx, torchL, torchY);
+                this.renderWallTorch(ctx, torchR, torchY);
+            }
+
+            // 7. Portcullis Bars if Gated / Locked (Room 6)
+            if (isPortcullis && !hasKey) {
+                ctx.fillStyle = 'rgba(40, 10, 10, 0.65)';
+                ctx.fillRect(x + 4, y + 4, width - 8, height - 4);
+                ctx.strokeStyle = '#c0392b';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 4, y + 4, width - 8, height - 4);
+
+                // Vertical iron portcullis bars
+                ctx.strokeStyle = '#7a2f28';
+                ctx.lineWidth = 3;
+                for (let bx = x + 18; bx < x + width - 12; bx += 18) {
+                    ctx.beginPath();
+                    ctx.moveTo(bx, y + 4);
+                    ctx.lineTo(bx, y + height);
+                    ctx.stroke();
+                    // Bar spike / cross bolt
+                    ctx.fillStyle = '#b71c1c';
+                    ctx.fillRect(bx - 3, y + 24, 6, 3);
+                }
+
+                // Iron Padlock in center
+                ctx.fillStyle = '#3a1010';
+                ctx.fillRect(cx - 14, y + 16, 28, 22);
+                ctx.strokeStyle = '#e74c3c';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(cx - 14, y + 16, 28, 22);
+                // Keyhole
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath(); ctx.arc(cx, y + 23, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillRect(cx - 1.5, y + 23, 3, 6);
+                return;
+            }
+
+            // 8. Animated Guiding Floor Chevron Navigation Markers (Pulsing ▼ ▼)
+            const chvColor = isGold ? `rgba(255, 215, 0, ${chvPulse})` :
+                             isCrystal ? `rgba(100, 240, 255, ${chvPulse})` :
+                             `rgba(255, 235, 59, ${chvPulse})`;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('▼', cx - 8, y + 15);
+            ctx.fillText('▼', cx + 8, y + 15);
+
+            ctx.fillStyle = chvColor;
+            ctx.fillText('▼', cx - 8, y + 14);
+            ctx.fillText('▼', cx + 8, y + 14);
+
+            ctx.fillStyle = isGold ? `rgba(255, 215, 0, ${chvPulse * 0.5})` : `rgba(255, 235, 59, ${chvPulse * 0.5})`;
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText('▼', cx, y + 32);
+        }
+
+        /**
+         * Render an Ornate Ascending North Portal / Archway
+         * Featuring ascending stone steps into the upper corridor, flanking stone pillars,
+         * torches, pulsing upward navigational chevrons, and ambient threshold lighting.
+         */
+        renderNorthPortal(ctx, x, y, width, height, theme = {}) {
+            const chvPulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.4;
+            const isGold = theme.isGold || false;
+            const isCrystal = theme.isCrystal || false;
+            const cx = x + width / 2;
+            const pillarW = 14;
+
+            // 1. Flanking Stone Pillars (Left & Right)
+            const drawPillar = (px) => {
+                ctx.fillStyle = isGold ? '#5c4515' : '#27173a';
+                ctx.fillRect(px, y, pillarW, height);
+                ctx.fillStyle = isGold ? '#7a5c1e' : '#452b61';
+                ctx.fillRect(px + 2, y, pillarW - 4, height);
+                ctx.fillStyle = isGold ? 'rgba(255, 220, 120, 0.35)' : 'rgba(255, 255, 255, 0.12)';
+                ctx.fillRect(px + 2, y, 2, height);
+                ctx.fillStyle = isGold ? '#caa53d' : '#6f489c';
+                ctx.fillRect(px - 2, y + height - 2, pillarW + 4, 4);
+            };
+
+            drawPillar(x - pillarW + 2);
+            drawPillar(x + width - 2);
+
+            // 2. Ascending Stone Steps (receding upwards into hallway)
+            const stepCount = 5;
+            const stepH = Math.floor((height - 4) / stepCount);
+
+            for (let s = 0; s < stepCount; s++) {
+                const stepY = y + height - (s + 1) * stepH;
+                const inset = s * 4;
+                const stepX = x + inset;
+                const stepW = width - inset * 2;
+                if (stepW <= 0) continue;
+
+                if (isGold) {
+                    const goldTreads = ['#4a3612', '#3d2c0e', '#30220a', '#241907', '#181004'];
+                    ctx.fillStyle = goldTreads[s] || '#120d04';
+                } else if (isCrystal) {
+                    const crystalTreads = ['#203055', '#192544', '#131c33', '#0e1424', '#080c16'];
+                    ctx.fillStyle = crystalTreads[s] || '#080c16';
+                } else {
+                    const ruinsTreads = ['#3d2757', '#321f47', '#271838', '#1d112b', '#120a1c'];
+                    ctx.fillStyle = ruinsTreads[s] || '#0a0512';
+                }
+                ctx.fillRect(stepX, stepY, stepW, stepH);
+
+                // Step lip highlight
+                if (isGold) {
+                    ctx.fillStyle = s === 0 ? '#caa53d' : 'rgba(202, 165, 61, 0.4)';
+                } else if (isCrystal) {
+                    ctx.fillStyle = s === 0 ? '#4cc9f0' : 'rgba(76, 201, 240, 0.35)';
+                } else {
+                    ctx.fillStyle = s === 0 ? '#7a52a3' : 'rgba(122, 82, 163, 0.35)';
+                }
+                ctx.fillRect(stepX, stepY + stepH - 1.5, stepW, 1.5);
+
+                // Seams
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                for (let sx = stepX + 36; sx < stepX + stepW - 8; sx += 36) {
+                    ctx.fillRect(sx, stepY, 1, stepH);
+                }
+            }
+
+            // 3. Hallway Depth Gradient (darkness towards top)
+            if (ctx.createLinearGradient) {
+                const depthGrad = ctx.createLinearGradient(0, y + height, 0, y);
+                depthGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                depthGrad.addColorStop(0.6, 'rgba(0, 0, 0, 0.3)');
+                depthGrad.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
+                ctx.fillStyle = depthGrad;
+                ctx.fillRect(x, y, width, height);
+            }
+
+            // 4. Threshold Arch Trim
+            ctx.fillStyle = isGold ? '#caa53d' : '#6f489c';
+            ctx.fillRect(x, y + height - 2, width, 3);
+            ctx.fillStyle = isGold ? '#ffe082' : '#8e62c2';
+            ctx.fillRect(x, y + height - 2, width, 1);
+
+            // 5. Flanking Sconce Torches
+            const torchY = y + height - 24;
+            this.renderWallTorch(ctx, x - pillarW / 2 + 1, torchY);
+            this.renderWallTorch(ctx, x + width + pillarW / 2 - 3, torchY);
+
+            // 6. Upward Navigational Chevrons (▲ ▲)
+            const chvColor = isGold ? `rgba(255, 215, 0, ${chvPulse})` :
+                             isCrystal ? `rgba(100, 240, 255, ${chvPulse})` :
+                             `rgba(255, 235, 59, ${chvPulse})`;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('▲', cx - 8, y + height - 8);
+            ctx.fillText('▲', cx + 8, y + height - 8);
+
+            ctx.fillStyle = chvColor;
+            ctx.fillText('▲', cx - 8, y + height - 9);
+            ctx.fillText('▲', cx + 8, y + height - 9);
+        }
+
+        /**
+         * Render an Ornate East Portal / Archway
+         */
+        renderEastPortal(ctx, x, y, width, height) {
+            const chvPulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.4;
+            const cy = y + height / 2;
+
+            // Receding hallway floor planks with depth
+            const stepCount = 5;
+            const stepW = Math.floor(width / stepCount);
+            for (let s = 0; s < stepCount; s++) {
+                const sx = x + s * stepW;
+                const inset = s * 3;
+                const sy = y + inset;
+                const sh = height - inset * 2;
+                const shades = ['#3d2757', '#321f47', '#271838', '#1d112b', '#100818'];
+                ctx.fillStyle = shades[s] || '#0a0512';
+                ctx.fillRect(sx, sy, stepW, sh);
+                // Plank edge highlight
+                ctx.fillStyle = 'rgba(122, 82, 163, 0.35)';
+                ctx.fillRect(sx, sy, 1.5, sh);
+            }
+
+            // Corridor depth shadow
+            if (ctx.createLinearGradient) {
+                const hallDepth = ctx.createLinearGradient(x, 0, x + width, 0);
+                hallDepth.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                hallDepth.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+                ctx.fillStyle = hallDepth;
+                ctx.fillRect(x, y, width, height);
+            }
+
+            // Arch keystone frame
+            ctx.fillStyle = '#4c336b';
+            ctx.fillRect(x - 4, y - 6, 8, height + 12);
+            ctx.fillStyle = '#6f489c';
+            ctx.fillRect(x - 4, y - 6, 2, height + 12);
+
+            // Flanking torch on top arch
+            this.renderWallTorch(ctx, x - 10, y + 16);
+            this.renderWallTorch(ctx, x - 10, y + height - 16);
+
+            // Glowing chevrons ▶ ▶
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('▶', x - 6, cy + 5);
+            ctx.fillText('▶', x + 6, cy + 5);
+
+            ctx.fillStyle = `rgba(255, 235, 59, ${chvPulse})`;
+            ctx.fillText('▶', x - 6, cy + 4);
+            ctx.fillText('▶', x + 6, cy + 4);
+        }
+
+        /**
+         * Render an Ornate West Portal / Archway
+         */
+        renderWestPortal(ctx, x, y, width, height) {
+            const chvPulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.4;
+            const cy = y + height / 2;
+
+            // Receding hallway floor planks with depth
+            const stepCount = 5;
+            const stepW = Math.floor(width / stepCount);
+            for (let s = 0; s < stepCount; s++) {
+                const sx = x + width - (s + 1) * stepW;
+                const inset = s * 3;
+                const sy = y + inset;
+                const sh = height - inset * 2;
+                const shades = ['#3d2757', '#321f47', '#271838', '#1d112b', '#100818'];
+                ctx.fillStyle = shades[s] || '#0a0512';
+                ctx.fillRect(sx, sy, stepW, sh);
+                // Plank edge highlight
+                ctx.fillStyle = 'rgba(122, 82, 163, 0.35)';
+                ctx.fillRect(sx + stepW - 1.5, sy, 1.5, sh);
+            }
+
+            // Corridor depth shadow
+            if (ctx.createLinearGradient) {
+                const hallDepth = ctx.createLinearGradient(x + width, 0, x, 0);
+                hallDepth.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                hallDepth.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+                ctx.fillStyle = hallDepth;
+                ctx.fillRect(x, y, width, height);
+            }
+
+            // Arch keystone frame
+            ctx.fillStyle = '#4c336b';
+            ctx.fillRect(x + width - 4, y - 6, 8, height + 12);
+            ctx.fillStyle = '#6f489c';
+            ctx.fillRect(x + width - 2, y - 6, 2, height + 12);
+
+            // Flanking torch on top arch
+            this.renderWallTorch(ctx, x + width + 10, y + 16);
+            this.renderWallTorch(ctx, x + width + 10, y + height - 16);
+
+            // Glowing chevrons ◀ ◀
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('◀', x + width + 6, cy + 5);
+            ctx.fillText('◀', x + width - 6, cy + 5);
+
+            ctx.fillStyle = `rgba(255, 235, 59, ${chvPulse})`;
+            ctx.fillText('◀', x + width + 6, cy + 4);
+            ctx.fillText('◀', x + width - 6, cy + 4);
+        }
+
+        /**
          * Render Room Props, Puzzle Plates, Pillars, and Tablets
          */
         renderRoomProps(ctx) {
@@ -2565,51 +4087,192 @@
 
             // === ROOM 1: Golden Petal Bed & Delta Rune Pillar ===
             if (roomId === 1) {
-                // Golden Flowerbed
-                ctx.fillStyle = '#e5b800';
+                // 1. Lush Organic Golden Flowerbed (Undertale Buttercups)
+                const fcx = 155;
+                const fcy = 260;
+
+                // Earthy shadow & rich mossy bed
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
                 ctx.beginPath();
-                ctx.ellipse(155, 275, 55, 38, 0, 0, Math.PI * 2);
+                ctx.ellipse(fcx, fcy + 8, 64, 42, 0, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.fillStyle = '#ffd700';
-                for (let i = 0; i < 18; i++) {
-                    const fx = 120 + (i % 6) * 16 + ((i * 7) % 11);
-                    const fy = 250 + Math.floor(i / 6) * 16 + ((i * 5) % 9);
-                    ctx.fillRect(fx, fy, 4, 4);
-                    ctx.fillStyle = '#fff066';
-                    ctx.fillRect(fx + 1, fy + 1, 2, 2);
-                    ctx.fillStyle = '#ffd700';
-                }
+                ctx.fillStyle = '#1c3d1e';
+                ctx.beginPath();
+                ctx.ellipse(fcx, fcy + 2, 60, 38, 0, 0, Math.PI * 2);
+                ctx.fill();
 
-                // Delta Rune Stone Pillar
-                ctx.fillStyle = '#5c437a';
-                ctx.fillRect(300, 70, 44, 45);
+                ctx.fillStyle = '#2d5e2a';
+                ctx.beginPath();
+                ctx.ellipse(fcx, fcy - 2, 54, 34, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Scatter 42 individual golden buttercup blooms with wind shimmer
+                const flowerOffsets = [
+                    [-38, -12], [-22, -18], [-6, -22], [12, -20], [28, -14], [38, -6],
+                    [-46, 2], [-32, 0], [-16, -4], [0, -6], [16, -2], [32, 4], [44, 10],
+                    [-42, 14], [-26, 12], [-10, 8], [6, 10], [22, 14], [36, 18],
+                    [-32, 22], [-18, 20], [-2, 18], [14, 22], [28, 24],
+                    [-20, 28], [-4, 26], [12, 28],
+                    [-28, -10], [-12, -12], [4, -14], [20, -10],
+                    [-36, 6], [-20, 4], [-4, 2], [12, 4], [28, 8],
+                    [-24, 16], [-8, 14], [8, 16], [22, 18],
+                    [-14, -20], [8, -18]
+                ];
+
+                const sway = Math.sin(this.playtimeSeconds * 2.8) * 0.8;
+
+                flowerOffsets.forEach(([ox, oy], idx) => {
+                    const fx = fcx + ox + (idx % 2 === 0 ? sway : -sway);
+                    const fy = fcy + oy;
+                    const fSize = 4 + (idx % 3);
+
+                    // Green stem / leaf sepals
+                    ctx.fillStyle = '#397835';
+                    ctx.fillRect(fx - 1, fy + 2, 3, 3);
+
+                    // Golden Petals (4-petal blossom)
+                    const petalColor = (idx % 4 === 0) ? '#f39c12' : ((idx % 3 === 0) ? '#ffd700' : '#ffea3b');
+                    ctx.fillStyle = petalColor;
+
+                    // North, South, East, West petals
+                    ctx.beginPath();
+                    ctx.arc(fx - 2, fy, fSize * 0.45, 0, Math.PI * 2);
+                    ctx.arc(fx + 2, fy, fSize * 0.45, 0, Math.PI * 2);
+                    ctx.arc(fx, fy - 2, fSize * 0.45, 0, Math.PI * 2);
+                    ctx.arc(fx, fy + 2, fSize * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Bright golden petal center
+                    ctx.fillStyle = '#fff475';
+                    ctx.fillRect(fx - 1, fy - 1, 2, 2);
+
+                    // Dark amber pollen center
+                    ctx.fillStyle = '#8f4f00';
+                    ctx.fillRect(fx - 0.5, fy - 0.5, 1, 1);
+                });
+
+                // Scattered loose golden petals on surrounding stone floor
+                const loosePetals = [
+                    [fcx - 68, fcy - 10], [fcx - 58, fcy + 28], [fcx + 55, fcy - 22],
+                    [fcx + 62, fcy + 18], [fcx + 20, fcy + 38], [fcx - 14, fcy + 40],
+                    [fcx + 48, fcy - 8]
+                ];
+                loosePetals.forEach(([lx, ly], lIdx) => {
+                    ctx.fillStyle = (lIdx % 2 === 0) ? '#ffd700' : '#ffea3b';
+                    ctx.fillRect(lx, ly, 3, 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.fillRect(lx, ly, 1, 1);
+                });
+
+                // 2. Ancient Delta Rune Stone Monument (Carved Granite Pillar)
+                const px = 300;
+                const py = 70;
+                const pw = 44;
+                const ph = 46;
+
+                // Monument Ground Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(px - 6, py + ph, pw + 12, 8);
+
+                // Stepped Stone Pedestal Base
+                ctx.fillStyle = '#3a2550';
+                ctx.fillRect(px - 4, py + ph - 8, pw + 8, 8);
+                ctx.fillStyle = '#523770';
+                ctx.fillRect(px - 4, py + ph - 8, pw + 8, 2); // Base highlight
+                ctx.fillStyle = '#442c60';
+                ctx.fillRect(px - 1, py + ph - 14, pw + 2, 6);
+
+                // Main Monument Column Body
+                ctx.fillStyle = '#523872';
+                ctx.fillRect(px, py, pw, ph - 14);
+                // Pillar side depth shading
+                ctx.fillStyle = '#3c2755';
+                ctx.fillRect(px, py, 4, ph - 14);
+                ctx.fillRect(px + pw - 4, py, 4, ph - 14);
+                // Pillar front highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.fillRect(px + 4, py, pw - 8, 2);
+
+                // Ornate Pillar Capital Lintel
                 ctx.fillStyle = '#7a5a9e';
-                ctx.fillRect(296, 64, 52, 8); // Pillar capital
+                ctx.fillRect(px - 4, py - 6, pw + 8, 7);
+                ctx.fillStyle = '#9b74c4';
+                ctx.fillRect(px - 4, py - 6, pw + 8, 2);
+                ctx.fillStyle = '#2a1640';
+                ctx.fillRect(px - 4, py, pw + 8, 2);
 
-                // Delta Rune Emblem (Winged orb above 3 triangles)
-                ctx.fillStyle = '#ffffbb';
+                // Carved Delta Rune Winged Emblem
+                const cx = px + pw / 2; // 322
+                const cy = py + 12;
+
+                // Golden Winged Orb
+                ctx.fillStyle = '#ffd700';
                 ctx.beginPath();
-                ctx.arc(322, 85, 4, 0, Math.PI * 2);
+                ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
                 ctx.fill();
-                // 3 Triangles
-                ctx.fillRect(315, 96, 4, 4);
-                ctx.fillRect(325, 96, 4, 4);
-                ctx.fillRect(320, 104, 4, 4);
+
+                // Stylized Wings
+                ctx.beginPath();
+                ctx.moveTo(cx - 5, cy);
+                ctx.lineTo(cx - 12, cy - 3);
+                ctx.lineTo(cx - 14, cy + 1);
+                ctx.lineTo(cx - 5, cy + 2);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(cx + 5, cy);
+                ctx.lineTo(cx + 12, cy - 3);
+                ctx.lineTo(cx + 14, cy + 1);
+                ctx.lineTo(cx + 5, cy + 2);
+                ctx.closePath();
+                ctx.fill();
+
+                // 3 Ancient Triangles
+                ctx.fillStyle = '#ffd700';
+                // Left Triangle
+                ctx.beginPath();
+                ctx.moveTo(cx - 7, cy + 8);
+                ctx.lineTo(cx - 3, cy + 8);
+                ctx.lineTo(cx - 5, cy + 12);
+                ctx.closePath();
+                ctx.fill();
+                // Right Triangle
+                ctx.beginPath();
+                ctx.moveTo(cx + 3, cy + 8);
+                ctx.lineTo(cx + 7, cy + 8);
+                ctx.lineTo(cx + 5, cy + 12);
+                ctx.closePath();
+                ctx.fill();
+                // Bottom Triangle
+                ctx.beginPath();
+                ctx.moveTo(cx - 2, cy + 14);
+                ctx.lineTo(cx + 2, cy + 14);
+                ctx.lineTo(cx, cy + 18);
+                ctx.closePath();
+                ctx.fill();
+
+                // Pulsing Mystical Runes on Pillar Shaft
+                const runeAlpha = 0.55 + Math.sin(this.playtimeSeconds * 3.5) * 0.35;
+                ctx.fillStyle = `rgba(130, 240, 255, ${runeAlpha})`;
+                ctx.fillRect(cx - 11, py + 22, 5, 2);
+                ctx.fillRect(cx + 6, py + 22, 5, 2);
+                ctx.fillRect(cx - 8, py + 26, 16, 1);
             }
 
             // === ROOM 2: 3-Plate Color Puzzle & Iron Portcullis ===
             if (roomId === 2) {
-                // Riddle Inscription Tablet
+                // Riddle Inscription Tablet (shifted left to x=140 to accommodate North portal)
                 ctx.fillStyle = '#4c3568';
-                ctx.fillRect(295, 78, 50, 24);
+                ctx.fillRect(140, 78, 50, 24);
                 ctx.strokeStyle = '#d2b4de';
                 ctx.lineWidth = 1;
-                ctx.strokeRect(295, 78, 50, 24);
+                ctx.strokeRect(140, 78, 50, 24);
                 ctx.fillStyle = '#e8d8f8';
-                ctx.fillRect(302, 84, 36, 2);
-                ctx.fillRect(302, 89, 28, 2);
-                ctx.fillRect(302, 94, 32, 2);
+                ctx.fillRect(147, 84, 36, 2);
+                ctx.fillRect(147, 89, 28, 2);
+                ctx.fillRect(147, 94, 32, 2);
 
                 // 3 Pressure Plates
                 const plates = this.rooms[2].plates;
@@ -2706,61 +4369,195 @@
                 }
             }
 
-            // === ROOM 5: The Hidden Vault — Plaque & Treasure Chest ===
+            // === ROOM 5: The Hidden Vault — Hidden Gem Treasure Chamber ===
             if (roomId === 5) {
-                // Warm vault ambience glow
-                const vaultGlow = ctx.createRadialGradient(320, 260, 20, 320, 260, 240);
-                vaultGlow.addColorStop(0, 'rgba(255, 215, 0, 0.12)');
+                // 1. Intense golden radial ambience glow from chest position
+                const vaultGlow = ctx.createRadialGradient(320, 178, 10, 320, 178, 280);
+                vaultGlow.addColorStop(0, 'rgba(255, 215, 0, 0.28)');
+                vaultGlow.addColorStop(0.5, 'rgba(255, 170, 0, 0.10)');
                 vaultGlow.addColorStop(1, 'rgba(255, 215, 0, 0)');
                 ctx.fillStyle = vaultGlow;
                 ctx.fillRect(40, 100, 560, 320);
 
-                // Tarnished plaque on the north wall
+                // 2. Ancient rune border — thin glowing gold rune strip on the walls
+                ctx.strokeStyle = 'rgba(202, 165, 61, 0.45)';
+                ctx.lineWidth = 1;
+                // Left wall rune strip
+                ctx.strokeRect(41, 102, 3, 316);
+                // Right wall rune strip
+                ctx.strokeRect(596, 102, 3, 316);
+                // Top wall rune strip
+                ctx.strokeRect(41, 102, 558, 3);
+                // Rune glyphs along left wall
+                ctx.fillStyle = 'rgba(202, 165, 61, 0.55)';
+                ctx.font = '9px monospace';
+                ctx.textAlign = 'center';
+                const runeGlyphs = ['ᚠ','ᚢ','ᚦ','ᚨ','ᚱ','ᚲ','ᚷ','ᚹ'];
+                runeGlyphs.forEach((r, i) => {
+                    ctx.fillText(r, 50, 130 + i * 30);
+                    ctx.fillText(r, 590, 130 + i * 30);
+                });
+
+                // 3. Corner coin pile heaps (four corners of the vault floor)
+                const drawCoinPile = (px, py) => {
+                    // Gold base shadow
+                    ctx.fillStyle = '#5a4010';
+                    ctx.beginPath(); ctx.ellipse(px, py + 10, 24, 10, 0, 0, Math.PI * 2); ctx.fill();
+                    // Stacked coins
+                    [[0, 8, 20], [-8, 4, 16], [8, 3, 14], [-4, 0, 18], [4, -2, 12]].forEach(([ox, oy, r]) => {
+                        ctx.fillStyle = '#8c6c10';
+                        ctx.beginPath(); ctx.ellipse(px + ox, py + oy + 10, r / 2, r / 5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#caa53d';
+                        ctx.beginPath(); ctx.ellipse(px + ox, py + oy + 9, r / 2 - 1, r / 5 - 1, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#ffe082';
+                        ctx.beginPath(); ctx.ellipse(px + ox - 1, py + oy + 8, 2, 1, 0, 0, Math.PI * 2); ctx.fill();
+                    });
+                };
+                drawCoinPile(110, 145);
+                drawCoinPile(530, 145);
+                drawCoinPile(110, 365);
+                drawCoinPile(530, 365);
+
+                // 4. Tarnished plaque on the north wall (widened, more ornate)
+                ctx.fillStyle = '#3d2e10';
+                ctx.fillRect(235, 108, 170, 46);
                 ctx.fillStyle = '#6b5a2e';
-                ctx.fillRect(250, 80, 140, 40);
+                ctx.fillRect(238, 110, 164, 42);
                 ctx.strokeStyle = '#caa53d';
                 ctx.lineWidth = 2;
-                ctx.strokeRect(250, 80, 140, 40);
+                ctx.strokeRect(238, 110, 164, 42);
+                // Plaque corner flourishes
+                ctx.fillStyle = '#caa53d';
+                [[238,110],[400,110],[238,150],[400,150]].forEach(([px,py]) => {
+                    ctx.fillRect(px - 2, py - 2, 6, 6);
+                });
+                // Plaque text lines
                 ctx.fillStyle = '#2a2410';
-                for (let ly = 92; ly <= 106; ly += 7) {
-                    ctx.fillRect(262, ly, 116, 2);
+                for (let ly = 122; ly <= 138; ly += 8) {
+                    ctx.fillRect(250, ly, 140, 2);
                 }
 
-                // Treasure Chest
-                const chestX = 300;
-                const chestY = 250;
-                const isOpen = this.treasureClaimed;
+                // 5. Treasure Chest — larger, more ornate, centered at (298, 155)
+                const chestX = 298;
+                const chestY = 155;
+                const isOpen = this.treasureClaimed || !!this.claimedRewards['5:vault_chest'];
 
-                // Chest body
-                ctx.fillStyle = isOpen ? '#4a3a1a' : '#7a5c24';
-                ctx.fillRect(chestX, chestY, 44, 30);
-                ctx.strokeStyle = '#caa53d';
+                // Chest shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.beginPath();
+                ctx.ellipse(chestX + 26, chestY + 42, 36, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Chest body (wider: 52px wide, 38px tall)
+                ctx.fillStyle = isOpen ? '#3a2c0e' : '#7a5c24';
+                ctx.fillRect(chestX, chestY, 52, 38);
+                // Body metal banding (horizontal reinforcement straps)
+                ctx.fillStyle = isOpen ? '#4a3a18' : '#5a4018';
+                ctx.fillRect(chestX, chestY + 14, 52, 5);
+                ctx.fillStyle = isOpen ? '#6a5a28' : '#8c6c34';
+                ctx.fillRect(chestX, chestY + 14, 52, 2);
+
+                // Gold border
+                ctx.strokeStyle = '#ffd700';
                 ctx.lineWidth = 2;
-                ctx.strokeRect(chestX, chestY, 44, 30);
+                ctx.strokeRect(chestX, chestY, 52, 38);
 
                 if (isOpen) {
-                    // Open lid tilted back
-                    ctx.fillStyle = '#5a4520';
-                    ctx.fillRect(chestX - 4, chestY - 12, 52, 12);
-                    ctx.strokeRect(chestX - 4, chestY - 12, 52, 12);
-                    // Empty interior shadow
-                    ctx.fillStyle = '#1a1408';
-                    ctx.fillRect(chestX + 4, chestY + 4, 36, 20);
+                    // Open lid at angle — leaned back
+                    ctx.fillStyle = '#4a3a18';
+                    ctx.fillRect(chestX - 5, chestY - 18, 62, 18);
+                    ctx.strokeStyle = '#ffd700';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(chestX - 5, chestY - 18, 62, 18);
+                    // Deep empty interior shadow
+                    ctx.fillStyle = '#0e0904';
+                    ctx.fillRect(chestX + 4, chestY + 6, 44, 26);
+                    // Interior glimmer (memory of the treasure)
+                    ctx.fillStyle = 'rgba(255, 215, 0, 0.12)';
+                    ctx.fillRect(chestX + 4, chestY + 6, 44, 26);
+                    ctx.fillStyle = 'rgba(255, 230, 100, 0.3)';
+                    ctx.fillRect(chestX + 12, chestY + 8, 8, 3);
                 } else {
-                    // Closed lid
+                    // Closed lid (same width + slight overhang)
                     ctx.fillStyle = '#8a6a2c';
-                    ctx.fillRect(chestX, chestY - 12, 44, 14);
-                    ctx.strokeRect(chestX, chestY - 12, 44, 14);
-                    // Lock plate + sparkle
+                    ctx.fillRect(chestX - 2, chestY - 18, 56, 20);
+                    // Lid reinforcement band
+                    ctx.fillStyle = '#caa53d';
+                    ctx.fillRect(chestX - 2, chestY - 6, 56, 4);
+                    ctx.strokeStyle = '#ffd700';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(chestX - 2, chestY - 18, 56, 20);
+                    // Lock plate
+                    ctx.fillStyle = '#5a4010';
+                    ctx.fillRect(chestX + 21, chestY - 6, 10, 14);
                     ctx.fillStyle = '#ffd700';
-                    ctx.fillRect(chestX + 18, chestY - 4, 8, 10);
-                    const sparkle = Math.sin(this.playtimeSeconds * 4) > 0 ? 1 : 0;
-                    if (sparkle) {
-                        ctx.fillStyle = '#fffde7';
-                        ctx.fillRect(chestX + 40, chestY - 20, 4, 4);
-                        ctx.fillRect(chestX + 2, chestY - 18, 3, 3);
-                    }
+                    ctx.fillRect(chestX + 23, chestY - 5, 6, 12);
+                    // Lock keyhole
+                    ctx.fillStyle = '#1a1008';
+                    ctx.beginPath();
+                    ctx.arc(chestX + 26, chestY, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillRect(chestX + 25, chestY, 2, 4);
+
+                    // Animated glowing aura around closed chest
+                    const aura = 0.15 + Math.sin(this.playtimeSeconds * 3.5) * 0.10;
+                    const chestAura = ctx.createRadialGradient(chestX + 26, chestY + 10, 5, chestX + 26, chestY + 10, 50);
+                    chestAura.addColorStop(0, `rgba(255, 215, 0, ${aura})`);
+                    chestAura.addColorStop(1, 'rgba(255, 215, 0, 0)');
+                    ctx.fillStyle = chestAura;
+                    ctx.fillRect(chestX - 30, chestY - 40, 112, 100);
+
+                    // Sparkle star bursts
+                    const starPhase = this.playtimeSeconds * 5;
+                    const sparkDots = [
+                        [chestX + 48, chestY - 22],
+                        [chestX - 8, chestY - 26],
+                        [chestX + 55, chestY + 5],
+                        [chestX + 20, chestY - 34]
+                    ];
+                    sparkDots.forEach(([sx, sy], si) => {
+                        const on = Math.sin(starPhase + si * 1.4) > 0.3;
+                        if (on) {
+                            ctx.fillStyle = '#fffde7';
+                            ctx.fillRect(sx, sy, 3, 3);
+                            ctx.fillRect(sx + 1, sy - 2, 1, 7);
+                            ctx.fillRect(sx - 2, sy + 1, 7, 1);
+                        }
+                    });
                 }
+
+                // 6. Gem cluster deposits flanking the chest (like hidden vein outcroppings)
+                const drawGemCluster = (gx, gy, colors) => {
+                    colors.forEach(([col, ox, oy, r]) => {
+                        ctx.fillStyle = col;
+                        ctx.beginPath();
+                        ctx.arc(gx + ox, gy + oy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Highlight facet
+                        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                        ctx.fillRect(gx + ox - 1, gy + oy - r + 1, 2, 2);
+                    });
+                };
+                // Left cluster (emerald + sapphire)
+                drawGemCluster(200, 168, [
+                    ['#1a6b2a', -8, 0, 7], ['#1a6b2a', 0, -4, 5], ['#1a6b2a', 6, 3, 6],
+                    ['#1e88e5', -2, 8, 5]
+                ]);
+                // Right cluster (ruby + amethyst)
+                drawGemCluster(440, 168, [
+                    ['#b71c1c', 8, 0, 7], ['#b71c1c', 0, -4, 5], ['#b71c1c', -6, 3, 6],
+                    ['#6a1fa8', 2, 8, 5]
+                ]);
+                // Bottom left cluster (diamond-clear + gold)
+                drawGemCluster(170, 360, [
+                    ['#b3e5fc', -6, 0, 6], ['#b3e5fc', 2, -5, 4],
+                    ['#caa53d', 4, 4, 5]
+                ]);
+                // Bottom right cluster
+                drawGemCluster(470, 360, [
+                    ['#e1bee7', 6, 0, 6], ['#e1bee7', -2, -5, 4],
+                    ['#caa53d', -4, 4, 5]
+                ]);
             }
 
             // === ROOM 6: Whispering Cavern — dark pool & rock echo ===
@@ -2957,6 +4754,216 @@
                     ctx.fill();
                 }
             }
+
+            // === ROOM 11: The Celestial Trial Chamber — 9-Plate Riddle & Sealed Altar ===
+            if (roomId === 11) {
+                // 1. Cosmic Stardust Ambient Glow
+                if (ctx.createRadialGradient) {
+                    const cosmicGlow = ctx.createRadialGradient(320, 240, 20, 320, 240, 260);
+                    cosmicGlow.addColorStop(0, 'rgba(110, 80, 200, 0.22)');
+                    cosmicGlow.addColorStop(0.6, 'rgba(40, 20, 90, 0.12)');
+                    cosmicGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = cosmicGlow;
+                    ctx.fillRect(40, 100, 560, 320);
+                }
+
+                // 2. Ancient Celestial Stele (Riddle Tablet at x: 120, y: 110)
+                const sx = 120;
+                const sy = 110;
+                // Stele Ground Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(sx + 22, sy + 44, 26, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Stele Base
+                ctx.fillStyle = '#2d1b4e';
+                ctx.fillRect(sx - 4, sy + 36, 52, 8);
+                ctx.strokeStyle = '#9c88ff';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(sx - 4, sy + 36, 52, 8);
+
+                // Stele Body
+                ctx.fillStyle = '#402a6b';
+                ctx.fillRect(sx, sy, 44, 36);
+                ctx.strokeStyle = '#c5b3ff';
+                ctx.strokeRect(sx, sy, 44, 36);
+
+                // Pulsing Celestial Sigils on Stele
+                const stelePulse = 0.6 + Math.sin(this.playtimeSeconds * 3) * 0.4;
+                ctx.fillStyle = `rgba(180, 220, 255, ${stelePulse})`;
+                ctx.fillRect(sx + 8, sy + 8, 28, 3);
+                ctx.fillRect(sx + 8, sy + 15, 20, 3);
+                ctx.fillRect(sx + 8, sy + 22, 24, 3);
+                // Glowing floating rune gem on top of stele
+                ctx.fillStyle = `rgba(0, 229, 255, ${stelePulse})`;
+                ctx.beginPath();
+                ctx.arc(sx + 22, sy - 4, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 3. The Celestial Altar (x: 290, y: 112, width: 60, height: 40)
+                const ax = 290;
+                const ay = 112;
+                const aw = 60;
+                const ah = 40;
+                const altarClaimed = !!this.claimedRewards['11:trial_altar'];
+
+                // Altar Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.beginPath();
+                ctx.ellipse(ax + aw / 2, ay + ah + 2, aw * 0.55, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ornate Altar Pedestal
+                ctx.fillStyle = '#22143b';
+                ctx.fillRect(ax - 6, ay + ah - 10, aw + 12, 10);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(ax - 6, ay + ah - 10, aw + 12, 10);
+
+                ctx.fillStyle = '#38225c';
+                ctx.fillRect(ax, ay + 8, aw, ah - 18);
+                ctx.fillStyle = '#543685';
+                ctx.fillRect(ax - 4, ay, aw + 8, 8);
+                ctx.strokeStyle = '#f1c40f';
+                ctx.strokeRect(ax - 4, ay, aw + 8, 8);
+
+                // 4. Altar State: Sealed Barrier vs Radiant Solved / Claimed
+                if (!this.trialSolved) {
+                    // Shimmering Prismatic Crystal Barrier
+                    const barrierPulse = 0.5 + Math.sin(this.playtimeSeconds * 4) * 0.3;
+                    ctx.save();
+                    ctx.fillStyle = `rgba(180, 240, 255, ${0.25 + barrierPulse * 0.2})`;
+                    ctx.strokeStyle = `rgba(220, 255, 255, ${0.6 + barrierPulse * 0.4})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    // Crystal dome over altar
+                    ctx.moveTo(ax - 8, ay + ah);
+                    ctx.lineTo(ax - 8, ay + 10);
+                    ctx.lineTo(ax + aw / 2, ay - 20 + Math.sin(this.playtimeSeconds * 2) * 3);
+                    ctx.lineTo(ax + aw + 8, ay + 10);
+                    ctx.lineTo(ax + aw + 8, ay + ah);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Prismatic crystal facets
+                    ctx.strokeStyle = `rgba(255, 215, 0, ${0.4 + barrierPulse * 0.3})`;
+                    ctx.beginPath();
+                    ctx.moveTo(ax + aw / 2, ay - 20 + Math.sin(this.playtimeSeconds * 2) * 3);
+                    ctx.lineTo(ax + aw / 2, ay + ah);
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (!altarClaimed) {
+                    // Radiant Burst & Floating Prism Ribbon Relic!
+                    const relicFloat = Math.sin(this.playtimeSeconds * 3.5) * 5;
+                    // Radiant Golden-Prismatic Aura
+                    if (ctx.createRadialGradient) {
+                        const relicGlow = ctx.createRadialGradient(ax + aw / 2, ay - 6 + relicFloat, 2, ax + aw / 2, ay - 6 + relicFloat, 36);
+                        relicGlow.addColorStop(0, 'rgba(255, 235, 59, 0.7)');
+                        relicGlow.addColorStop(0.5, 'rgba(0, 229, 255, 0.35)');
+                        relicGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        ctx.fillStyle = relicGlow;
+                        ctx.beginPath();
+                        ctx.arc(ax + aw / 2, ay - 6 + relicFloat, 36, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Prism Ribbon Icon floating
+                    ctx.fillStyle = '#ff7675';
+                    ctx.fillRect(ax + aw / 2 - 8, ay - 10 + relicFloat, 16, 6);
+                    ctx.fillStyle = '#74b9ff';
+                    ctx.fillRect(ax + aw / 2 - 6, ay - 4 + relicFloat, 12, 6);
+                    ctx.fillStyle = '#ffeaa7';
+                    ctx.fillRect(ax + aw / 2 - 4, ay + 2 + relicFloat, 8, 4);
+                }
+
+                // 5. Six Constellation Rune Gems (Progress Indicator above Altar)
+                // trialExpected = ['red', 'green', 'purple', 'gold', 'cyan', 'blue']
+                const gemColors = ['#e74c3c', '#2ecc71', '#9b59b6', '#f1c40f', '#1abc9c', '#3498db'];
+                const gemStartX = ax - 15;
+                const gemSpacing = 18;
+                for (let i = 0; i < 6; i++) {
+                    const gx = gemStartX + i * gemSpacing;
+                    const gy = ay - 32;
+                    const isLit = this.trialSolved || (i < this.trialSequence.length);
+
+                    if (isLit) {
+                        // Lit Gem with glowing starlight aura
+                        ctx.fillStyle = gemColors[i];
+                        ctx.shadowColor = gemColors[i];
+                        ctx.shadowBlur = 8;
+                        ctx.beginPath();
+                        ctx.moveTo(gx, gy - 6);
+                        ctx.lineTo(gx + 5, gy);
+                        ctx.lineTo(gx, gy + 6);
+                        ctx.lineTo(gx - 5, gy);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+
+                        // Diamond highlight
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(gx - 1, gy - 1, 2, 2);
+                    } else {
+                        // Unlit dormant socket
+                        ctx.fillStyle = 'rgba(40, 30, 60, 0.8)';
+                        ctx.strokeStyle = 'rgba(160, 150, 190, 0.4)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(gx, gy - 5);
+                        ctx.lineTo(gx + 4, gy);
+                        ctx.lineTo(gx, gy + 5);
+                        ctx.lineTo(gx - 4, gy);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                }
+
+                // 6. The 9 Matrix Plates (3x3 grid)
+                const matrixPlates = this.rooms[11].plates;
+                matrixPlates.forEach(p => {
+                    const px = p.x - p.width / 2;
+                    const py = p.y - p.height / 2;
+
+                    // Floor pedestal socket / shadow
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.fillRect(px - 3, py + p.height - 2, p.width + 6, 6);
+
+                    // Stone Bezel Frame
+                    ctx.fillStyle = p.pressed ? '#1a1428' : '#2b1f42';
+                    ctx.fillRect(px - 2, py - 2, p.width + 4, p.height + 4);
+                    ctx.strokeStyle = p.pressed ? p.glow : 'rgba(160, 130, 200, 0.4)';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(px - 2, py - 2, p.width + 4, p.height + 4);
+
+                    // Gem Plate Body
+                    ctx.fillStyle = p.pressed ? p.glow : p.color;
+                    ctx.fillRect(px, py, p.width, p.height);
+
+                    // Beveled inner edge highlight
+                    ctx.strokeStyle = p.pressed ? '#ffffff' : 'rgba(255, 255, 255, 0.25)';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(px + 2, py + 2, p.width - 4, p.height - 4);
+
+                    // Inlaid Runestone Gem Glyph
+                    ctx.fillStyle = p.pressed ? '#ffffff' : 'rgba(255, 255, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Glow aura if active
+                    if (p.pressed) {
+                        ctx.shadowColor = p.glow;
+                        ctx.shadowBlur = 12;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(px - 3, py - 3, p.width + 6, p.height + 6);
+                        ctx.shadowBlur = 0;
+                    }
+                });
+            }
         }
 
         /**
@@ -2966,14 +4973,30 @@
             const star = this.saveStars[this.currentRoomId];
             if (!star) return;
 
-            // Radial Golden Glow
-            const glow = ctx.createRadialGradient(star.x, star.y, 2, star.x, star.y, 22);
-            glow.addColorStop(0, 'rgba(255, 235, 59, 0.55)');
-            glow.addColorStop(1, 'rgba(255, 235, 59, 0)');
-            ctx.fillStyle = glow;
+            const pulse = 0.65 + Math.sin(this.playtimeSeconds * 4) * 0.35;
+
+            // Radial Golden Determination Glow
+            if (ctx.createRadialGradient) {
+                const glow = ctx.createRadialGradient(star.x, star.y, 2, star.x, star.y, 26);
+                glow.addColorStop(0, `rgba(255, 235, 59, ${0.45 + pulse * 0.25})`);
+                glow.addColorStop(0.5, `rgba(255, 200, 30, ${0.20 + pulse * 0.15})`);
+                glow.addColorStop(1, 'rgba(255, 235, 59, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, 26, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Cross sparkle rays rotating smoothly
+            const rayAngle = this.playtimeSeconds * 1.5;
+            ctx.strokeStyle = `rgba(255, 255, 200, ${0.35 + pulse * 0.4})`;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.arc(star.x, star.y, 22, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(star.x + Math.cos(rayAngle) * 14, star.y + Math.sin(rayAngle) * 14);
+            ctx.lineTo(star.x - Math.cos(rayAngle) * 14, star.y - Math.sin(rayAngle) * 14);
+            ctx.moveTo(star.x + Math.cos(rayAngle + Math.PI / 2) * 14, star.y + Math.sin(rayAngle + Math.PI / 2) * 14);
+            ctx.lineTo(star.x - Math.cos(rayAngle + Math.PI / 2) * 14, star.y - Math.sin(rayAngle + Math.PI / 2) * 14);
+            ctx.stroke();
 
             // Star Sprite from AssetManager
             const starImg = getSpriteImage('save_star');
@@ -3129,11 +5152,53 @@
                     Math.round(p.x - 16), Math.round(p.y - 24), 32, 32
                 );
             } else {
-                // Procedural Player Fallback
+                // High-polish Procedural Player Fallback (Undertale Human Child)
+                const px = Math.round(p.x - 10);
+                const py = Math.round(p.y - 24);
+                const walkBob = p.isMoving ? (col % 2 === 1 ? -1 : 1) : 0;
+
+                // Hair
+                ctx.fillStyle = '#65371e';
+                ctx.fillRect(px + 2, py + walkBob, 16, 6);
+                ctx.fillRect(px, py + 4 + walkBob, 20, 6);
+
+                // Face
+                if (p.direction !== 'up') {
+                    ctx.fillStyle = '#ffdbac';
+                    ctx.fillRect(px + 3, py + 7 + walkBob, 14, 7);
+
+                    // Squint eyes
+                    ctx.fillStyle = '#28190f';
+                    if (p.direction === 'down') {
+                        ctx.fillRect(px + 5, py + 9 + walkBob, 3, 1.5);
+                        ctx.fillRect(px + 12, py + 9 + walkBob, 3, 1.5);
+                    } else if (p.direction === 'left') {
+                        ctx.fillRect(px + 3, py + 9 + walkBob, 3, 1.5);
+                    } else if (p.direction === 'right') {
+                        ctx.fillRect(px + 14, py + 9 + walkBob, 3, 1.5);
+                    }
+                }
+
+                // Striped Blue Shirt
                 ctx.fillStyle = '#4169e1';
-                ctx.fillRect(p.x - 8, p.y - 16, 16, 20);
-                ctx.fillStyle = '#ffdbac';
-                ctx.fillRect(p.x - 6, p.y - 24, 12, 10);
+                ctx.fillRect(px + 2, py + 14 + walkBob, 16, 8);
+                ctx.fillStyle = '#e13ca1';
+                ctx.fillRect(px + 2, py + 16 + walkBob, 16, 2);
+                ctx.fillRect(px + 2, py + 19 + walkBob, 16, 2);
+
+                // Blue Pants
+                ctx.fillStyle = '#243985';
+                ctx.fillRect(px + 3, py + 22, 14, 4);
+
+                // Brown Shoes / Walk animation
+                ctx.fillStyle = '#4a2a14';
+                if (p.isMoving && col % 2 === 1) {
+                    ctx.fillRect(px + 2, py + 25, 6, 3);
+                    ctx.fillRect(px + 12, py + 24, 6, 3);
+                } else {
+                    ctx.fillRect(px + 2, py + 25, 6, 3);
+                    ctx.fillRect(px + 12, py + 25, 6, 3);
+                }
             }
         }
 
@@ -3142,18 +5207,223 @@
          * speech indicator when the player is close enough to interact.
          */
         renderNpc(ctx, npc) {
-            const bob = Math.sin(this.playtimeSeconds * 2 + npc.x) * 2;
+            const bob = Math.sin(this.playtimeSeconds * 2.5 + npc.x) * 1.5;
             const cx = npc.x;
             const cy = npc.y + bob;
-            const w = npc.width;
+            const w = npc.width || 26;
 
+            // Froggit Elder (Room 1: The Petal Bed)
+            if (npc.id === 'froggit_elder') {
+                // Ground drop shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.beginPath();
+                ctx.ellipse(cx, npc.y + 11, 14, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Breathing animation
+                const breath = Math.sin(this.playtimeSeconds * 3) * 1.2;
+
+                // Back body / shoulder arch (olive green)
+                ctx.fillStyle = '#3a7220';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + 2, 13, 10 + breath * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Mottled amphibian spots
+                ctx.fillStyle = '#265414';
+                ctx.fillRect(cx - 8, cy - 2, 3, 3);
+                ctx.fillRect(cx + 5, cy - 1, 3, 3);
+                ctx.fillRect(cx - 2, cy - 5, 4, 3);
+
+                // Top highlight
+                ctx.fillStyle = '#68c622';
+                ctx.fillRect(cx - 7, cy - 6, 14, 2);
+
+                // Cream belly
+                ctx.fillStyle = '#f5f5ea';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + 5, 8, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Webbed frog feet
+                ctx.fillStyle = '#3a7220';
+                ctx.fillRect(cx - 15, cy + 8, 7, 4);
+                ctx.fillRect(cx + 8, cy + 8, 7, 4);
+                ctx.fillStyle = '#529b30';
+                ctx.fillRect(cx - 14, cy + 8, 5, 2);
+                ctx.fillRect(cx + 9, cy + 8, 5, 2);
+
+                // Bulbous frog eyes
+                ctx.fillStyle = '#3a7220';
+                ctx.beginPath();
+                ctx.arc(cx - 6, cy - 7, 5, 0, Math.PI * 2);
+                ctx.arc(cx + 6, cy - 7, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eye sclera (white)
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(cx - 6, cy - 7, 3.5, 0, Math.PI * 2);
+                ctx.arc(cx + 6, cy - 7, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Blinking pupil logic (blinks every ~3.2s for 0.15s)
+                const blinkCycle = this.playtimeSeconds % 3.2;
+                const isBlinking = (blinkCycle > 3.0);
+
+                ctx.fillStyle = '#111111';
+                if (isBlinking) {
+                    ctx.fillRect(cx - 8, cy - 8, 4, 1.5);
+                    ctx.fillRect(cx + 4, cy - 8, 4, 1.5);
+                } else {
+                    ctx.fillRect(cx - 7, cy - 8, 2.5, 3);
+                    ctx.fillRect(cx + 5, cy - 8, 2.5, 3);
+                }
+
+                // Elder spectacles / wise gold brow
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(cx - 6, cy - 7, 4, Math.PI, Math.PI * 2);
+                ctx.arc(cx + 6, cy - 7, 4, Math.PI, Math.PI * 2);
+                ctx.stroke();
+
+                // Elder white beard whiskers
+                ctx.fillStyle = '#e8ecf2';
+                ctx.fillRect(cx - 3, cy + 10, 2, 4);
+                ctx.fillRect(cx + 1, cy + 10, 2, 4);
+                ctx.fillRect(cx - 1, cy + 11, 2, 5);
+
+                return;
+            }
+
+            // The Scribe (Room 7: The Forgotten Library)
+            if (npc.id === 'scribe') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(cx, npc.y + 11, 14, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const wispBob = Math.sin(this.playtimeSeconds * 3.5) * 2;
+                const scy = cy + wispBob;
+
+                // Ghostly Robe
+                ctx.fillStyle = 'rgba(180, 160, 230, 0.85)';
+                ctx.beginPath();
+                ctx.moveTo(cx - 10, scy + 10);
+                ctx.lineTo(cx - 8, scy - 4);
+                ctx.lineTo(cx + 8, scy - 4);
+                ctx.lineTo(cx + 10, scy + 10);
+                ctx.lineTo(cx + 4, scy + 8);
+                ctx.lineTo(cx, scy + 11);
+                ctx.lineTo(cx - 4, scy + 8);
+                ctx.closePath();
+                ctx.fill();
+
+                // Gold sash
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(cx - 7, scy + 3, 14, 2);
+
+                // Cowl / Hood
+                ctx.fillStyle = '#674a94';
+                ctx.beginPath();
+                ctx.arc(cx, scy - 5, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Glowing scholar eyes
+                ctx.fillStyle = '#00ffff';
+                ctx.fillRect(cx - 4, scy - 6, 2.5, 2.5);
+                ctx.fillRect(cx + 1.5, scy - 6, 2.5, 2.5);
+
+                // Floating ink quill & parchment
+                ctx.fillStyle = '#f5e8c7';
+                ctx.fillRect(cx + 11, scy - 2, 7, 9);
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(cx + 14, scy - 7, 2, 6);
+                return;
+            }
+
+            // Spring Spirit (Room 9: The Deep Spring)
+            if (npc.id === 'spring_spirit') {
+                const waterBob = Math.sin(this.playtimeSeconds * 4) * 2.5;
+                const wcy = cy + waterBob;
+
+                ctx.strokeStyle = 'rgba(120, 255, 220, 0.5)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.ellipse(cx, npc.y + 10, 12, 4, 0, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Teardrop wisp body
+                ctx.fillStyle = 'rgba(90, 240, 220, 0.9)';
+                ctx.beginPath();
+                ctx.arc(cx, wcy, 9, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Inner highlight
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(cx - 3, wcy - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Smiling closed eyes
+                ctx.strokeStyle = '#005f54';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(cx - 4, wcy + 1, 2.5, 0, Math.PI);
+                ctx.arc(cx + 4, wcy + 1, 2.5, 0, Math.PI);
+                ctx.stroke();
+
+                // Floating bubble motes
+                ctx.fillStyle = 'rgba(200, 255, 250, 0.7)';
+                const b1y = wcy - 12 + Math.sin(this.playtimeSeconds * 5) * 3;
+                ctx.fillRect(cx + 8, b1y, 2.5, 2.5);
+                const b2y = wcy - 8 + Math.cos(this.playtimeSeconds * 4.5) * 3;
+                ctx.fillRect(cx - 9, b2y, 2, 2);
+                return;
+            }
+
+            // Forgotten Idol (Room 10: The Sunken Shrine)
+            if (npc.id === 'shrine_guardian') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.fillRect(cx - 14, npc.y + 10, 28, 6);
+
+                // Carved totem body
+                ctx.fillStyle = '#6b5a3e';
+                ctx.fillRect(cx - 10, cy - 8, 20, 18);
+                ctx.strokeStyle = '#8d7853';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cx - 10, cy - 8, 20, 18);
+
+                // Carved grooves
+                ctx.fillStyle = '#3f3422';
+                ctx.fillRect(cx - 8, cy - 2, 16, 2);
+                ctx.fillRect(cx - 8, cy + 4, 16, 2);
+
+                // Ceremonial golden crown
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(cx - 12, cy - 14, 24, 6);
+                ctx.fillRect(cx - 4, cy - 18, 8, 4);
+
+                // Glowing amber eyes
+                const eyePulse = 0.6 + Math.sin(this.playtimeSeconds * 3) * 0.4;
+                ctx.fillStyle = `rgba(255, 170, 40, ${eyePulse})`;
+                ctx.fillRect(cx - 6, cy - 6, 4, 3);
+                ctx.fillRect(cx + 2, cy - 6, 4, 3);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(cx - 5, cy - 5, 1.5, 1.5);
+                ctx.fillRect(cx + 3, cy - 5, 1.5, 1.5);
+                return;
+            }
+
+            // Other NPCs fallback (Lumen Wisp / roaming creatures)
             // Drop shadow
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
             ctx.beginPath();
             ctx.ellipse(cx, npc.y + w / 2, w * 0.5, w * 0.2, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Body
+            // Stylized creature body
             ctx.fillStyle = npc.color || '#8affd8';
             ctx.beginPath();
             ctx.ellipse(cx, cy, w * 0.5, w * 0.55, 0, 0, Math.PI * 2);
@@ -3165,20 +5435,11 @@
             ctx.fillRect(cx + w * 0.10, cy - w * 0.16, 3, 4);
 
             // Soft glow aura
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.ellipse(cx, cy, w * 0.62, w * 0.66, 0, 0, Math.PI * 2);
             ctx.stroke();
-
-            // Interaction hint when the player is nearby
-            const p = this.player;
-            if (distance(p.x, p.y, npc.x, npc.y) < 56) {
-                ctx.fillStyle = '#ffeb3b';
-                ctx.font = 'bold 12px "Courier New", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText('!', cx, cy - w * 0.8);
-            }
         }
 
         /**
@@ -3287,17 +5548,142 @@
         /**
          * Render Ambient Particles
          */
+        /**
+         * Render Ambient Particles (with color and fading lifetime support)
+         */
         renderParticles(ctx) {
-            ctx.fillStyle = '#ffd700';
             this.particles.forEach(pt => {
-                ctx.globalAlpha = pt.alpha;
+                ctx.fillStyle = pt.color || '#ffd700';
+                ctx.globalAlpha = pt.alpha !== undefined ? pt.alpha : 0.6;
                 ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
             });
             ctx.globalAlpha = 1.0;
         }
 
         /**
-         * Render Typewriter Dialogue Box
+         * Render Interactive Proximity Prompts (Micro-Interactions)
+         * Floating badges that guide the player seamlessly when near interactive targets.
+         */
+        renderProximityPrompts(ctx) {
+            const p = this.player;
+            const roomId = this.currentRoomId;
+            const room = this.rooms[roomId];
+            if (!room) return;
+
+            // 1. SAVE Star prompt (Rooms 1 & 4)
+            const star = this.saveStars[roomId];
+            if (star && distance(p.x, p.y, star.x, star.y) < 42) {
+                this.renderInteractionPrompt(ctx, star.x, star.y - 20, 'SAVE', 'Z', '#ffeb3b');
+                return;
+            }
+
+            // 2. NPCs (Froggit Elder, Scribe, Spring Spirit, etc.)
+            if (room.npcs) {
+                for (let i = 0; i < room.npcs.length; i++) {
+                    const npc = room.npcs[i];
+                    if (distance(p.x, p.y, npc.x, npc.y) < 52) {
+                        this.renderInteractionPrompt(ctx, npc.x, npc.y - (npc.height || 26) / 2 - 16, 'TALK', 'Z', '#73d216');
+                        return;
+                    }
+                }
+            }
+
+            // 3. Inspectable Props & Monuments
+            if (room.inspectables) {
+                for (let i = 0; i < room.inspectables.length; i++) {
+                    const item = room.inspectables[i];
+                    const cx = item.x + item.width / 2;
+                    const cy = item.y + item.height / 2;
+                    const triggerDist = Math.max(item.width, item.height) * 0.65 + 28;
+                    if (distance(p.x, p.y, cx, cy) < triggerDist) {
+                        let actionLabel = 'CHECK';
+                        let pillColor = '#3d8bfd';
+                        if (item.id === 'flowerbed') {
+                            actionLabel = 'EXAMINE';
+                            pillColor = '#ffd700';
+                        } else if (item.id === 'pillar') {
+                            actionLabel = 'EXAMINE';
+                            pillColor = '#64f0ff';
+                        } else if (item.isTreasure) {
+                            actionLabel = 'OPEN';
+                            pillColor = '#ffb300';
+                        } else if (item.isSpring) {
+                            actionLabel = 'DRINK';
+                            pillColor = '#00e5ff';
+                        }
+                        this.renderInteractionPrompt(ctx, cx, item.y - 12, actionLabel, 'Z', pillColor);
+                        return;
+                    }
+                }
+            }
+
+            // 4. Doorway Archways
+            if (room.doors) {
+                for (let i = 0; i < room.doors.length; i++) {
+                    const door = room.doors[i];
+                    const dcx = door.x + door.width / 2;
+                    const dcy = door.y + door.height / 2;
+                    if (distance(p.x, p.y, dcx, dcy) < 48) {
+                        const targetRoom = this.rooms[door.targetRoom];
+                        const targetName = targetRoom ? targetRoom.name : 'HALL';
+                        this.renderInteractionPrompt(ctx, dcx, dcy - 20, targetName.toUpperCase(), '▶', '#c084fc');
+                        return;
+                    }
+                }
+            }
+        }
+
+        /**
+         * Render a Floating Interactive Action Pill (Micro-Design)
+         */
+        renderInteractionPrompt(ctx, x, y, label, key = 'Z', color = '#ffd700') {
+            const bob = Math.sin(this.playtimeSeconds * 5) * 2;
+            const py = y + bob;
+
+            ctx.save();
+            ctx.font = 'bold 10px "Courier New", Courier, monospace';
+            const textW = (ctx.measureText ? ctx.measureText(label).width : label.length * 6.5);
+            const pillW = Math.max(54, textW + 30);
+            const pillH = 20;
+            const px = x - pillW / 2;
+
+            // Semi-translucent dark glass pill
+            ctx.fillStyle = 'rgba(10, 14, 24, 0.92)';
+            ctx.fillRect(px, py - pillH / 2, pillW, pillH);
+
+            // Border
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(px, py - pillH / 2, pillW, pillH);
+
+            // Key cap badge
+            ctx.fillStyle = color;
+            ctx.fillRect(px + 3, py - pillH / 2 + 3, 14, pillH - 6);
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 9px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(key, px + 10, py + 3.5);
+
+            // Action label
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(label, px + 21, py + 3.5);
+
+            // Downward pointer arrow
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x - 4, py + pillH / 2);
+            ctx.lineTo(x + 4, py + pillH / 2);
+            ctx.lineTo(x, py + pillH / 2 + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * Render Typewriter Dialogue Box with Speaker Portraits and Name Tag
          */
         renderDialogueBox(ctx) {
             const bx = 40;
@@ -3305,12 +5691,204 @@
             const bw = 560;
             const bh = 130;
 
-            // Box Background & Border
+            // Box Background & Double Border
             ctx.fillStyle = '#000000';
             ctx.fillRect(bx, by, bw, bh);
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 4;
             ctx.strokeRect(bx, by, bw, bh);
+
+            const hasPortrait = (
+                this.dialogueSpeaker === 'froggit_elder' ||
+                this.dialogueSpeaker === 'pillar' ||
+                this.dialogueSpeaker === 'scribe' ||
+                this.dialogueSpeaker === 'spring_spirit' ||
+                this.dialogueSpeaker === 'shrine_guardian' ||
+                this.dialogueSpeaker === 'ignis'
+            );
+            const textStartX = hasPortrait ? bx + 96 : bx + 24;
+
+            // Render Speaker Name Pill Header above Box
+            if (this.dialogueSpeaker && this.dialogueSpeaker !== 'narrator') {
+                const speakerNames = {
+                    froggit_elder: 'FROGGIT ELDER',
+                    pillar: 'ANCIENT MONUMENT',
+                    scribe: 'THE SCRIBE',
+                    spring_spirit: 'SPRING SPIRIT',
+                    shrine_guardian: 'FORGOTTEN IDOL',
+                    ignis: 'GUARDIAN IGNIS'
+                };
+                const speakerName = speakerNames[this.dialogueSpeaker] || this.dialogueSpeaker.toUpperCase();
+                ctx.save();
+                ctx.fillStyle = '#111824';
+                ctx.fillRect(bx + 18, by - 14, speakerName.length * 8.5 + 20, 20);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bx + 18, by - 14, speakerName.length * 8.5 + 20, 20);
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 11px monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(`* ${speakerName}`, bx + 26, by);
+                ctx.restore();
+            }
+
+            // Render Character Pixel Portrait Frame on left
+            if (hasPortrait) {
+                const px = bx + 16;
+                const py = by + 20;
+                ctx.fillStyle = '#0f081c';
+                ctx.fillRect(px, py, 64, 64);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(px, py, 64, 64);
+
+                const cx = px + 32;
+                const cy = py + 32;
+
+                if (this.dialogueSpeaker === 'froggit_elder') {
+                    // Mini Froggit portrait
+                    ctx.fillStyle = '#3a7220';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy + 2, 18, 14, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Belly
+                    ctx.fillStyle = '#f5f5ea';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy + 7, 11, 7, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Eyes
+                    ctx.fillStyle = '#3a7220';
+                    ctx.beginPath();
+                    ctx.arc(cx - 8, cy - 8, 6, 0, Math.PI * 2);
+                    ctx.arc(cx + 8, cy - 8, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(cx - 8, cy - 8, 4.5, 0, Math.PI * 2);
+                    ctx.arc(cx + 8, cy - 8, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#111111';
+                    ctx.fillRect(cx - 9, cy - 9, 3, 4);
+                    ctx.fillRect(cx + 7, cy - 9, 3, 4);
+                    // Gold spectacles
+                    ctx.strokeStyle = '#ffd700';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(cx - 8, cy - 8, 5, Math.PI, Math.PI * 2);
+                    ctx.arc(cx + 8, cy - 8, 5, Math.PI, Math.PI * 2);
+                    ctx.stroke();
+                    // Beard
+                    ctx.fillStyle = '#e8ecf2';
+                    ctx.fillRect(cx - 3, cy + 14, 6, 5);
+                } else if (this.dialogueSpeaker === 'pillar') {
+                    // Delta Rune Emblem Portrait
+                    ctx.fillStyle = '#ffd700';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy - 8, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Wings
+                    ctx.fillRect(cx - 16, cy - 11, 8, 3);
+                    ctx.fillRect(cx + 8, cy - 11, 8, 3);
+                    // 3 Triangles
+                    ctx.fillRect(cx - 8, cy + 4, 4, 4);
+                    ctx.fillRect(cx + 4, cy + 4, 4, 4);
+                    ctx.fillRect(cx - 2, cy + 12, 4, 4);
+                } else if (this.dialogueSpeaker === 'scribe') {
+                    // The Scribe Portrait
+                    ctx.fillStyle = '#674a94';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy - 6, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Hood inner shadow
+                    ctx.fillStyle = '#2d1844';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy - 4, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Robe shoulders
+                    ctx.fillStyle = '#b4a0e6';
+                    ctx.fillRect(cx - 18, cy + 8, 36, 18);
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(cx - 18, cy + 8, 36, 3);
+                    // Glowing cyan eyes
+                    ctx.fillStyle = '#00ffff';
+                    ctx.fillRect(cx - 6, cy - 6, 4, 3);
+                    ctx.fillRect(cx + 2, cy - 6, 4, 3);
+                    // Quill
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(cx + 12, cy - 16, 3, 12);
+                } else if (this.dialogueSpeaker === 'spring_spirit') {
+                    // Spring Spirit Portrait
+                    ctx.fillStyle = '#5ae0c8';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Inner highlight
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(cx - 5, cy - 5, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Smiling eyes
+                    ctx.strokeStyle = '#005f54';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(cx - 6, cy + 2, 4, 0, Math.PI);
+                    ctx.arc(cx + 6, cy + 2, 4, 0, Math.PI);
+                    ctx.stroke();
+                    // Crown droplets
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(cx - 3, cy - 20, 6, 4);
+                } else if (this.dialogueSpeaker === 'shrine_guardian') {
+                    // Forgotten Idol Portrait
+                    ctx.fillStyle = '#6b5a3e';
+                    ctx.fillRect(cx - 14, cy - 10, 28, 28);
+                    ctx.strokeStyle = '#8d7853';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(cx - 14, cy - 10, 28, 28);
+                    // Crown
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(cx - 16, cy - 18, 32, 8);
+                    // Amber eyes
+                    ctx.fillStyle = '#ffaa28';
+                    ctx.fillRect(cx - 9, cy - 4, 6, 4);
+                    ctx.fillRect(cx + 3, cy - 4, 6, 4);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(cx - 7, cy - 3, 2, 2);
+                    ctx.fillRect(cx + 5, cy - 3, 2, 2);
+                } else if (this.dialogueSpeaker === 'ignis') {
+                    // Guardian Ignis Portrait
+                    ctx.fillStyle = '#ff3300';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Flame crest
+                    ctx.fillStyle = '#ffaa00';
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy - 24);
+                    ctx.lineTo(cx - 12, cy - 10);
+                    ctx.lineTo(cx + 12, cy - 10);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Horns
+                    ctx.fillStyle = '#3a1100';
+                    ctx.fillRect(cx - 20, cy - 14, 6, 12);
+                    ctx.fillRect(cx + 14, cy - 14, 6, 12);
+                    // Fierce glowing eyes
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(cx - 8, cy - 4, 5, 4);
+                    ctx.fillRect(cx + 3, cy - 4, 5, 4);
+                    ctx.fillStyle = '#ffff00';
+                    ctx.fillRect(cx - 7, cy - 3, 3, 2);
+                    ctx.fillRect(cx + 4, cy - 3, 3, 2);
+                }
+            }
+
+            ctx.save();
+            // Interior clipping: guarantees text never spills outside the border
+            if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(bx + 4, by + 4, bw - 8, bh - 8);
+                ctx.clip();
+            }
 
             // Dialogue Text
             ctx.fillStyle = '#ffffff';
@@ -3320,8 +5898,10 @@
             // Split displayed text into lines
             const lines = this.dialogueDisplayed.split('\n');
             lines.forEach((line, idx) => {
-                ctx.fillText(line, bx + 24, by + 40 + idx * 26);
+                ctx.fillText(line, textStartX, by + 36 + idx * 26);
             });
+
+            ctx.restore();
 
             // Advance Arrow Indicator
             if (this.isDialogueComplete) {
@@ -3664,6 +6244,8 @@
                 playtimeSeconds: this.playtimeSeconds,
                 puzzleSolved: this.puzzleSolved,
                 puzzleSequence: [...this.puzzleSequence],
+                trialSolved: this.trialSolved,
+                trialSequence: [...this.trialSequence],
                 treasureClaimed: this.treasureClaimed,
                 claimedRewards: { ...this.claimedRewards },
                 claimedSprings: { ...this.claimedSprings },
@@ -3709,6 +6291,11 @@
 
             if (data.puzzleSolved !== undefined) this.puzzleSolved = Boolean(data.puzzleSolved);
             if (data.puzzle_solved !== undefined) this.puzzleSolved = Boolean(data.puzzle_solved);
+
+            if (data.trialSolved !== undefined) this.trialSolved = Boolean(data.trialSolved);
+            if (data.trial_solved !== undefined) this.trialSolved = Boolean(data.trial_solved);
+            if (Array.isArray(data.trialSequence)) this.trialSequence = [...data.trialSequence];
+            if (Array.isArray(data.trial_sequence)) this.trialSequence = [...data.trial_sequence];
 
             if (data.treasureClaimed !== undefined) this.treasureClaimed = Boolean(data.treasureClaimed);
             if (data.treasure_claimed !== undefined) this.treasureClaimed = Boolean(data.treasure_claimed);
@@ -3773,7 +6360,8 @@
                 7: { x: 120, y: 260 },
                 8: { x: 320, y: 150 },
                 9: { x: 320, y: 150 },
-                10: { x: 320, y: 150 }
+                10: { x: 320, y: 150 },
+                11: { x: 320, y: 390 }
             };
 
             const spawn = spawns[Number(roomId)] || { x: 160, y: 280 };

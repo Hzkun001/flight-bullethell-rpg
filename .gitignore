@@ -18,3 +18,5 @@
 !/app/storage/saves/.gitkeep
 /.atl/
 /.codebase-memory/
+.DS_Store
+*.DS_Store

@@ -178,7 +178,15 @@ test('Room 2 switch puzzle: incorrect step resets, correct sequence (Red->Blue->
     assert.strictEqual(ow.puzzleSolved, false);
 
     // Dismiss reset dialogue
-    ow.state = OVERWORLD_STATES.EXPLORING;
+    while (ow.state === OVERWORLD_STATES.DIALOGUE) {
+        ow.prevInput.confirm = false;
+        ow.update({ confirm: true }, 0.05);
+    }
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Dismissing reset dialogue must return state to EXPLORING');
+
+    // Subsequent ticks while still standing on the wrong plate must NOT re-trigger dialogue
+    ow.update({}, 0.05);
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Remaining on wrong plate must not re-trigger dialogue loop');
 
     // Step 1: Step on Red plate (CORRECT)
     ow.player.x = 180;
@@ -709,10 +717,10 @@ test('Game over increments player deathCount for boss death-memory', () => {
 });
 
 // Test 17: Expanded map — all rooms reachable and collectibles work
-test('Expanded map: 9 rooms reachable, custom treasures and springs work once', () => {
+test('Expanded map: 11 rooms reachable, custom treasures and springs work once', () => {
     const ow = new OverworldEngine();
 
-    assert.strictEqual(Object.keys(ow.rooms).length, 10, 'map must have 10 rooms');
+    assert.strictEqual(Object.keys(ow.rooms).length, 11, 'map must have 11 rooms');
 
     // Breadth-first reachability from the start room
     const seen = new Set([1]);
@@ -723,7 +731,7 @@ test('Expanded map: 9 rooms reachable, custom treasures and springs work once', 
             if (!seen.has(d.targetRoom)) { seen.add(d.targetRoom); queue.push(d.targetRoom); }
         });
     }
-    assert.strictEqual(seen.size, 10, 'every room must be reachable from room 1');
+    assert.strictEqual(seen.size, 11, 'every room must be reachable from room 1');
 
     // Custom treasure in the Forgotten Library (Room 7)
     ow.currentRoomId = 7;
@@ -892,6 +900,216 @@ test('Journal records rooms, monsters, and lore; opens via menu; persists', () =
     assert.strictEqual(ow2.journal.seenMonsters.wisp.encounters, 3, 'monster log persists (2 triggers + 1 resolve)');
     assert.strictEqual(ow2.journal.seenMonsters.hopkins.slain, 1, 'slain log persists');
     assert.strictEqual(ow2.journal.readLore['prop:1:pillar'], true, 'lore log persists');
+});
+
+// Test 22: Precision Alignment of Walkways, SAVE Star Plazas, and Flowerbed
+test('Precision alignment for Room 1 flowerbed, walkway road, and SAVE Star circular plaza', () => {
+    const ow = new OverworldEngine();
+
+    // Verify exact SAVE star coordinate alignment
+    assert.strictEqual(ow.saveStars[1].x, 380, 'Room 1 SAVE Star x must be 380');
+    assert.strictEqual(ow.saveStars[1].y, 260, 'Room 1 SAVE Star y must be 260');
+    assert.strictEqual(ow.saveStars[4].x, 120, 'Room 4 SAVE Star x must be 120');
+    assert.strictEqual(ow.saveStars[4].y, 260, 'Room 4 SAVE Star y must be 260');
+
+    // Verify Room 1 inspectable flowerbed covers (155, 260)
+    const fb = ow.rooms[1].inspectables.find(i => i.id === 'flowerbed');
+    assert.ok(fb, 'Room 1 must have flowerbed inspectable');
+    assert.ok(155 >= fb.x && 155 <= fb.x + fb.width, 'Flowerbed inspectable must horizontally enclose center 155');
+    assert.ok(260 >= fb.y && 260 <= fb.y + fb.height, 'Flowerbed inspectable must vertically enclose center 260');
+
+    // Verify Room 1 walkway & plaza geometry via mock context
+    const arcs = [];
+    const rects = [];
+    const mockCtx = createMockContext();
+    mockCtx.arc = (x, y, r, sa, ea) => { arcs.push({ x, y, r }); };
+    mockCtx.fillRect = (x, y, w, h) => { rects.push({ x, y, w, h }); };
+
+    ow.renderWalkways(mockCtx, 1);
+
+    // Plaza must be concentric with SAVE star at (380, 260)
+    const plazaArc = arcs.find(a => a.x === 380 && a.y === 260 && a.r === 36);
+    assert.ok(plazaArc, 'Room 1 walkway must render circular plaza concentric at (380, 260) with radius 36');
+
+    // Road must start flush at x = 205 (flowerbed edge) to x = 600 (doorway), centered at y = 260
+    const roadBase = rects.find(r => r.x === 205 && r.y === 236 && r.w === 395 && r.h === 48);
+    assert.ok(roadBase, 'Room 1 stone road must start flush at x = 205, y = 236 with width 395, height 48');
+
+    // Verify Room 4 royal dais concentric with SAVE star at (120, 260)
+    const r4Arcs = [];
+    mockCtx.arc = (x, y, r, sa, ea) => { r4Arcs.push({ x, y, r }); };
+    ow.renderWalkways(mockCtx, 4);
+    const r4Dais = r4Arcs.find(a => a.x === 120 && a.y === 260 && a.r === 28);
+    assert.ok(r4Dais, 'Room 4 walkway must render royal dais concentric at (120, 260) with radius 28');
+});
+
+// Test 23: Room 5 Hidden Vault exit doorway and navigation
+test('Room 5 Hidden Vault allows exiting South to Room 3 without getting stuck', () => {
+    const ow = new OverworldEngine();
+    ow.currentRoomId = 5;
+    ow.player.x = 320;
+    ow.player.y = 360;
+    ow.doorCooldown = 0;
+
+    // Verify bottom wall leaves gap at 270..370
+    assert.strictEqual(ow.checkWallCollision(320, 415), false, 'Bottom door opening must not collide at (320, 415)');
+
+    // Walking south triggers transition to Room 3
+    for (let i = 0; i < 30; i++) {
+        ow.update({ down: true }, 0.05);
+        if (ow.state === OVERWORLD_STATES.TRANSITION) break;
+    }
+
+    assert.strictEqual(ow.state, OVERWORLD_STATES.TRANSITION, 'Walking South in Room 5 must trigger doorway transition');
+    assert.strictEqual(ow.targetTransition.roomId, 3, 'Transition target room must be Room 3');
+
+    // Complete transition
+    while (ow.state === OVERWORLD_STATES.TRANSITION) {
+        ow.update({}, 0.05);
+    }
+    assert.strictEqual(ow.currentRoomId, 3, 'Player must arrive in Room 3');
+});
+
+// Test 24: Room 11 Celestial Trial Chamber 9-plate puzzle & altar
+test('Room 11 Celestial Trial: 9-plate riddle sequence, resets on wrong step without dialogue loop, sealed altar unlocks', () => {
+    const ow = new OverworldEngine();
+
+    // 1. Enter Room 11 from Room 2 via North doorway
+    ow.currentRoomId = 2;
+    ow.player.x = 320;
+    ow.player.y = 120;
+    ow.doorCooldown = 0;
+
+    // Move Up into Room 2 North doorway
+    for (let i = 0; i < 30; i++) {
+        ow.update({ up: true }, 0.05);
+        if (ow.state === OVERWORLD_STATES.TRANSITION) break;
+    }
+    assert.strictEqual(ow.state, OVERWORLD_STATES.TRANSITION, 'Moving Up in Room 2 triggers North transition');
+    assert.strictEqual(ow.targetTransition.roomId, 11, 'Transition destination must be Room 11');
+
+    while (ow.state === OVERWORLD_STATES.TRANSITION) {
+        ow.update({}, 0.05);
+    }
+    assert.strictEqual(ow.currentRoomId, 11, 'Player must be in Room 11');
+
+    // 2. Inspect Altar before solving: must be sealed, reward not claimed
+    ow.player.x = 320;
+    ow.player.y = 155;
+    ow.player.direction = 'up';
+    ow.checkInteractions();
+    assert.strictEqual(ow.state, OVERWORLD_STATES.DIALOGUE, 'Inspecting sealed altar shows dialogue');
+    assert.strictEqual(ow.trialSolved, false, 'Trial not solved yet');
+    assert.strictEqual(ow.claimedRewards['11:trial_altar'], undefined, 'Altar reward must not be claimed while sealed');
+    assert.strictEqual(ow.player.inventory.includes('Prism Ribbon'), false, 'Inventory must not contain Prism Ribbon yet');
+    while (ow.state === OVERWORLD_STATES.DIALOGUE) {
+        ow.prevInput.confirm = false;
+        ow.update({ confirm: true }, 0.05);
+    }
+
+    // 3. Stepping on wrong plate first: e.g. gold (Ruby is expected first)
+    const goldPlate = ow.rooms[11].plates.find(p => p.id === 'gold');
+    assert.ok(goldPlate, 'Topaz plate must exist');
+    ow.player.x = goldPlate.x;
+    ow.player.y = goldPlate.y;
+    ow.update({}, 0.05);
+
+    assert.strictEqual(ow.trialSequence.length, 0, 'Wrong step must keep trialSequence empty');
+    assert.strictEqual(ow.state, OVERWORLD_STATES.DIALOGUE, 'Wrong step triggers buzz notification');
+    assert.strictEqual(goldPlate._contact, true, 'Contact flag is set');
+
+    // Close dialogue while staying on the plate — must NOT re-trigger dialog loop
+    while (ow.state === OVERWORLD_STATES.DIALOGUE) {
+        ow.prevInput.confirm = false;
+        ow.update({ confirm: true }, 0.05);
+    }
+    ow.update({}, 0.05);
+    ow.update({}, 0.05);
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Must not loop notification while standing on plate');
+
+    // Step off plate
+    ow.player.x = 100;
+    ow.player.y = 200;
+    ow.update({}, 0.05);
+    assert.strictEqual(goldPlate._contact, false, 'Stepping off resets contact flag');
+
+    // 4. Step on plates in the correct 6-step sequence:
+    // ['red', 'green', 'purple', 'gold', 'cyan', 'blue']
+    const expected = ['red', 'green', 'purple', 'gold', 'cyan', 'blue'];
+    expected.forEach((color, stepIdx) => {
+        const plate = ow.rooms[11].plates.find(p => p.id === color);
+        assert.ok(plate, `Plate ${color} must exist`);
+
+        // Move to plate
+        ow.player.x = plate.x;
+        ow.player.y = plate.y;
+        ow.update({}, 0.05);
+
+        assert.strictEqual(plate.pressed, true, `Plate ${color} must be pressed`);
+        assert.strictEqual(ow.trialSequence.length, stepIdx + 1, `Trial sequence length must be ${stepIdx + 1}`);
+
+        // Dismiss dialogue if any (last step shows success dialogue)
+        while (ow.state === OVERWORLD_STATES.DIALOGUE) {
+            ow.prevInput.confirm = false;
+            ow.update({ confirm: true }, 0.05);
+        }
+
+        // Move off plate
+        ow.player.x = 100;
+        ow.player.y = 200;
+        ow.update({}, 0.05);
+    });
+
+    assert.strictEqual(ow.trialSolved, true, 'Trial must be solved after all 6 plates are stepped on');
+
+    // 5. Inspect Altar after solving: claims reward
+    ow.player.x = 320;
+    ow.player.y = 155;
+    ow.player.direction = 'up';
+    ow.checkInteractions();
+
+    assert.strictEqual(ow.claimedRewards['11:trial_altar'], true, 'Altar reward must now be claimed');
+    assert.strictEqual(ow.player.inventory.includes('Prism Ribbon'), true, 'Inventory must contain Prism Ribbon');
+    assert.strictEqual(ow.player.exp, 60, 'Player gains 60 EXP');
+    assert.strictEqual(ow.player.gold, 150, 'Player gains 150 GOLD');
+    while (ow.state === OVERWORLD_STATES.DIALOGUE) {
+        ow.prevInput.confirm = false;
+        ow.update({ confirm: true }, 0.05);
+    }
+
+    // 6. Inspect Altar again: already claimed
+    ow.checkInteractions();
+    assert.strictEqual(ow.state, OVERWORLD_STATES.DIALOGUE, 'Already claimed dialogue shows');
+    assert.strictEqual(ow.player.exp, 60, 'EXP must not increase again');
+    while (ow.state === OVERWORLD_STATES.DIALOGUE) {
+        ow.prevInput.confirm = false;
+        ow.update({ confirm: true }, 0.05);
+    }
+
+    // 7. Test save / load state persistence
+    const snapshot = ow.serializeState();
+    assert.strictEqual(snapshot.trialSolved, true, 'Serialized state includes trialSolved: true');
+    assert.deepStrictEqual(snapshot.trialSequence, expected, 'Serialized state includes full trialSequence');
+
+    const ow2 = new OverworldEngine();
+    ow2.deserializeState(snapshot);
+    assert.strictEqual(ow2.trialSolved, true, 'Deserialized state restores trialSolved: true');
+    assert.deepStrictEqual(ow2.trialSequence, expected, 'Deserialized state restores trialSequence');
+
+    // 8. Exit South back to Room 2
+    ow.player.x = 320;
+    ow.player.y = 430;
+    ow.doorCooldown = 0;
+    for (let i = 0; i < 30; i++) {
+        ow.update({ down: true }, 0.05);
+        if (ow.state === OVERWORLD_STATES.TRANSITION) break;
+    }
+    assert.strictEqual(ow.state, OVERWORLD_STATES.TRANSITION, 'Walking South in Room 11 triggers doorway transition');
+    assert.strictEqual(ow.targetTransition.roomId, 2, 'Transition destination must be Room 2');
+    while (ow.state === OVERWORLD_STATES.TRANSITION) {
+        ow.update({}, 0.05);
+    }
+    assert.strictEqual(ow.currentRoomId, 2, 'Player arrives in Room 2');
 });
 
 console.log(`\nAll ${passedTests} tests passed successfully!`);
