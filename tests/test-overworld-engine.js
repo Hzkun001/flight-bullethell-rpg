@@ -21,6 +21,8 @@ function createMockContext() {
         closePath: () => {},
         moveTo: () => {},
         lineTo: () => {},
+        quadraticCurveTo: () => {},
+        bezierCurveTo: () => {},
         arc: () => {},
         ellipse: () => {},
         fill: () => {},
@@ -1112,5 +1114,53 @@ test('Room 11 Celestial Trial: 9-plate riddle sequence, resets on wrong step wit
     assert.strictEqual(ow.currentRoomId, 2, 'Player arrives in Room 2');
 });
 
+// Test 30: Input Disambiguation: KeyZ opens dialogue, Enter advances/skips dialogue, Enter does NOT open dialogue
+test('Input disambiguation: KeyZ opens dialogue, Enter advances/skips dialogue, Enter does NOT open dialogue', () => {
+    const ow = new OverworldEngine();
+
+    // 1. Position player directly in front of the Delta Rune Monument in Room 1
+    // Monument: x: 310, y: 110, width: 24, height: 35
+    ow.player.x = 322;
+    ow.player.y = 155;
+    ow.player.direction = 'up';
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING);
+
+    // 2. Press Enter repeatedly while exploring: MUST NOT open dialogue!
+    ow.update({ keys: { Enter: true }, Enter: true, enter: true }, 0.05);
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Enter alone must NOT open dialogue');
+
+    ow.update({}, 0.05); // release
+    ow.update({ keys: { Enter: true }, Enter: true, enter: true, confirm: true }, 0.05);
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Enter + confirm flag must NOT open dialogue');
+
+    // 3. Press KeyZ: MUST open dialogue!
+    ow.update({}, 0.05); // release
+    ow.update({ keys: { KeyZ: true }, KeyZ: true, interact: true, confirm: true }, 0.05);
+    assert.strictEqual(ow.state, OVERWORLD_STATES.DIALOGUE, 'KeyZ MUST open dialogue');
+    assert.strictEqual(ow.isDialogueComplete, false, 'Typewriter begins running');
+
+    // 4. Press Enter while dialogue typewriter is running: MUST fast-forward/skip typewriter
+    ow.update({}, 0.05); // release
+    ow.update({ keys: { Enter: true }, Enter: true, enter: true }, 0.05);
+    assert.strictEqual(ow.isDialogueComplete, true, 'Enter MUST instantly complete current dialogue line (skip typewriter)');
+    assert.strictEqual(ow.state, OVERWORLD_STATES.DIALOGUE);
+
+    // 5. Press Enter again: advances dialogue to next line or closes dialogue
+    let steps = 0;
+    while (ow.state === OVERWORLD_STATES.DIALOGUE && steps < 20) {
+        steps++;
+        ow.update({}, 0.05); // release
+        ow.update({ keys: { Enter: true }, Enter: true, enter: true }, 0.05);
+    }
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Dialogue closed successfully using Enter');
+
+    // 6. Crucial check: After dialogue closes, pressing Enter again MUST NOT re-open dialogue!
+    // (Prevents the dialogue loop where spamming Enter traps the player in dialogue forever)
+    ow.update({}, 0.05); // release
+    ow.update({ keys: { Enter: true }, Enter: true, enter: true, confirm: true }, 0.05);
+    assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Enter after dialogue finishes MUST NOT re-open dialogue');
+});
+
 console.log(`\nAll ${passedTests} tests passed successfully!`);
+
 

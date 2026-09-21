@@ -1122,7 +1122,7 @@
         }
 
         /**
-         * Pattern Ignis Flame: Spiral flame bullets + Cyan & Orange sweeping beams.
+         * Pattern Ignis Flame: Fierce 4-arm volcanic vortex + cascading meteor rain + sweeping beams.
          * @param {number} tick
          * @param {number} diff
          */
@@ -1131,36 +1131,58 @@
             const cx = box.x + box.width / 2;
             const cy = box.y + 35;
 
-            // 1. Spiral flame bullets every 9 ticks
-            if (tick % 9 === 0 && tick < 330) {
-                this.patternCustomState.spiralAngle = (this.patternCustomState.spiralAngle || 0) + 0.32;
-                const arms = 3;
+            // 1. Blazing 4-Arm Spiral vortex every 7 ticks with speed surging
+            if (tick % 7 === 0 && tick < 330) {
+                const angleStep = 0.22 + Math.sin(tick * 0.05) * 0.06;
+                this.patternCustomState.spiralAngle = (this.patternCustomState.spiralAngle || 0) + angleStep;
+                const arms = 4;
                 for (let k = 0; k < arms; k++) {
                     const angle = this.patternCustomState.spiralAngle + (Math.PI * 2 * k) / arms;
-                    const speed = 2.2 * diff;
+                    const speed = (2.2 + 0.3 * Math.sin(tick * 0.1)) * diff;
+                    const isOrange = (k % 2 === 0);
                     this.spawnBullet({
                         type: 'circle',
-                        color: 'white',
+                        color: isOrange ? 'orange' : 'white',
                         x: cx,
                         y: cy,
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
-                        radius: 4,
+                        radius: 3.8,
                         damage: 2
                     });
                 }
             }
 
-            // 2. Sweeping Cyan Beam (ticks 90 - 180): Stand still to survive!
+            // 2. Cascading Volcanic Meteor Rain from the ceiling (every 16 ticks)
+            if (tick >= 20 && tick < 310 && tick % 16 === 0) {
+                const dropX = box.x + 18 + ((tick * 43) % (box.width - 36));
+                this.spawnBullet({
+                    type: 'circle',
+                    color: (tick % 32 === 0) ? 'orange' : 'white',
+                    x: dropX,
+                    y: box.y + 6,
+                    vx: Math.sin(tick * 0.4) * 0.9,
+                    vy: (2.3 + Math.random() * 0.7) * diff,
+                    radius: 3.5,
+                    damage: 2
+                });
+            }
+
+            // 3. Sweeping Cyan Beam (ticks 90 - 180): Stand still to survive!
+            if (tick === 80) {
+                // Pre-firing telegraph warning shake
+                this.triggerScreenShake(2.5, 4.0, 0);
+            }
             if (tick === 90) {
+                this.triggerScreenShake(4.0, 5.0, 0);
                 this.spawnBullet({
                     type: 'beam',
                     color: 'cyan',
                     x: box.x + 4,
                     y: box.y + 4,
-                    width: 22,
+                    width: 24,
                     height: box.height - 8,
-                    vx: 2.2 * diff,
+                    vx: 2.3 * diff,
                     vy: 0,
                     damage: 3,
                     persistent: true,
@@ -1173,16 +1195,21 @@
                 });
             }
 
-            // 3. Sweeping Orange Beam (ticks 210 - 300): Keep moving to survive!
+            // 4. Sweeping Orange Beam (ticks 210 - 300): Keep moving to survive!
+            if (tick === 200) {
+                // Pre-firing telegraph warning shake
+                this.triggerScreenShake(2.5, 4.0, Math.PI);
+            }
             if (tick === 210) {
+                this.triggerScreenShake(4.0, 5.0, Math.PI);
                 this.spawnBullet({
                     type: 'beam',
                     color: 'orange',
-                    x: box.x + box.width - 26,
+                    x: box.x + box.width - 28,
                     y: box.y + 4,
-                    width: 22,
+                    width: 24,
                     height: box.height - 8,
-                    vx: -2.2 * diff,
+                    vx: -2.3 * diff,
                     vy: 0,
                     damage: 3,
                     persistent: true,
@@ -1194,10 +1221,43 @@
                     }
                 });
             }
+
+            // 5. Climax Volcanic Flame Burst at tick 290
+            if (tick === 290) {
+                this.triggerScreenShake(3.0, 5.0, 0);
+                const burstArms = 10;
+                for (let b = 0; b < burstArms; b++) {
+                    const bAngle = (Math.PI * 2 * b) / burstArms;
+                    this.spawnBullet({
+                        type: 'circle',
+                        color: (b % 2 === 0) ? 'orange' : 'white',
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(bAngle) * 2.2 * diff,
+                        vy: Math.sin(bAngle) * 2.2 * diff,
+                        radius: 3.5,
+                        damage: 2
+                    });
+                }
+            }
+
+            // 6. Mid-turn healing green ember at tick 145
+            if (tick === 145) {
+                this.spawnBullet({
+                    type: 'circle',
+                    color: 'green',
+                    x: cx,
+                    y: box.y + 8,
+                    vx: 0,
+                    vy: 1.4,
+                    radius: 4.5,
+                    healAmount: 3
+                });
+            }
         }
 
         /**
-         * Pattern Ignis Gravity: Blue Soul mode with waves of floor obstacles sweeping the floor.
+         * Pattern Ignis Gravity: Blue Soul mode with rapid volcanic floor hurdles and ceiling embers.
          * @param {number} tick
          * @param {number} diff
          */
@@ -1205,79 +1265,107 @@
             const box = this.box;
             const floorY = box.y + box.height - box.borderWidth;
 
-            // Wave 1: Low hurdle (18px high) at tick 35
-            if (tick === 35) {
+            // Wave 1: Fast rolling hurdle (20px high) at tick 30 + ceiling drop at tick 48
+            if (tick === 30) {
                 this.spawnBullet({
                     type: 'obstacle',
                     color: 'white',
                     x: box.x + box.width + 10,
-                    y: floorY - 18,
-                    width: 14,
-                    height: 18,
-                    vx: -3.0 * diff,
-                    vy: 0,
-                    damage: 2,
-                    persistent: true
-                });
-            }
-
-            // Wave 2: High pillar (38px high) at tick 110: requires full high jump
-            if (tick === 110) {
-                this.spawnBullet({
-                    type: 'obstacle',
-                    color: 'white',
-                    x: box.x + box.width + 10,
-                    y: floorY - 38,
-                    width: 16,
-                    height: 38,
-                    vx: -3.0 * diff,
-                    vy: 0,
-                    damage: 3,
-                    persistent: true
-                });
-            }
-
-            // Wave 3: Double low hurdles at tick 190 and tick 212: requires double short hops
-            if (tick === 190 || tick === 212) {
-                this.spawnBullet({
-                    type: 'obstacle',
-                    color: 'white',
-                    x: box.x + box.width + 10,
-                    y: floorY - 18,
-                    width: 14,
-                    height: 18,
+                    y: floorY - 20,
+                    width: 15,
+                    height: 20,
                     vx: -3.2 * diff,
                     vy: 0,
                     damage: 2,
                     persistent: true
                 });
             }
+            if (tick === 48) {
+                // Ceiling cinder forcing careful jump clearance
+                this.spawnBullet({
+                    type: 'circle',
+                    color: 'orange',
+                    x: box.x + box.width * 0.52,
+                    y: box.y + 8,
+                    vx: 0,
+                    vy: 2.0 * diff,
+                    radius: 4,
+                    damage: 2
+                });
+            }
 
-            // Wave 4: High overhead fireball + low rolling cyan hurdle at tick 280
-            if (tick === 280) {
-                // Low cyan hurdle on floor (safe if standing still!)
+            // Wave 2: Monumental flame pillar (40px high) at tick 100: requires full high jump
+            if (tick === 100) {
+                this.triggerScreenShake(2.5, 4.0, Math.PI);
+                this.spawnBullet({
+                    type: 'obstacle',
+                    color: 'white',
+                    x: box.x + box.width + 10,
+                    y: floorY - 40,
+                    width: 18,
+                    height: 40,
+                    vx: -3.2 * diff,
+                    vy: 0,
+                    damage: 3,
+                    persistent: true
+                });
+            }
+
+            // Wave 2b: Green heal orb at tick 135
+            if (tick === 135) {
+                this.spawnBullet({
+                    type: 'circle',
+                    color: 'green',
+                    x: box.x + box.width * 0.65,
+                    y: box.y + 8,
+                    vx: 0,
+                    vy: 1.5,
+                    radius: 4.5,
+                    healAmount: 3
+                });
+            }
+
+            // Wave 3: Double rapid hurdles at tick 175 and tick 198: requires rhythmic double hop
+            if (tick === 175 || tick === 198) {
+                this.spawnBullet({
+                    type: 'obstacle',
+                    color: 'white',
+                    x: box.x + box.width + 10,
+                    y: floorY - 18,
+                    width: 14,
+                    height: 18,
+                    vx: -3.4 * diff,
+                    vy: 0,
+                    damage: 2,
+                    persistent: true
+                });
+            }
+
+            // Wave 4: Low cyan hurdle on floor (safe standing still) + overhead orange fireball (keep moving)
+            if (tick === 255) {
+                // Low cyan hurdle on floor
                 this.spawnBullet({
                     type: 'obstacle',
                     color: 'cyan',
                     x: box.x + box.width + 10,
                     y: floorY - 20,
-                    width: 16,
+                    width: 18,
                     height: 20,
-                    vx: -2.8 * diff,
+                    vx: -3.0 * diff,
                     vy: 0,
                     damage: 3,
                     persistent: true
                 });
 
-                // Overhead white fireball
+                // Overhead orange fireball requiring soul to remain grounded under it
                 this.spawnBullet({
                     type: 'circle',
-                    color: 'white',
-                    x: box.x + box.width + 50,
-                    y: floorY - 55,
-                    vx: -2.8 * diff,
+                    color: 'orange',
+                    x: box.x + box.width + 48,
+                    y: floorY - 54,
+                    vx: -3.0 * diff,
                     vy: 0,
-                    radius: 5,
+                    radius: 5.5,
                     damage: 3
                 });
             }

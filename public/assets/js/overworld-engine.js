@@ -1181,8 +1181,8 @@
             // Doorway transition checks
             this.checkDoorways();
 
-            // Interaction button [Z / Enter]
-            if (input.confirm && !this.prevInput.confirm) {
+            // Interaction button [Z opens dialogue — Enter does NOT open dialogue!]
+            if (input.interact && !this.prevInput.interact) {
                 this.checkInteractions();
             }
         }
@@ -2491,16 +2491,20 @@
                     this.isDialogueComplete = true;
                 }
 
-                // Press confirm to instantly skip to end of sentence
-                if (input.confirm && !this.prevInput.confirm) {
+                // Press Enter or Confirm to instantly skip to end of sentence
+                const advancePressed = (input.enter && !this.prevInput.enter) ||
+                                       (input.confirm && !this.prevInput.confirm);
+                if (advancePressed) {
                     this.dialogueCharIndex = text.length;
                     this.dialogueDisplayed = text;
                     this.isDialogueComplete = true;
                     return;
                 }
             } else {
-                // Confirm advances to next line
-                if (input.confirm && !this.prevInput.confirm) {
+                // Press Enter or Confirm to advance to next line or close dialogue
+                const advancePressed = (input.enter && !this.prevInput.enter) ||
+                                       (input.confirm && !this.prevInput.confirm);
+                if (advancePressed) {
                     this.advanceDialogue();
                 }
             }
@@ -2563,10 +2567,35 @@
                     }
                 } else {
                     // Ambient floating motes loop smoothly inside room bounds
+                    const isRoom4Hostile = (this.currentRoomId === 4 && !this.ignis.defeated && !this.ignis.spared);
+                    if (isRoom4Hostile) {
+                        // Room 4 volcanic turbulence: fast upward convection of cinders
+                        if (!pt.isCinder) {
+                            pt.isCinder = true;
+                            pt.color = Math.random() > 0.5 ? '#ff4500' : (Math.random() > 0.5 ? '#ffa500' : '#ffd700');
+                            pt.vy = -35 - Math.random() * 45;
+                            pt.vx = (Math.random() - 0.5) * 24;
+                            pt.size = 1.5 + Math.random() * 2.5;
+                        }
+                        pt.vx += Math.sin(this.playtimeSeconds * 8 + pt.y * 0.05) * 12 * dt;
+                    } else if (pt.isCinder) {
+                        pt.isCinder = false;
+                        pt.color = '#ffd700';
+                        pt.vy = -10 - Math.random() * 15;
+                        pt.size = 1 + Math.random() * 2.5;
+                    }
+
                     if (pt.y < 95 || pt.life > pt.maxLife) {
                         pt.x = 45 + Math.random() * 550;
                         pt.y = 415;
                         pt.life = 0;
+                        if (isRoom4Hostile) {
+                            pt.color = Math.random() > 0.5 ? '#ff4500' : (Math.random() > 0.5 ? '#ffa500' : '#ffd700');
+                            pt.vy = -35 - Math.random() * 45;
+                        } else {
+                            pt.color = '#ffd700';
+                            pt.vy = -10 - Math.random() * 15;
+                        }
                     }
                 }
             }
@@ -2579,7 +2608,8 @@
             if (!input) {
                 return {
                     up: false, down: false, left: false, right: false,
-                    confirm: false, cancel: false, menu: false
+                    confirm: false, cancel: false, menu: false,
+                    interact: false, enter: false
                 };
             }
 
@@ -2601,10 +2631,26 @@
                 input.right || input.ArrowRight || input.KeyD || input.d || input.D ||
                 keys.ArrowRight || keys.KeyD || keys.d || keys.D
             );
-            const confirm = Boolean(
-                input.confirm || input.KeyZ || input.z || input.Z || input.Enter ||
-                keys.KeyZ || keys.z || keys.Z || keys.Enter
+
+            const isKeyZ = Boolean(
+                input.KeyZ || input.z || input.Z || input.interact ||
+                keys.KeyZ || keys.z || keys.Z
             );
+            const isEnter = Boolean(
+                input.Enter || input.enter || keys.Enter
+            );
+
+            const confirm = Boolean(
+                input.confirm || isKeyZ || isEnter ||
+                input.Space || keys.Space
+            );
+
+            // Interaction button strictly requires KeyZ (or test confirm when Enter is not pressed)
+            const interact = Boolean(
+                isKeyZ || (input.confirm && !isEnter)
+            );
+            const enter = Boolean(isEnter);
+
             const cancel = Boolean(
                 input.cancel || input.KeyX || input.x || input.X || input.Shift ||
                 input.ShiftLeft || input.ShiftRight ||
@@ -2616,7 +2662,7 @@
                 keys.KeyC || keys.c || keys.C || keys.ControlLeft || keys.ControlRight
             );
 
-            return { up, down, left, right, confirm, cancel, menu };
+            return { up, down, left, right, confirm, cancel, menu, interact, enter };
         }
 
         // ==========================================
@@ -3278,8 +3324,65 @@
                 ctx.fill();
             }
 
-            // === ROOM 4: Hearth of the Guardian (Royal Carpet Runner) ===
+            // === ROOM 4: Hearth of the Guardian (Royal Carpet Runner & Volcanic Arena) ===
             if (roomId === 4) {
+                const isIgnisHostile = !this.ignis.defeated && !this.ignis.spared;
+
+                // 1. Blistering Volcanic Heat Ambience (when Ignis is guarding)
+                if (isIgnisHostile && ctx.createRadialGradient) {
+                    const heatGlow = ctx.createRadialGradient(320, 240, 20, 320, 240, 290);
+                    const heatPulse = 0.14 + Math.sin(this.playtimeSeconds * 3.5) * 0.05;
+                    heatGlow.addColorStop(0, `rgba(255, 60, 0, ${heatPulse * 1.6})`);
+                    heatGlow.addColorStop(0.55, `rgba(255, 30, 0, ${heatPulse})`);
+                    heatGlow.addColorStop(1, 'rgba(255, 10, 0, 0)');
+                    ctx.fillStyle = heatGlow;
+                    ctx.fillRect(40, 100, 560, 320);
+                }
+
+                // 2. Molten Magma Fissures / Fiery Veins through the stone pavers
+                if (isIgnisHostile) {
+                    const fissurePulse = 0.65 + Math.sin(this.playtimeSeconds * 4.5) * 0.35;
+                    const fissureBranches = [
+                        // North-East fissure towards north wall
+                        [ [320, 204], [355, 180], [405, 168], [465, 145], [515, 138] ],
+                        // South-East fissure towards south wall
+                        [ [320, 316], [365, 342], [415, 368], [475, 376], [535, 388] ],
+                        // South-West fissure towards entrance path
+                        [ [264, 260], [220, 292], [178, 336], [135, 372] ],
+                        // North-West fissure towards high corner
+                        [ [275, 214], [228, 188], [182, 158], [138, 148] ],
+                        // Branching veins
+                        [ [405, 168], [435, 202], [485, 218] ],
+                        [ [365, 342], [345, 386], [332, 416] ]
+                    ];
+
+                    fissureBranches.forEach(branch => {
+                        // Outer heat radiation
+                        ctx.strokeStyle = `rgba(255, 50, 0, ${fissurePulse * 0.4})`;
+                        ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        ctx.moveTo(branch[0][0], branch[0][1]);
+                        for (let i = 1; i < branch.length; i++) ctx.lineTo(branch[i][0], branch[i][1]);
+                        ctx.stroke();
+
+                        // Molten lava vein
+                        ctx.strokeStyle = '#ff4500';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(branch[0][0], branch[0][1]);
+                        for (let i = 1; i < branch.length; i++) ctx.lineTo(branch[i][0], branch[i][1]);
+                        ctx.stroke();
+
+                        // Yellow-hot magma core
+                        ctx.strokeStyle = '#ffdd33';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(branch[0][0], branch[0][1]);
+                        for (let i = 1; i < branch.length; i++) ctx.lineTo(branch[i][0], branch[i][1]);
+                        ctx.stroke();
+                    });
+                }
+
                 // Velvet crimson runner from West entrance to center arena
                 ctx.fillStyle = '#7a1932';
                 ctx.fillRect(40, 238, 280, 44);
@@ -3325,6 +3428,16 @@
                 ctx.beginPath();
                 ctx.arc(320, 260, 56, 0, Math.PI * 2);
                 ctx.stroke();
+
+                // Burning arena outer perimeter ring when Ignis is hostile
+                if (isIgnisHostile) {
+                    const rimPulse = 0.5 + Math.sin(this.playtimeSeconds * 6) * 0.4;
+                    ctx.strokeStyle = `rgba(255, 80, 0, ${rimPulse})`;
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.arc(320, 260, 59, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
 
                 // Gold sunburst pattern
                 ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
@@ -3642,13 +3755,86 @@
                         ctx.fill();
                     }
                 } else {
-                    // Burning Barrier Flames
-                    ctx.fillStyle = 'rgba(255, 80, 0, 0.8)';
-                    for (let f = 0; f < 10; f++) {
-                        const fx = 265 + f * 11;
-                        const fh = 12 + Math.sin(this.playtimeSeconds * 8 + f) * 6;
-                        ctx.fillRect(fx, 100 - fh, 8, fh);
+                    // Blazing Inferno Barrier (Guardian Ignis's Eternal Flame)
+                    if (ctx.createLinearGradient) {
+                        const barrierGlow = ctx.createLinearGradient(320, 50, 320, 106);
+                        barrierGlow.addColorStop(0, 'rgba(255, 30, 0, 0.65)');
+                        barrierGlow.addColorStop(0.65, 'rgba(255, 100, 0, 0.85)');
+                        barrierGlow.addColorStop(1, 'rgba(255, 210, 0, 0.95)');
+                        ctx.fillStyle = barrierGlow;
+                        ctx.fillRect(260, 50, 120, 52);
+                    } else {
+                        ctx.fillStyle = 'rgba(255, 60, 0, 0.85)';
+                        ctx.fillRect(260, 50, 120, 52);
                     }
+
+                    // 20 Multi-layered dancing flame tongues
+                    const flameCount = 20;
+                    for (let f = 0; f < flameCount; f++) {
+                        const fx = 262 + f * 6;
+                        const t = this.playtimeSeconds * 10 + f * 0.85;
+                        const fh = 18 + Math.sin(t) * 8 + Math.cos(t * 1.7) * 6;
+                        const fw = 7;
+
+                        // Deep crimson outer lick
+                        ctx.fillStyle = '#cc1800';
+                        ctx.beginPath();
+                        ctx.moveTo(fx - fw / 2, 102);
+                        if (typeof ctx.quadraticCurveTo === 'function') {
+                            ctx.quadraticCurveTo(fx + Math.sin(t * 1.5) * 4, 102 - fh * 0.6, fx, 102 - fh);
+                            ctx.quadraticCurveTo(fx - Math.sin(t * 1.5) * 3, 102 - fh * 0.6, fx + fw / 2, 102);
+                        } else {
+                            ctx.lineTo(fx, 102 - fh);
+                            ctx.lineTo(fx + fw / 2, 102);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Blazing orange body
+                        ctx.fillStyle = '#ff6600';
+                        ctx.beginPath();
+                        ctx.moveTo(fx - fw * 0.35, 102);
+                        if (typeof ctx.quadraticCurveTo === 'function') {
+                            ctx.quadraticCurveTo(fx, 102 - fh * 0.5, fx, 102 - fh * 0.8);
+                            ctx.quadraticCurveTo(fx, 102 - fh * 0.5, fx + fw * 0.35, 102);
+                        } else {
+                            ctx.lineTo(fx, 102 - fh * 0.8);
+                            ctx.lineTo(fx + fw * 0.35, 102);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Yellow-hot core
+                        ctx.fillStyle = '#ffee22';
+                        ctx.fillRect(fx - 1.5, 102 - fh * 0.45, 3, fh * 0.45);
+
+                        // White-hot flame base
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(fx - 1, 100, 2, 2);
+                    }
+
+                    // Leaping ember sparks rising into the ceiling
+                    for (let s = 0; s < 8; s++) {
+                        const sparkT = (this.playtimeSeconds * 36 + s * 17) % 55;
+                        const sx = 266 + ((s * 29 + Math.floor(this.playtimeSeconds * 12)) % 108);
+                        const sy = 100 - sparkT;
+                        if (sy > 45) {
+                            ctx.fillStyle = (s % 2 === 0) ? '#ffd700' : '#ff4500';
+                            ctx.fillRect(sx, sy, 2, 2);
+                        }
+                    }
+
+                    // Pulsing Demonic Barrier Sigil
+                    const sealPulse = 0.7 + Math.sin(this.playtimeSeconds * 6) * 0.3;
+                    ctx.strokeStyle = `rgba(255, 220, 50, ${sealPulse})`;
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(288, 62, 64, 22);
+                    ctx.fillStyle = 'rgba(20, 6, 2, 0.75)';
+                    ctx.fillRect(289, 63, 62, 20);
+                    ctx.fillStyle = `rgba(255, 230, 80, ${sealPulse})`;
+                    ctx.font = 'bold 9px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🔥 SEALED 🔥', 320, 77);
                 }
             }
         }
@@ -4331,31 +4517,95 @@
                 });
             }
 
-            // === ROOM 4: Torches & Braziers ===
+            // === ROOM 4: Monumental Gothic Pyres & Archway Braziers ===
             if (roomId === 4) {
-                const torches = [
-                    { x: 215, y: 95 },
-                    { x: 410, y: 95 }
+                const isIgnisHostile = !this.ignis.defeated && !this.ignis.spared;
+                const braziers = [
+                    // North Archway Flanking Braziers
+                    { x: 215, y: 95, isPyre: false },
+                    { x: 410, y: 95, isPyre: false },
+                    // 4 Monumental Arena Corner Pyres
+                    { x: 170, y: 140, isPyre: true },
+                    { x: 470, y: 140, isPyre: true },
+                    { x: 170, y: 350, isPyre: true },
+                    { x: 470, y: 350, isPyre: true }
                 ];
-                torches.forEach(t => {
-                    // Brazier Stand
-                    ctx.fillStyle = '#555566';
-                    ctx.fillRect(t.x, t.y, 14, 18);
 
-                    // Warm light aura
-                    const glow = ctx.createRadialGradient(t.x + 7, t.y, 4, t.x + 7, t.y, 45);
-                    glow.addColorStop(0, 'rgba(255, 140, 0, 0.45)');
-                    glow.addColorStop(1, 'rgba(255, 140, 0, 0)');
+                braziers.forEach((b, idx) => {
+                    const bw = b.isPyre ? 20 : 14;
+                    const bh = b.isPyre ? 24 : 18;
+                    const bx = b.x;
+                    const by = b.y;
+
+                    // 1. Heavy Gothic Stone & Iron Pedestal
+                    ctx.fillStyle = '#1c1322';
+                    ctx.fillRect(bx - 3, by + bh - 4, bw + 6, 4); // Stepped stone footing
+                    ctx.fillStyle = '#2c1e36';
+                    ctx.fillRect(bx, by, bw, bh); // Pillar shaft
+                    ctx.fillStyle = '#442d54';
+                    ctx.fillRect(bx - 2, by - 3, bw + 4, 4); // Flared bowl rim
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(bx + 1, by + 4, bw - 2, 1.5); // Gilded rivet ring
+
+                    // 2. Warm Radial Light Aura
+                    const glowRadius = b.isPyre ? 65 : 45;
+                    const glow = ctx.createRadialGradient(bx + bw / 2, by, 4, bx + bw / 2, by, glowRadius);
+                    const auraIntensity = isIgnisHostile ? 0.55 : 0.35;
+                    glow.addColorStop(0, `rgba(255, 120, 0, ${auraIntensity})`);
+                    glow.addColorStop(0.6, `rgba(255, 60, 0, ${auraIntensity * 0.4})`);
+                    glow.addColorStop(1, 'rgba(255, 30, 0, 0)');
                     ctx.fillStyle = glow;
                     ctx.beginPath();
-                    ctx.arc(t.x + 7, t.y, 45, 0, Math.PI * 2);
+                    ctx.arc(bx + bw / 2, by, glowRadius, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // Flame
-                    ctx.fillStyle = '#ff3300';
-                    ctx.fillRect(t.x + 3, t.y - 8, 8, 10);
-                    ctx.fillStyle = '#ffaa00';
-                    ctx.fillRect(t.x + 5, t.y - 6, 4, 6);
+                    // 3. Dynamic Roaring Flame Tongues (Crimson, Orange, Yellow, White)
+                    const flameHeight = b.isPyre ? 18 : 12;
+                    const t = this.playtimeSeconds * 12 + idx * 1.6;
+                    const tongueCount = b.isPyre ? 3 : 2;
+
+                    for (let tg = 0; tg < tongueCount; tg++) {
+                        const tgOffset = (tg - (tongueCount - 1) / 2) * (bw * 0.3);
+                        const cx = bx + bw / 2 + tgOffset;
+                        const fh = flameHeight + Math.sin(t + tg * 2) * (b.isPyre ? 6 : 4);
+
+                        // Crimson outer tongue
+                        ctx.fillStyle = '#d32f2f';
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 5, by - 2);
+                        ctx.quadraticCurveTo(cx + Math.sin(t * 1.4) * 3, by - fh * 0.6, cx, by - fh);
+                        ctx.quadraticCurveTo(cx - Math.sin(t * 1.4) * 2, by - fh * 0.6, cx + 5, by - 2);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Blazing orange body
+                        ctx.fillStyle = '#ff6f00';
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 3, by - 2);
+                        ctx.quadraticCurveTo(cx, by - fh * 0.5, cx, by - fh * 0.75);
+                        ctx.quadraticCurveTo(cx, by - fh * 0.5, cx + 3, by - 2);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Yellow core
+                        ctx.fillStyle = '#ffee58';
+                        ctx.fillRect(cx - 1.5, by - fh * 0.45, 3, fh * 0.45);
+
+                        // White-hot center
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(cx - 0.75, by - 3, 1.5, 2);
+                    }
+
+                    // 4. Rising Ember Sparks
+                    if (isIgnisHostile) {
+                        for (let spk = 0; spk < 2; spk++) {
+                            const sparkProgress = ((this.playtimeSeconds * 40 + idx * 25 + spk * 30) % 45);
+                            const sparkX = bx + bw / 2 + Math.sin(this.playtimeSeconds * 10 + spk + idx) * 8;
+                            const sparkY = by - 8 - sparkProgress;
+                            ctx.fillStyle = (spk === 0) ? '#ffd700' : '#ff5722';
+                            ctx.fillRect(sparkX, sparkY, 1.5, 1.5);
+                        }
+                    }
                 });
 
                 // Ignis Mound of Ashes (if defeated)
@@ -5511,20 +5761,86 @@
         }
 
         /**
-         * Render Guardian Ignis Boss Overworld Sprite
+         * Render Guardian Ignis Boss Overworld Sprite (Blazing Boss Presence)
          */
         renderOverworldIgnis(ctx, ignis) {
             const img = getSpriteImage('ignis');
+            const isHostile = !this.ignis.spared && !this.ignis.defeated;
 
-            // Fiery Floor Glow
-            const glow = ctx.createRadialGradient(ignis.x, ignis.y + 10, 6, ignis.x, ignis.y + 10, 50);
-            glow.addColorStop(0, 'rgba(255, 80, 0, 0.4)');
-            glow.addColorStop(1, 'rgba(255, 80, 0, 0)');
-            ctx.fillStyle = glow;
-            ctx.beginPath();
-            ctx.arc(ignis.x, ignis.y + 10, 50, 0, Math.PI * 2);
-            ctx.fill();
+            if (isHostile) {
+                // 1. Concentric Molten Floor Crater beneath Ignis
+                ctx.fillStyle = 'rgba(255, 50, 0, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(ignis.x, ignis.y + 12, 32, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
 
+                const ringPulse = 0.5 + Math.sin(this.playtimeSeconds * 6) * 0.4;
+                ctx.strokeStyle = `rgba(255, 140, 0, ${ringPulse})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(ignis.x, ignis.y + 12, 28, 12, 0, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // 2. Multi-Layered Pulsing Demonic Fire Aura
+                const outerAuraRad = 48 + Math.sin(this.playtimeSeconds * 5) * 12;
+                const glow = ctx.createRadialGradient(ignis.x, ignis.y, 10, ignis.x, ignis.y, outerAuraRad);
+                glow.addColorStop(0, 'rgba(255, 120, 0, 0.65)');
+                glow.addColorStop(0.5, 'rgba(255, 40, 0, 0.35)');
+                glow.addColorStop(1, 'rgba(255, 20, 0, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(ignis.x, ignis.y, outerAuraRad, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 3. Four Orbiting Magma Wisps (Fast elliptical orbit)
+                for (let i = 0; i < 4; i++) {
+                    const wispAngle = this.playtimeSeconds * 4.2 + (i * Math.PI / 2);
+                    const wispDist = 38 + Math.sin(this.playtimeSeconds * 5 + i) * 5;
+                    const wx = ignis.x + Math.cos(wispAngle) * wispDist;
+                    const wy = (ignis.y - 6) + Math.sin(wispAngle) * (wispDist * 0.52);
+
+                    // Glowing wisp trail
+                    ctx.fillStyle = 'rgba(255, 70, 0, 0.45)';
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Wisp core
+                    ctx.fillStyle = (i % 2 === 0) ? '#ffcc00' : '#ff4500';
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(wx - 1, wy - 1, 2, 2);
+                }
+
+                // 4. Flickering Flame Horns / Crest dancing above Ignis's head
+                for (let h = -1; h <= 1; h += 2) {
+                    const hornX = ignis.x + h * 12;
+                    const hornH = 14 + Math.sin(this.playtimeSeconds * 12 + h * 3) * 5;
+                    ctx.fillStyle = '#ff3300';
+                    ctx.beginPath();
+                    ctx.moveTo(hornX - 4, ignis.y - 28);
+                    ctx.lineTo(hornX + h * 2, ignis.y - 28 - hornH);
+                    ctx.lineTo(hornX + 4, ignis.y - 28);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffea00';
+                    ctx.fillRect(hornX - 1.5, ignis.y - 28 - hornH * 0.5, 3, hornH * 0.5);
+                }
+            } else {
+                // Peaceful Golden Aura when Spared
+                const calmGlow = ctx.createRadialGradient(ignis.x, ignis.y + 8, 4, ignis.x, ignis.y + 8, 40);
+                calmGlow.addColorStop(0, 'rgba(255, 235, 100, 0.4)');
+                calmGlow.addColorStop(1, 'rgba(255, 235, 100, 0)');
+                ctx.fillStyle = calmGlow;
+                ctx.beginPath();
+                ctx.arc(ignis.x, ignis.y + 8, 40, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw Boss Sprite
             if (img) {
                 ctx.imageSmoothingEnabled = false;
                 ctx.drawImage(
@@ -5537,11 +5853,21 @@
                 ctx.fillRect(ignis.x - 20, ignis.y - 30, 40, 50);
             }
 
-            // Exclamation / Aura
+            // Menacing Boss Danger Crest (when unencountered)
             if (!this.ignis.encountered && !this.ignis.spared) {
-                ctx.fillStyle = '#ffd700';
-                ctx.font = 'bold 16px monospace';
-                ctx.fillText('▼', ignis.x - 6, ignis.y - 48 + Math.sin(this.playtimeSeconds * 6) * 4);
+                const bounce = Math.sin(this.playtimeSeconds * 6) * 4;
+                const by = ignis.y - 50 + bounce;
+
+                ctx.fillStyle = 'rgba(20, 4, 2, 0.85)';
+                ctx.fillRect(ignis.x - 32, by - 12, 64, 16);
+                ctx.strokeStyle = '#ff4500';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(ignis.x - 32, by - 12, 64, 16);
+
+                ctx.fillStyle = '#ffdd33';
+                ctx.font = 'bold 9px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('🔥 BOSS 🔥', ignis.x, by - 1);
             }
         }
 

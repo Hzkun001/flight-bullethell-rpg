@@ -130,11 +130,13 @@
             this.input = {
                 up: false, down: false, left: false, right: false,
                 confirm: false, cancel: false, menu: false,
+                interact: false, enter: false,
                 keys: {}
             };
             this.prevInput = {
                 up: false, down: false, left: false, right: false,
-                confirm: false, cancel: false, menu: false
+                confirm: false, cancel: false, menu: false,
+                interact: false, enter: false
             };
 
             // Title Screen Menu State
@@ -405,7 +407,9 @@
                 confirm: this.input.confirm,
                 cancel: this.input.cancel,
                 menu: this.input.menu,
-                danmaku: this.input.danmaku
+                danmaku: this.input.danmaku,
+                interact: this.input.interact,
+                enter: this.input.enter
             };
 
             if (typeof requestAnimationFrame !== 'undefined') {
@@ -424,6 +428,8 @@
             this.input.left = Boolean(k.ArrowLeft || k.KeyA || k.a || k.A);
             this.input.right = Boolean(k.ArrowRight || k.KeyD || k.d || k.D);
             this.input.confirm = Boolean(k.KeyZ || k.z || k.Z || k.Enter || k.Space);
+            this.input.interact = Boolean(k.KeyZ || k.z || k.Z);
+            this.input.enter = Boolean(k.Enter);
             this.input.cancel = Boolean(k.KeyX || k.x || k.X || k.ShiftLeft || k.ShiftRight || k.Shift);
             this.input.menu = Boolean(k.KeyC || k.c || k.C || k.ControlLeft || k.ControlRight || k.Control);
             this.input.danmaku = Boolean(k.KeyB || k.b || k.B);

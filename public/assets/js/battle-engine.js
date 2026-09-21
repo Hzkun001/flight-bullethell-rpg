@@ -177,20 +177,20 @@
             spriteWidth: 48,
             spriteHeight: 48,
             isBoss: true,
-            initialFlavor: '* Guardian Ignis blocks the way forward with burning conviction.',
+            initialFlavor: '* Guardian Ignis stands enveloped in roaring hellfire! The air itself begins to burn!',
             flavorTexts: [
-                '* Guardian Ignis blocks the way forward with burning conviction.',
-                '* The heat radiating from Ignis\'s lantern is intense.',
-                '* Ignis watches your soul with ancient vigilance.',
-                '* The roaring flame crackles with solemn purpose.',
-                '* Ignis\'s grip on his lantern is trembling...'
+                '* Guardian Ignis stands enveloped in roaring hellfire! The air itself begins to burn!',
+                '* Scorching shockwaves pulse from the lantern! The heat is suffocating!',
+                '* Ignis glares through dancing embers with ferocious, ancient fury!',
+                '* The roaring flame roars like an unleashed beast, hungering for battle!',
+                '* Even through the blinding inferno, Ignis\'s resolve begins to waver...'
             ],
             dialogues: [
-                'Turn back, human. The world beyond is not for the living.',
-                'I have held this flame for centuries. It will not be extinguished.',
-                'Let us see if your soul can withstand the weight of gravity!',
-                'Why... why won\'t you strike back?',
-                '...Go. Before I remember my oath.'
+                'None shall pass the Hearth! Burn to cinders, intruder!',
+                'My flame has consumed armies! You will not extinguish my eternal watch!',
+                'Crumble beneath the crushing weight of gravity and ash!',
+                'Why... why do your eyes show no fear against this inferno?!',
+                '...Go. Before the ancient fire consumes us both.'
             ],
             acts: [
                 { id: 'check', name: 'Check' },
@@ -323,10 +323,25 @@
             keys.ArrowRight || keys.KeyD || keys.d || keys.D
         );
 
+        const isKeyZ = Boolean(
+            input.KeyZ || input.z || input.Z || input.interact ||
+            keys.KeyZ || keys.z || keys.Z
+        );
+
+        const isEnter = Boolean(
+            input.Enter || input.enter || keys.Enter
+        );
+
         const confirm = Boolean(
-            input.confirm || input.KeyZ || input.z || input.Z || input.Enter ||
+            input.confirm || isKeyZ || isEnter ||
             keys.KeyZ || keys.z || keys.Z || keys.Enter
         );
+
+        const interact = Boolean(
+            isKeyZ || (input.confirm && !isEnter)
+        );
+
+        const enter = Boolean(isEnter);
 
         const cancel = Boolean(
             input.cancel || input.KeyX || input.x || input.X || input.Shift ||
@@ -341,7 +356,7 @@
         const focus = cancel;
         const jump = up || Boolean(input.jump || input.Space || keys.Space || keys[' ']);
 
-        return { up, down, left, right, confirm, cancel, menu, focus, jump };
+        return { up, down, left, right, confirm, cancel, menu, focus, jump, interact, enter };
     }
 
     class BattleEngine {
@@ -742,15 +757,15 @@
             // Update Boss floating ember particles (for Ignis)
             if (this.enemy && (this.enemy.key === 'ignis' || this.enemy.key === 'ignis_overdrive')) {
                 if (!this.bossEmbers) this.bossEmbers = [];
-                if (this.bossEmbers.length < 24 && Math.random() < 0.4) {
+                if (this.bossEmbers.length < 48 && Math.random() < 0.6) {
                     this.bossEmbers.push({
-                        x: (Math.random() - 0.5) * 120,
-                        y: 35 + Math.random() * 20,
-                        vx: (Math.random() - 0.5) * 24,
-                        vy: -(28 + Math.random() * 36),
-                        size: 1.5 + Math.random() * 2.5,
-                        life: 0.9 + Math.random() * 0.8,
-                        maxLife: 1.7
+                        x: (Math.random() - 0.5) * 140,
+                        y: 35 + Math.random() * 25,
+                        vx: (Math.random() - 0.5) * 32,
+                        vy: -(36 + Math.random() * 46),
+                        size: 1.8 + Math.random() * 2.8,
+                        life: 1.0 + Math.random() * 0.9,
+                        maxLife: 1.9
                     });
                 }
                 for (let i = this.bossEmbers.length - 1; i >= 0; i--) {
@@ -826,12 +841,12 @@
         updateDialogue(input, dt) {
             if (this.isDialogueComplete) return;
 
-            // Fast-forward on confirm or cancel press
-            if ((input.confirm && !this.prevInput.confirm) || (input.cancel && !this.prevInput.cancel)) {
+            // Fast-forward on confirm, enter, or cancel press
+            if ((input.confirm && !this.prevInput.confirm) || (input.enter && !this.prevInput.enter) || (input.cancel && !this.prevInput.cancel)) {
                 this.dialogueDisplayed = this.dialogueText;
                 this.dialogueCharIndex = this.dialogueText.length;
                 this.isDialogueComplete = true;
-                if (input.confirm) {
+                if (input.confirm || input.enter) {
                     this.dialogueFastForwarded = true;
                 }
                 return;
@@ -1498,7 +1513,9 @@
                 return;
             }
 
-            if (input.confirm && !this.prevInput.confirm) {
+            const advancePressed = (input.confirm && !this.prevInput.confirm) ||
+                                   (input.enter && !this.prevInput.enter);
+            if (advancePressed) {
                 if (typeof this.dialogueCallback === 'function') {
                     const cb = this.dialogueCallback;
                     this.dialogueCallback = null;
@@ -1519,7 +1536,9 @@
          * Player confirmed pacify spare dialogue
          */
         updateSpellPacifyWin(input) {
-            if (input.confirm && !this.prevInput.confirm) {
+            const advancePressed = (input.confirm && !this.prevInput.confirm) ||
+                                   (input.enter && !this.prevInput.enter);
+            if (advancePressed) {
                 this.triggerVictoryBySpare();
             }
         }
@@ -1561,7 +1580,9 @@
                 this.ignisPhase = 2;
                 if (this.bulletEngine) {
                     this.bulletEngine.setSoulMode('blue');
+                    this.bulletEngine.triggerScreenShake(14, 6.0, 0);
                 }
+                playAudio('hit');
             }
             // Phase 2 -> Phase 3 (Hesitant Flames; Ignis becomes spareable).
             // Reached by sparing progress, by bringing his HP low, OR after
@@ -1593,15 +1614,15 @@
             if (this.enemy.key === 'ignis') {
                 if (this.deathMemory.ignis > 0 && this.enemyTurnCount === 1) {
                     // Death Memory Meta-Dialogue!
-                    dialogueLine = 'You look like someone who has fallen before...';
+                    dialogueLine = 'You return from the ashes... yet the flames hunger all the same!';
                 } else if (this.ignisPhase === 1) {
                     dialogueLine = this.enemyTurnCount === 1
-                        ? 'Turn back, human. The world beyond is not for the living.'
-                        : 'I have held this flame for centuries. It will not be extinguished.';
+                        ? 'None shall pass the Hearth! Burn to cinders, intruder!'
+                        : 'My flame has consumed armies! You will not extinguish my eternal watch!';
                 } else if (this.ignisPhase === 2) {
-                    dialogueLine = 'Let us see if your soul can withstand the weight of gravity!';
+                    dialogueLine = 'Crumble beneath the crushing weight of gravity and ash!';
                 } else {
-                    dialogueLine = 'Why... why won\'t you strike back?';
+                    dialogueLine = 'Why... why do your eyes show no fear against this inferno?!';
                 }
             } else if (this.enemy.canSpare) {
                 dialogueLine = this.enemy.dialogues[this.enemy.dialogues.length - 1];
@@ -1740,7 +1761,9 @@
          * State: VICTORY
          */
         updateVictory(input, dt) {
-            if (input.confirm && !this.prevInput.confirm) {
+            const advancePressed = (input.confirm && !this.prevInput.confirm) ||
+                                   (input.enter && !this.prevInput.enter);
+            if (advancePressed) {
                 if (typeof this.onComplete === 'function') {
                     const cb = this.onComplete;
                     this.onComplete = null;
@@ -2137,23 +2160,24 @@
             // 1. Ambient Radial Fire Aura
             if (ctx.createRadialGradient) {
                 const pulse = 0.88 + Math.sin(this.stateTimer * 4.0) * 0.12;
-                const auraR = 85 * pulse;
-                const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, auraR);
+                const auraR = 98 * pulse;
+                const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, auraR);
 
                 if (isPhase2) {
-                    // Gravity Domain: Violet & Cyan Flame
-                    aura.addColorStop(0, 'rgba(155, 89, 182, 0.45)');
-                    aura.addColorStop(0.6, 'rgba(0, 229, 255, 0.18)');
+                    // Gravity Domain: Fierce Violet & Cyan Flame
+                    aura.addColorStop(0, 'rgba(155, 89, 182, 0.60)');
+                    aura.addColorStop(0.5, 'rgba(0, 229, 255, 0.28)');
                     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
                 } else if (isPacifist) {
                     // Starlight Harmony: Golden Serenity
-                    aura.addColorStop(0, 'rgba(255, 235, 59, 0.50)');
-                    aura.addColorStop(0.6, 'rgba(255, 180, 50, 0.18)');
+                    aura.addColorStop(0, 'rgba(255, 235, 59, 0.55)');
+                    aura.addColorStop(0.6, 'rgba(255, 180, 50, 0.20)');
                     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
                 } else {
-                    // Sacred Flame: Fiery Crimson & Blazing Orange
-                    aura.addColorStop(0, 'rgba(255, 75, 20, 0.48)');
-                    aura.addColorStop(0.55, 'rgba(243, 156, 18, 0.20)');
+                    // Blazing Inferno: Fiery Crimson & Blazing Orange
+                    aura.addColorStop(0, 'rgba(255, 60, 10, 0.68)');
+                    aura.addColorStop(0.45, 'rgba(255, 140, 10, 0.35)');
+                    aura.addColorStop(0.8, 'rgba(200, 30, 0, 0.12)');
                     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
                 }
 
@@ -2168,7 +2192,7 @@
                 for (let i = 0; i < this.bossEmbers.length; i++) {
                     const e = this.bossEmbers[i];
                     const alpha = Math.max(0, e.life / e.maxLife);
-                    ctx.fillStyle = isPhase2 ? `rgba(0, 229, 255, ${alpha})` : (isPacifist ? `rgba(255, 235, 59, ${alpha})` : `rgba(255, 160, 40, ${alpha})`);
+                    ctx.fillStyle = isPhase2 ? `rgba(0, 229, 255, ${alpha})` : (isPacifist ? `rgba(255, 235, 59, ${alpha})` : `rgba(255, 120, 20, ${alpha})`);
                     ctx.fillRect(e.x - e.size / 2, e.y - e.size / 2, e.size, e.size);
                 }
             }
