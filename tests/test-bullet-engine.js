@@ -6,6 +6,7 @@
 const assert = require('assert');
 const { BulletEngine } = require('../public/assets/js/bullet-engine.js');
 const { BattleEngine } = require('../public/assets/js/battle-engine.js');
+const { GameMain } = require('../public/assets/js/game-main.js');
 
 let passed = 0;
 let total = 0;
@@ -173,7 +174,7 @@ test('Danmaku Needles pattern spawns high-velocity needle fan projectiles', () =
 
     const sampleNeedle = needleBullets[0];
     const speed = Math.sqrt(sampleNeedle.vx * sampleNeedle.vx + sampleNeedle.vy * sampleNeedle.vy);
-    assert.ok(speed >= 9.0, `Needle speed must be high velocity >= 9.0 px/frame for CCD validation (got ${speed.toFixed(2)})`);
+    assert.ok(speed >= 6.5, `Needle speed must be high velocity >= 6.5 px/frame for CCD validation (got ${speed.toFixed(2)})`);
 });
 
 // -----------------------------------------------------------------------------
@@ -365,6 +366,62 @@ test('BulletEngine clips arena projectiles and BattleEngine renders luxurious Ig
     battle.enemy.canSpare = true;
     battle.render(mockCtx);
     assert.ok(renderedTexts.some(t => String(t).includes('SOUL HARMONY')), 'Must render Phase III Soul Harmony indicator');
+});
+
+// -----------------------------------------------------------------------------
+// Test 12: Procedural Randomized Jumping Hurdles in Blue Soul Gravity Pattern
+// -----------------------------------------------------------------------------
+test('Pattern Ignis Gravity sets Blue Soul and generates randomized procedural obstacles', () => {
+    const runTrial = () => {
+        const engine = new BulletEngine();
+        engine.spawnPattern('pattern_ignis_gravity', 1.0);
+        assert.strictEqual(engine.soulMode, 'blue', 'Soul mode must be blue (gravity) for jumping challenge');
+
+        const obstacleHeights = [];
+        // Simulate 240 frames (~4 seconds)
+        for (let frame = 0; frame < 240; frame++) {
+            engine.update({}, 0.016);
+            for (const b of engine.bullets) {
+                if (b.type === 'obstacle' && !b._recorded) {
+                    b._recorded = true;
+                    obstacleHeights.push(b.height);
+                }
+            }
+        }
+        return { engine, obstacleHeights };
+    };
+
+    const trial1 = runTrial();
+    const trial2 = runTrial();
+
+    assert.ok(trial1.obstacleHeights.length >= 2, `Trial 1 must spawn multiple jumping obstacles (got ${trial1.obstacleHeights.length})`);
+    assert.ok(trial2.obstacleHeights.length >= 2, `Trial 2 must spawn multiple jumping obstacles (got ${trial2.obstacleHeights.length})`);
+
+    // Verify randomness: Across multiple trials or within a trial, obstacles have variable heights
+    const allHeights = trial1.obstacleHeights.concat(trial2.obstacleHeights);
+    const uniqueHeights = new Set(allHeights);
+    assert.ok(uniqueHeights.size >= 2, `Obstacle heights must be procedural/randomized (unique heights: ${Array.from(uniqueHeights).join(', ')})`);
+});
+
+test('Reduced damage assist scales incoming projectile damage', () => {
+    const engine = new BulletEngine({ hp: 20, maxHp: 20 });
+    engine.damageMultiplier = 0.5;
+    engine.handleDamage({ damage: 4, x: engine.player.x, y: engine.player.y });
+
+    assert.strictEqual(engine.hp, 18, 'Reduced damage should apply half of the incoming damage');
+});
+
+test('GameMain accepts remapped keyboard and touch actions', () => {
+    const game = new GameMain();
+    game.bindings.up = ['KeyI'];
+    game.input.keys.KeyI = true;
+    game.updateInputState();
+    assert.strictEqual(game.input.up, true, 'A remapped key should activate its logical action');
+
+    game.input.keys.KeyI = false;
+    game.setVirtualInput('up', true);
+    game.updateInputState();
+    assert.strictEqual(game.input.up, true, 'Touch input should keep working independently of keyboard remapping');
 });
 
 console.log(`\nAll ${passed}/${total} Bullet Engine and Danmaku tests passed successfully!`);

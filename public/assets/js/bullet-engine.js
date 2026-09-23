@@ -159,6 +159,7 @@
             this.maxHp = options.maxHp !== undefined ? options.maxHp : 20;
             this.dp = options.dp !== undefined ? options.dp : 0; // Determination Points: 0 to 100%
             this.defending = false; // DEFEND cuts incoming damage by 50%
+            this.damageMultiplier = 1;
             this.stats = {
                 grazeCount: 0,
                 hitsTaken: 0,
@@ -764,8 +765,9 @@
             }
 
             const baseDamage = bullet.damage !== undefined ? bullet.damage : 3;
+            const assistedDamage = Math.ceil(baseDamage * this.damageMultiplier);
             // DEFEND cuts incoming damage by 50%
-            const dmg = this.defending ? Math.max(1, Math.ceil(baseDamage * 0.5)) : baseDamage;
+            const dmg = this.defending ? Math.max(1, Math.ceil(assistedDamage * 0.5)) : assistedDamage;
 
             this.hp = Math.max(0, this.hp - dmg);
             this.stats.hitsTaken++;
@@ -925,7 +927,7 @@
                 this.morphBox(200, 240, 240, 150, 0.3);
             } else if (key.includes('ignis_gravity') || key.includes('gravity')) {
                 this.setSoulMode('blue');
-                this.patternDuration = 5.0;
+                this.patternDuration = 5.5;
                 this.morphBox(190, 260, 260, 130, 0.3);
                 // Drop blue soul to bottom of arena
                 this.player.x = 240;
@@ -933,6 +935,13 @@
                 this.player.prevX = this.player.x;
                 this.player.prevY = this.player.y;
                 this.player.isGrounded = true;
+                this.patternCustomState = {
+                    nextSpawnTick: 26 + Math.floor(Math.random() * 10),
+                    queue: [],
+                    lastType: null,
+                    healSpawned: false,
+                    nextCinderTick: 38 + Math.floor(Math.random() * 25)
+                };
             } else if (key.includes('ignis_flame') || key.includes('flame') || key.includes('ignis')) {
                 this.setSoulMode('red');
                 this.patternDuration = 5.0;
@@ -1257,7 +1266,9 @@
         }
 
         /**
-         * Pattern Ignis Gravity: Blue Soul mode with rapid volcanic floor hurdles and ceiling embers.
+         * Pattern Ignis Gravity: Blue Soul mode with procedural, randomized volcanic floor hurdles,
+         * overhead embers, dynamic flame pillars, and jumping hurdles.
+         * Generates randomized obstacle timings, heights, and speeds instead of fixed scripted patterns.
          * @param {number} tick
          * @param {number} diff
          */
@@ -1265,109 +1276,240 @@
             const box = this.box;
             const floorY = box.y + box.height - box.borderWidth;
 
-            // Wave 1: Fast rolling hurdle (20px high) at tick 30 + ceiling drop at tick 48
-            if (tick === 30) {
-                this.spawnBullet({
-                    type: 'obstacle',
-                    color: 'white',
-                    x: box.x + box.width + 10,
-                    y: floorY - 20,
-                    width: 15,
-                    height: 20,
-                    vx: -3.2 * diff,
-                    vy: 0,
-                    damage: 2,
-                    persistent: true
-                });
+            if (!this.patternCustomState) {
+                this.patternCustomState = {};
             }
-            if (tick === 48) {
-                // Ceiling cinder forcing careful jump clearance
+            const state = this.patternCustomState;
+
+            // Ensure procedural parameters are initialized
+            if (state.nextSpawnTick === undefined) {
+                state.nextSpawnTick = 26 + Math.floor(Math.random() * 10);
+                state.queue = [];
+                state.lastType = null;
+                state.healSpawned = false;
+                state.nextCinderTick = 38 + Math.floor(Math.random() * 25);
+            }
+
+            // 1. Process queued sub-spawns (e.g. second hurdle in double hop, trailing cinder)
+            if (state.queue && state.queue.length > 0) {
+                for (let i = state.queue.length - 1; i >= 0; i--) {
+                    const item = state.queue[i];
+                    if (tick >= item.tick) {
+                        item.spawn(this, box, floorY, diff);
+                        state.queue.splice(i, 1);
+                    }
+                }
+            }
+
+            const maxPatternTicks = Math.floor(this.patternDuration * 60);
+
+            // 2. Ambient falling embers from ceiling (randomized horizontal positioning & timing)
+            if (tick >= state.nextCinderTick && tick < maxPatternTicks - 35) {
+                const dropX = box.x + 18 + Math.random() * (box.width - 36);
                 this.spawnBullet({
                     type: 'circle',
-                    color: 'orange',
-                    x: box.x + box.width * 0.52,
-                    y: box.y + 8,
-                    vx: 0,
-                    vy: 2.0 * diff,
-                    radius: 4,
+                    color: (Math.random() < 0.35) ? 'orange' : 'white',
+                    x: dropX,
+                    y: box.y + 6,
+                    vx: (Math.random() - 0.5) * 0.8,
+                    vy: (1.8 + Math.random() * 0.8) * diff,
+                    radius: 3.5,
                     damage: 2
                 });
+                state.nextCinderTick = tick + 42 + Math.floor(Math.random() * 38);
             }
 
-            // Wave 2: Monumental flame pillar (40px high) at tick 100: requires full high jump
-            if (tick === 100) {
-                this.triggerScreenShake(2.5, 4.0, Math.PI);
-                this.spawnBullet({
-                    type: 'obstacle',
-                    color: 'white',
-                    x: box.x + box.width + 10,
-                    y: floorY - 40,
-                    width: 18,
-                    height: 40,
-                    vx: -3.2 * diff,
-                    vy: 0,
-                    damage: 3,
-                    persistent: true
-                });
-            }
-
-            // Wave 2b: Green heal orb at tick 135
-            if (tick === 135) {
+            // 3. Mid-turn green healing ember opportunity (randomized window between tick 115 and 150)
+            if (!state.healSpawned && tick >= 115 + Math.floor(Math.random() * 30) && tick < maxPatternTicks - 60) {
+                state.healSpawned = true;
                 this.spawnBullet({
                     type: 'circle',
                     color: 'green',
-                    x: box.x + box.width * 0.65,
+                    x: box.x + 30 + Math.random() * (box.width - 60),
                     y: box.y + 8,
                     vx: 0,
-                    vy: 1.5,
+                    vy: 1.4,
                     radius: 4.5,
                     healAmount: 3
                 });
             }
 
-            // Wave 3: Double rapid hurdles at tick 175 and tick 198: requires rhythmic double hop
-            if (tick === 175 || tick === 198) {
-                this.spawnBullet({
-                    type: 'obstacle',
-                    color: 'white',
-                    x: box.x + box.width + 10,
-                    y: floorY - 18,
-                    width: 14,
-                    height: 18,
-                    vx: -3.4 * diff,
-                    vy: 0,
-                    damage: 2,
-                    persistent: true
-                });
-            }
+            // 4. Procedural Primary Obstacle Spawning (stop scheduling new waves 65 ticks before pattern ends)
+            if (tick >= state.nextSpawnTick && tick < maxPatternTicks - 65) {
+                const archetypes = ['hurdle', 'high_pillar', 'double_hop', 'cinder_hurdle', 'cyan_hurdle_overhead']
+                    .filter(t => t !== state.lastType);
+                const chosen = archetypes[Math.floor(Math.random() * archetypes.length)];
+                state.lastType = chosen;
 
-            // Wave 4: Low cyan hurdle on floor (safe standing still) + overhead orange fireball (keep moving)
-            if (tick === 255) {
-                // Low cyan hurdle on floor
-                this.spawnBullet({
-                    type: 'obstacle',
-                    color: 'cyan',
-                    x: box.x + box.width + 10,
-                    y: floorY - 20,
-                    width: 18,
-                    height: 20,
-                    vx: -3.0 * diff,
-                    vy: 0,
-                    damage: 3,
-                    persistent: true
-                });
+                let intervalTicks = 50;
 
-                // Overhead orange fireball requiring soul to remain grounded under it
-                this.spawnBullet({
-                    type: 'circle',
-                    color: 'orange',
-                    x: box.x + box.width + 48,
-                    y: floorY - 54,
-                    vx: -3.0 * diff,
-                    vy: 0,
-                    radius: 5.5,
-                    damage: 3
-                });
+                switch (chosen) {
+                    case 'hurdle': {
+                        // Standard floor hurdle with randomized dimensions and rolling velocity
+                        const h = 18 + Math.floor(Math.random() * 12); // 18 - 29px
+                        const w = 13 + Math.floor(Math.random() * 5);  // 13 - 17px
+                        const speed = (3.0 + Math.random() * 0.5) * diff;
+                        this.spawnBullet({
+                            type: 'obstacle',
+                            color: 'white',
+                            x: box.x + box.width + 10,
+                            y: floorY - h,
+                            width: w,
+                            height: h,
+                            vx: -speed,
+                            vy: 0,
+                            damage: 2,
+                            persistent: true
+                        });
+                        intervalTicks = 45 + Math.floor(Math.random() * 15);
+                        break;
+                    }
+
+                    case 'high_pillar': {
+                        // Monumental volcanic pillar requiring full high jump + warning shake
+                        this.triggerScreenShake(2.0, 3.5, Math.PI);
+                        const h = 38 + Math.floor(Math.random() * 6); // 38 - 43px (jump impulse -7.2 reaches ~61px)
+                        const w = 16 + Math.floor(Math.random() * 5); // 16 - 20px
+                        const speed = (2.9 + Math.random() * 0.4) * diff;
+                        this.spawnBullet({
+                            type: 'obstacle',
+                            color: 'white',
+                            x: box.x + box.width + 10,
+                            y: floorY - h,
+                            width: w,
+                            height: h,
+                            vx: -speed,
+                            vy: 0,
+                            damage: 3,
+                            persistent: true
+                        });
+                        intervalTicks = 62 + Math.floor(Math.random() * 16); // Generous recovery time after high jump
+                        break;
+                    }
+
+                    case 'double_hop': {
+                        // Rhythm double hurdle (two low hurdles spaced closely)
+                        const h1 = 16 + Math.floor(Math.random() * 4); // 16 - 19px
+                        const h2 = 16 + Math.floor(Math.random() * 4);
+                        const w = 13 + Math.floor(Math.random() * 4);
+                        const speed = (3.2 + Math.random() * 0.3) * diff;
+                        const gapTicks = 22 + Math.floor(Math.random() * 5); // 22 - 26 ticks
+
+                        // Spawn first hurdle
+                        this.spawnBullet({
+                            type: 'obstacle',
+                            color: 'white',
+                            x: box.x + box.width + 10,
+                            y: floorY - h1,
+                            width: w,
+                            height: h1,
+                            vx: -speed,
+                            vy: 0,
+                            damage: 2,
+                            persistent: true
+                        });
+
+                        // Queue second hurdle
+                        state.queue.push({
+                            tick: tick + gapTicks,
+                            spawn: (eng, b, fY, d) => {
+                                eng.spawnBullet({
+                                    type: 'obstacle',
+                                    color: 'white',
+                                    x: b.x + b.width + 10,
+                                    y: fY - h2,
+                                    width: w,
+                                    height: h2,
+                                    vx: -speed,
+                                    vy: 0,
+                                    damage: 2,
+                                    persistent: true
+                                });
+                            }
+                        });
+
+                        intervalTicks = 66 + Math.floor(Math.random() * 16);
+                        break;
+                    }
+
+                    case 'cinder_hurdle': {
+                        // Floor hurdle accompanied by an overhead falling ember
+                        const h = 18 + Math.floor(Math.random() * 6); // 18 - 23px
+                        const speed = (3.0 + Math.random() * 0.4) * diff;
+                        this.spawnBullet({
+                            type: 'obstacle',
+                            color: 'white',
+                            x: box.x + box.width + 10,
+                            y: floorY - h,
+                            width: 15,
+                            height: h,
+                            vx: -speed,
+                            vy: 0,
+                            damage: 2,
+                            persistent: true
+                        });
+
+                        // Queue falling cinder right over the hurdle approach corridor
+                        const cinderDelay = 12 + Math.floor(Math.random() * 8);
+                        state.queue.push({
+                            tick: tick + cinderDelay,
+                            spawn: (eng, b, fY, d) => {
+                                const dropX = b.x + b.width * (0.38 + Math.random() * 0.28);
+                                eng.spawnBullet({
+                                    type: 'circle',
+                                    color: 'orange',
+                                    x: dropX,
+                                    y: b.y + 8,
+                                    vx: 0,
+                                    vy: (1.9 + Math.random() * 0.4) * d,
+                                    radius: 4,
+                                    damage: 2
+                                });
+                            }
+                        });
+
+                        intervalTicks = 52 + Math.floor(Math.random() * 14);
+                        break;
+                    }
+
+                    case 'cyan_hurdle_overhead': {
+                        // Cyan floor obstacle (safe standing still) + overhead orange fireball (safe moving / stay low)
+                        const h = 18 + Math.floor(Math.random() * 4); // 18 - 21px
+                        const speed = (2.9 + Math.random() * 0.3) * diff;
+                        this.spawnBullet({
+                            type: 'obstacle',
+                            color: 'cyan',
+                            x: box.x + box.width + 10,
+                            y: floorY - h,
+                            width: 17,
+                            height: h,
+                            vx: -speed,
+                            vy: 0,
+                            damage: 3,
+                            persistent: true
+                        });
+
+                        // Overhead fireball
+                        const fireballOffset = 36 + Math.floor(Math.random() * 20);
+                        this.spawnBullet({
+                            type: 'circle',
+                            color: 'orange',
+                            x: box.x + box.width + fireballOffset,
+                            y: floorY - 54,
+                            vx: -speed,
+                            vy: 0,
+                            radius: 5.5,
+                            damage: 3
+                        });
+
+                        intervalTicks = 56 + Math.floor(Math.random() * 14);
+                        break;
+                    }
+                }
+
+                // Scale interval by difficulty (higher diff = slightly faster succession)
+                const clampedDiff = Math.max(0.8, Math.min(1.3, diff));
+                state.nextSpawnTick = tick + Math.floor(intervalTicks / clampedDiff);
             }
         }
 
@@ -1453,9 +1595,9 @@
         }
 
         /**
-         * Pattern Danmaku Needles: High-speed micro-needles (9.5 - 13.0 px/frame) aimed at Soul.
+         * Pattern Danmaku Needles: High-speed micro-needles (6.8 - 8.8 px/frame) aimed at Soul.
          * Demonstrates and empirically proves Continuous Collision Detection (CCD):
-         * without swept-ray CCD, projectiles moving at 13 px/frame skip clean over a 3px core hitbox.
+         * without swept-ray CCD, projectiles moving at ~7-9 px/frame skip clean over a 3px core hitbox.
          * With CCD, distancePointToSegment reliably intercepts fast needles mid-flight.
          * @param {number} tick
          * @param {number} diff
@@ -1475,7 +1617,7 @@
 
                 for (let i = 0; i < count; i++) {
                     const offsetAngle = aimAngle + (i - (count - 1) / 2) * spread;
-                    const speed = (9.5 + Math.random() * 3.5) * diff; // 9.5 to 13.0 px/frame!
+                    const speed = (6.8 + Math.random() * 2.0) * diff; // 6.8 to 8.8 px/frame (tuned for fair reaction)
 
                     this.spawnBullet({
                         type: 'needle',
@@ -1593,7 +1735,7 @@
                 // 3-needle aimed spread
                 for (let j = -1; j <= 1; j++) {
                     const needleAngle = aimAngle + j * 0.18;
-                    const needleSpeed = (10.0 + Math.random() * 2.5) * diff; // 10.0 - 12.5 px/frame
+                    const needleSpeed = (7.0 + Math.random() * 1.8) * diff; // 7.0 - 8.8 px/frame (tuned for fair reaction)
                     this.spawnBullet({
                         type: 'needle',
                         color: 'white',
