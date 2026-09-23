@@ -28,6 +28,12 @@
      * Pause menu entries (index-stable)
      */
     const PAUSE_MENU_ITEMS = ['RESUME', 'SAVE', 'STATS', 'RETURN TO TITLE'];
+    const DEFAULT_BINDINGS = {
+        up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+        left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'],
+        confirm: ['KeyZ', 'Enter', 'Space'], cancel: ['KeyX', 'ShiftLeft', 'ShiftRight'],
+        menu: ['KeyC', 'ControlLeft', 'ControlRight']
+    };
 
     /**
      * Get Base API URL from environment or global
@@ -133,6 +139,19 @@
                 interact: false, enter: false,
                 keys: {}
             };
+            this.virtualInput = {};
+            this.bindings = Object.assign({}, DEFAULT_BINDINGS);
+            this.reducedDamage = false;
+            this.settingsOpen = false;
+            try {
+                const saved = JSON.parse(localStorage.getItem('flight_game_settings') || '{}');
+                for (const action of Object.keys(DEFAULT_BINDINGS)) {
+                    if (typeof saved.bindings?.[action] === 'string' && /^(Key[A-Z]|Digit[0-9]|Numpad[A-Za-z0-9]+|Arrow(Up|Down|Left|Right)|Enter|Space|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Backspace|Tab|Home|End|Page(Up|Down)|F([1-9]|1[0-2]))$/.test(saved.bindings[action])) {
+                        this.bindings[action] = [saved.bindings[action]];
+                    }
+                }
+                this.reducedDamage = Boolean(saved.reducedDamage);
+            } catch (_) {}
             this.prevInput = {
                 up: false, down: false, left: false, right: false,
                 confirm: false, cancel: false, menu: false,
@@ -241,6 +260,21 @@
 
             window.addEventListener('keydown', this.handleKeyDown, { passive: false });
             window.addEventListener('keyup', this.handleKeyUp, { passive: false });
+            window.addEventListener('game-settings-changed', (event) => {
+                const settings = event.detail || {};
+                if (settings.bindings) {
+                    for (const action of Object.keys(DEFAULT_BINDINGS)) {
+                        if (typeof settings.bindings[action] === 'string') {
+                            this.bindings[action] = [settings.bindings[action]];
+                        }
+                    }
+                }
+                this.reducedDamage = Boolean(settings.reducedDamage);
+                this.applyReducedDamage();
+            });
+            window.addEventListener('game-settings-open', () => { this.settingsOpen = true; });
+            window.addEventListener('game-settings-close', () => { this.settingsOpen = false; });
+            this.applyReducedDamage();
 
             // User gesture audio context unlocking
             window.addEventListener('pointerdown', this.unlockAudio, { once: true });
@@ -275,6 +309,23 @@
             const key = e.key || '';
             this.input.keys[code] = false;
             this.input.keys[key] = false;
+        }
+
+        setVirtualInput(action, pressed) {
+            this.virtualInput[action] = Boolean(pressed);
+        }
+
+        applyReducedDamage() {
+            const engine = this.battle && this.battle.bulletEngine;
+            if (engine) engine.damageMultiplier = this.reducedDamage ? 0.5 : 1;
+        }
+
+        bindingLabel(action) {
+            const code = this.bindings[action] && this.bindings[action][0];
+            if (!code) return action.toUpperCase();
+            if (code.startsWith('Key')) return code.slice(3);
+            if (code.startsWith('Arrow')) return code.slice(5).toUpperCase();
+            return code === 'Space' ? 'SPACE' : code;
         }
 
         /**
@@ -422,16 +473,21 @@
          */
         updateInputState() {
             const k = this.input.keys;
+            const pressed = (action) => Boolean(this.virtualInput[action]) || this.bindings[action].some((code) => {
+                if (k[code]) return true;
+                const key = code.startsWith('Key') ? code.slice(3).toLowerCase() : (code === 'Space' ? ' ' : '');
+                return key !== '' && Boolean(k[key]);
+            });
 
-            this.input.up = Boolean(k.ArrowUp || k.KeyW || k.w || k.W);
-            this.input.down = Boolean(k.ArrowDown || k.KeyS || k.s || k.S);
-            this.input.left = Boolean(k.ArrowLeft || k.KeyA || k.a || k.A);
-            this.input.right = Boolean(k.ArrowRight || k.KeyD || k.d || k.D);
-            this.input.confirm = Boolean(k.KeyZ || k.z || k.Z || k.Enter || k.Space);
-            this.input.interact = Boolean(k.KeyZ || k.z || k.Z);
-            this.input.enter = Boolean(k.Enter);
-            this.input.cancel = Boolean(k.KeyX || k.x || k.X || k.ShiftLeft || k.ShiftRight || k.Shift);
-            this.input.menu = Boolean(k.KeyC || k.c || k.C || k.ControlLeft || k.ControlRight || k.Control);
+            this.input.up = pressed('up');
+            this.input.down = pressed('down');
+            this.input.left = pressed('left');
+            this.input.right = pressed('right');
+            this.input.confirm = pressed('confirm');
+            this.input.interact = pressed('confirm');
+            this.input.enter = this.input.confirm;
+            this.input.cancel = pressed('cancel');
+            this.input.menu = pressed('menu');
             this.input.danmaku = Boolean(k.KeyB || k.b || k.B);
         }
 
@@ -439,6 +495,7 @@
          * Update active game state
          */
         update(dt = FIXED_DT) {
+            if (this.settingsOpen) return;
             this.totalPlaytime += dt;
 
             // Decay the transient HUD notice
@@ -885,19 +942,10 @@
             this.endingTimer = 0;
             this.state = GAME_STATES.ENDING;
 
-            // Submit completed run to backend for leaderboard ranking
-            if (endingSummary && endingSummary.player) {
-                const p = endingSummary.player;
-                this.saveGameToBackend({
-                    player_name: p.name,
-                    lv: p.lv,
-                    hp: p.hp,
-                    room_id: 4,
-                    kills: p.kills,
-                    spares: p.spares,
-                    playtime_seconds: Math.floor(endingSummary.playtimeSeconds || 0),
-                    inventory: p.inventory
-                });
+            // Save the full world snapshot. An ending summary is not a
+            // resumable save and would overwrite the manual slot with partial data.
+            if (this.overworld && typeof this.overworld.performSave === 'function') {
+                this.overworld.performSave();
             }
 
             // Audio for endings
@@ -920,8 +968,7 @@
             if (this.endingTimer > 2.0 && this.input.confirm && !this.prevInput.confirm) {
                 safeAudioChime('bell');
                 this.state = GAME_STATES.TITLE;
-                // The completed run was submitted to the backend — refresh the
-                // slot so CONTINUE is offered immediately without a reload.
+                // Refresh the slot so CONTINUE reflects the ending checkpoint.
                 this.checkExistingSave();
             }
         }
@@ -1020,7 +1067,7 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#555555';
             ctx.font = '13px monospace';
-            ctx.fillText('[Z] Select   [X] Back', 320, 372);
+            ctx.fillText(`[${this.bindingLabel('confirm')}] Select   [${this.bindingLabel('cancel')}] Back`, 320, 372);
         }
 
         /**
@@ -1047,8 +1094,8 @@
                 ctx.fillStyle = '#ffd700';
                 ctx.font = 'bold 16px monospace';
                 const prompt = this.hasLocalAutosave()
-                    ? '[ Press Z / Enter to Load Last Checkpoint ]'
-                    : '[ Press Z / Enter to Return to Title ]';
+                    ? `[ Press ${this.bindingLabel('confirm')} to Load Last Checkpoint ]`
+                    : `[ Press ${this.bindingLabel('confirm')} to Return to Title ]`;
                 ctx.fillText(prompt, 320, 310 + bounce);
             }
         }
@@ -1157,7 +1204,7 @@
             // Controls Prompt Footer
             ctx.fillStyle = '#555555';
             ctx.font = '13px monospace';
-            ctx.fillText('[Z / Enter] Confirm   [↑↓] Select   [B] Danmaku Arena Trial', 320, 455);
+            ctx.fillText(`[${this.bindingLabel('confirm')}] Confirm   [${this.bindingLabel('up')}/${this.bindingLabel('down')}] Select   [B] Danmaku Arena Trial`, 320, 455);
         }
 
         /**
@@ -1279,7 +1326,7 @@
             ctx.font = 'bold 16px monospace';
             ctx.fillStyle = '#ffd700';
             const bounce = Math.sin(this.endingTimer * 6) * 3;
-            ctx.fillText('[ Press Z / Enter to Return to Title ]', 320, 410 + bounce);
+            ctx.fillText(`[ Press ${this.bindingLabel('confirm')} to Return to Title ]`, 320, 410 + bounce);
         }
     }
 

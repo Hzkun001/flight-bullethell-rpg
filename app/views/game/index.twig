@@ -230,6 +230,26 @@
             background: rgba(17,24,39,0.9);
         }
 
+        .top-action-btn.settings-trigger { font: inherit; cursor: pointer; }
+        #game-settings {
+            position: absolute; z-index: 40; top: 3.4rem; right: 0.75rem;
+            width: min(360px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 5rem);
+            overflow: auto; padding: 1rem; color: var(--text);
+            background: rgba(10, 13, 18, 0.97); border: 1px solid var(--blue); border-radius: 6px;
+            box-shadow: 0 8px 32px #000;
+        }
+        #game-settings h2 { color: var(--accent); font-size: 1rem; margin-bottom: 0.8rem; }
+        #game-settings .binding-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0.35rem 0; }
+        #game-settings button, #game-settings label { font: inherit; }
+        #game-settings .bind-button, #game-settings .close-settings {
+            padding: 0.35rem 0.6rem; color: var(--text); background: #172337;
+            border: 1px solid #40516b; border-radius: 4px; cursor: pointer;
+        }
+        #game-settings .bind-button:focus-visible, #game-settings .close-settings:focus-visible,
+        .settings-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        #game-settings .assist-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0; }
+        #settings-status { min-height: 1.2em; color: var(--muted); font-size: 0.75rem; }
+
         /* ── Touch controls — floating overlay, hidden until used ── */
         #touch-controls {
             display: none; /* only for coarse-pointer (touch) devices, see media query */
@@ -364,8 +384,8 @@
             <h1 class="splash-logo">{{ title }}</h1>
             <p class="splash-subtitle">An Adventure Awaits Beyond the Ruins</p>
             <div class="splash-divider"></div>
-            <p class="splash-prompt">▶ Press [Z] or Touch to Begin &nbsp;·&nbsp; [B] Danmaku Trial</p>
-            <p class="splash-hint">Arrows / WASD move &nbsp;·&nbsp; Z confirm &nbsp;·&nbsp; X cancel &nbsp;·&nbsp; C menu &nbsp;·&nbsp; B Danmaku Trial &nbsp;·&nbsp; Esc exit</p>
+            <p class="splash-prompt">▶ Press Confirm or Touch to Begin &nbsp;·&nbsp; [B] Danmaku Trial</p>
+            <p class="splash-hint">Open ⚙ Options to remap controls or reduce bullet damage</p>
             <p class="splash-links">
                 <a href="{{ base_url }}leaderboard" class="splash-btn-leaderboard">🏆 LEADERBOARD</a>
             </p>
@@ -374,27 +394,43 @@
 
     <!-- Quick action bar: Leaderboard & ESC Exit (visible on hover / focus) -->
     <nav class="top-action-bar" aria-label="Game Quick Navigation">
+        <button type="button" id="settings-open" class="top-action-btn settings-trigger">⚙ Options</button>
         <a class="top-action-btn" href="{{ base_url }}leaderboard" title="View Leaderboard">🏆 Leaderboard</a>
         <a class="top-action-btn" href="{{ base_url }}" title="Exit game">ESC · Exit</a>
     </nav>
 
+    <section id="game-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+        <h2 id="settings-title">Game options</h2>
+        <p>Choose an action, then press the key you want to use.</p>
+        <div class="binding-row"><span>Move up</span><button class="bind-button" data-bind="up" type="button"></button></div>
+        <div class="binding-row"><span>Move down</span><button class="bind-button" data-bind="down" type="button"></button></div>
+        <div class="binding-row"><span>Move left</span><button class="bind-button" data-bind="left" type="button"></button></div>
+        <div class="binding-row"><span>Move right</span><button class="bind-button" data-bind="right" type="button"></button></div>
+        <div class="binding-row"><span>Confirm / interact</span><button class="bind-button" data-bind="confirm" type="button"></button></div>
+        <div class="binding-row"><span>Cancel</span><button class="bind-button" data-bind="cancel" type="button"></button></div>
+        <div class="binding-row"><span>Pause menu</span><button class="bind-button" data-bind="menu" type="button"></button></div>
+        <label class="assist-row"><input id="reduced-damage" type="checkbox"> Reduced damage during bullet patterns</label>
+        <p id="settings-status" aria-live="polite"></p>
+        <button type="button" class="close-settings" id="settings-close">Close</button>
+    </section>
+
     <!-- On-screen touch pad (touch devices only, fades in when used) -->
     <div id="touch-controls">
         <div class="d-pad" aria-label="Directional pad">
-            <button type="button" class="dpad-btn dpad-up"    data-key="ArrowUp"    aria-label="Up">▲</button>
-            <button type="button" class="dpad-btn dpad-left"  data-key="ArrowLeft"  aria-label="Left">◀</button>
+            <button type="button" class="dpad-btn dpad-up"    data-action="up"    aria-label="Up">▲</button>
+            <button type="button" class="dpad-btn dpad-left"  data-action="left"  aria-label="Left">◀</button>
             <div class="dpad-center"></div>
-            <button type="button" class="dpad-btn dpad-right" data-key="ArrowRight" aria-label="Right">▶</button>
-            <button type="button" class="dpad-btn dpad-down"  data-key="ArrowDown"  aria-label="Down">▼</button>
+            <button type="button" class="dpad-btn dpad-right" data-action="right" aria-label="Right">▶</button>
+            <button type="button" class="dpad-btn dpad-down"  data-action="down"  aria-label="Down">▼</button>
         </div>
         <div class="action-pad" aria-label="Action buttons">
-            <button type="button" class="action-btn" data-key="KeyZ" aria-label="Confirm">
+            <button type="button" class="action-btn" data-action="confirm" aria-label="Confirm">
                 <span class="btn-key">Z</span><span class="btn-name">Confirm</span>
             </button>
-            <button type="button" class="action-btn" data-key="KeyX" aria-label="Cancel">
+            <button type="button" class="action-btn" data-action="cancel" aria-label="Cancel">
                 <span class="btn-key">X</span><span class="btn-name">Cancel</span>
             </button>
-            <button type="button" class="action-btn" data-key="KeyC" aria-label="Menu">
+            <button type="button" class="action-btn" data-action="menu" aria-label="Menu">
                 <span class="btn-key">C</span><span class="btn-name">Menu</span>
             </button>
         </div>
@@ -438,6 +474,11 @@
         document.addEventListener('keydown', function (e) {
             if (e.code === 'Escape') {
                 e.preventDefault();
+                const settings = document.getElementById('game-settings');
+                if (settings && !settings.hidden) {
+                    document.getElementById('settings-close').click();
+                    return;
+                }
                 window.location.href = "{{ base_url }}";
             }
         });
@@ -453,25 +494,113 @@
         document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') show(); }, { passive: true });
     })();
 
-    // Touch controls → simulate KeyboardEvents for game-engine compatibility
+    // Touch controls feed logical actions so key remapping does not break them.
     (function () {
         const pad = document.getElementById('touch-controls');
         if (!pad) return;
-
-        function triggerKey(code, type) {
-            const key = code.startsWith('Arrow') ? code : code.replace('Key', '').toLowerCase();
-            document.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
-        }
-
-        pad.querySelectorAll('[data-key]').forEach(btn => {
-            const code = btn.getAttribute('data-key');
-            if (!code) return;
-            btn.addEventListener('pointerdown',   e => { e.preventDefault(); btn.classList.add('active');    triggerKey(code, 'keydown'); });
-            btn.addEventListener('pointerup',     e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
-            btn.addEventListener('pointercancel', e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
-            btn.addEventListener('pointerleave',  e => { e.preventDefault(); btn.classList.remove('active'); triggerKey(code, 'keyup'); });
+        pad.querySelectorAll('[data-action]').forEach(btn => {
+            const action = btn.getAttribute('data-action');
+            if (!action) return;
+            const setAction = (pressed) => {
+                if (window.GameMain && typeof window.GameMain.setVirtualInput === 'function') {
+                    window.GameMain.setVirtualInput(action, pressed);
+                }
+            };
+            btn.addEventListener('pointerdown',   e => { e.preventDefault(); btn.classList.add('active'); setAction(true); });
+            btn.addEventListener('pointerup',     e => { e.preventDefault(); btn.classList.remove('active'); setAction(false); });
+            btn.addEventListener('pointercancel', e => { e.preventDefault(); btn.classList.remove('active'); setAction(false); });
+            btn.addEventListener('pointerleave',  e => { e.preventDefault(); btn.classList.remove('active'); setAction(false); });
             btn.addEventListener('contextmenu',   e => e.preventDefault());
         });
+    })();
+
+    // Options persist locally so the game still works on static hosting.
+    (function () {
+        const panel = document.getElementById('game-settings');
+        const status = document.getElementById('settings-status');
+        const defaultLabels = { up: 'Arrow Up / W', down: 'Arrow Down / S', left: 'Arrow Left / A', right: 'Arrow Right / D', confirm: 'Z / Enter / Space', cancel: 'X / Shift', menu: 'C / Ctrl' };
+        const validCode = code => typeof code === 'string' && /^(Key[A-Z]|Digit[0-9]|Numpad[A-Za-z0-9]+|Arrow(Up|Down|Left|Right)|Enter|Space|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Backspace|Tab|Home|End|Page(Up|Down)|F([1-9]|1[0-2]))$/.test(code);
+        const bindings = {};
+        let saved = {};
+        try {
+            saved = JSON.parse(localStorage.getItem('flight_game_settings') || '{}');
+            Object.keys(defaultLabels).forEach(action => {
+                if (validCode(saved.bindings && saved.bindings[action])) bindings[action] = saved.bindings[action];
+            });
+        } catch (_) {}
+
+        const labelFor = code => code.startsWith('Key') ? code.slice(3) : code.replace('Arrow', '');
+        const buttons = [...panel.querySelectorAll('[data-bind]')];
+        buttons.forEach(button => { button.textContent = bindings[button.dataset.bind] ? labelFor(bindings[button.dataset.bind]) : defaultLabels[button.dataset.bind]; });
+        const assist = document.getElementById('reduced-damage');
+        assist.checked = Boolean(saved.reducedDamage);
+
+        const emit = () => window.dispatchEvent(new CustomEvent('game-settings-changed', {
+            detail: { bindings, reducedDamage: assist.checked }
+        }));
+        const persist = () => {
+            try { localStorage.setItem('flight_game_settings', JSON.stringify({ bindings, reducedDamage: assist.checked })); } catch (_) {}
+            emit();
+        };
+
+        document.getElementById('settings-open').addEventListener('click', () => {
+            panel.hidden = false;
+            window.dispatchEvent(new Event('game-settings-open'));
+            document.getElementById('settings-close').focus();
+        });
+        document.getElementById('settings-close').addEventListener('click', () => {
+            panel.hidden = true;
+            window.dispatchEvent(new Event('game-settings-close'));
+            document.getElementById('settings-open').focus();
+        });
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            const focusable = [...panel.querySelectorAll('button, input')];
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+        assist.addEventListener('change', persist);
+
+        let listening = null;
+        buttons.forEach(button => button.addEventListener('click', () => {
+            listening = button.dataset.bind;
+            status.textContent = 'Press a key for ' + button.previousElementSibling.textContent + ' (Escape cancels).';
+        }));
+        document.addEventListener('keydown', event => {
+            if (!listening || event.code === 'Escape') {
+                if (listening && event.code === 'Escape') {
+                    listening = null;
+                    status.textContent = 'Key assignment cancelled.';
+                }
+                return;
+            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!validCode(event.code)) {
+                listening = null;
+                status.textContent = 'That key cannot be assigned.';
+                return;
+            }
+            if (buttons.some(button => button.dataset.bind !== listening && bindings[button.dataset.bind] === event.code)
+                || Object.entries({ up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], confirm: ['KeyZ', 'Enter', 'Space'], cancel: ['KeyX', 'ShiftLeft', 'ShiftRight'], menu: ['KeyC', 'ControlLeft', 'ControlRight'] })
+                    .some(([action, codes]) => action !== listening && codes.includes(event.code) && !bindings[action])) {
+                status.textContent = 'That key is already assigned.';
+                return;
+            }
+            bindings[listening] = event.code;
+            buttons.find(button => button.dataset.bind === listening).textContent = labelFor(event.code);
+            listening = null;
+            status.textContent = 'Controls saved.';
+            persist();
+        });
+        emit();
     })();
 
     // Keep the 4:3 canvas centered & letterboxed inside the fullscreen viewport

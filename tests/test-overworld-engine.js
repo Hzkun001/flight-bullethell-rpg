@@ -571,9 +571,12 @@ test('GameMain top-level state machine transitions and game loop coordination', 
     gm.handleBattleComplete('hopkins', { result: 'won', kills: 1, spares: 0, hp: 18 });
     assert.strictEqual(gm.state, GAME_STATES.OVERWORLD, 'Concluding battle must return state to OVERWORLD');
 
-    // Ending trigger -> transitions to ENDING
+    // Ending trigger -> transitions to ENDING and saves a resumable world snapshot
+    let endingSaveCount = 0;
+    gm.overworld.performSave = () => { endingSaveCount++; };
     gm.handleGameComplete({ route: 'true_pacifist', player: gm.overworld.getPlayerStats(), playtimeSeconds: 120 });
     assert.strictEqual(gm.state, GAME_STATES.ENDING, 'Completing game must transition state to ENDING');
+    assert.strictEqual(endingSaveCount, 1, 'Completing the game must save the full resumable world state');
 
     // Returning to title after ending
     gm.endingTimer = 3.0; // Simulate 3 seconds passed
@@ -1162,5 +1165,4 @@ test('Input disambiguation: KeyZ opens dialogue, Enter advances/skips dialogue, 
 });
 
 console.log(`\nAll ${passedTests} tests passed successfully!`);
-
 
