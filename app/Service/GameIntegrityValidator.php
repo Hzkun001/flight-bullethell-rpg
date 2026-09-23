@@ -89,11 +89,11 @@ class GameIntegrityValidator
             }
         }
 
-        // room_id must fall inside the known room range (1..4).
+        // The overworld currently defines rooms 1 through 11.
         if (isset($data['room_id'])) {
             $roomId = (int) $data['room_id'];
-            if ($roomId < 1 || $roomId > 4) {
-                $errors[] = 'Room id must be between 1 and 4';
+            if ($roomId < 1 || $roomId > 11) {
+                $errors[] = 'Room id must be between 1 and 11';
             }
         }
 

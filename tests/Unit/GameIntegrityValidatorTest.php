@@ -46,6 +46,35 @@ class GameIntegrityValidatorTest extends TestCase
         $this->assertEmpty($result['errors']);
     }
 
+    public function testAcceptsEveryCurrentOverworldRoom(): void
+    {
+        foreach (range(1, 11) as $roomId) {
+            $result = $this->validator->validateSaveState([
+                'player_name' => 'FRISK',
+                'lv' => 1,
+                'hp' => 20,
+                'room_id' => $roomId,
+                'kills' => 0,
+            ]);
+
+            $this->assertTrue($result['valid'], 'Room ' . $roomId . ' should be accepted');
+        }
+    }
+
+    public function testRejectsRoomOutsideCurrentOverworld(): void
+    {
+        $result = $this->validator->validateSaveState([
+            'player_name' => 'FRISK',
+            'lv' => 1,
+            'hp' => 20,
+            'room_id' => 12,
+            'kills' => 0,
+        ]);
+
+        $this->assertFalse($result['valid']);
+        $this->assertContains('Room id must be between 1 and 11', $result['errors']);
+    }
+
     public function testRejectsInconsistentPacifistStats(): void
     {
         $data = [
@@ -198,11 +227,11 @@ class GameIntegrityValidatorTest extends TestCase
             'lv' => 1,
             'hp' => 20,
             'kills' => 0,
-            'room_id' => 9,
+            'room_id' => 12,
         ]);
 
         $this->assertFalse($result['valid']);
-        $this->assertContains('Room id must be between 1 and 4', $result['errors']);
+        $this->assertContains('Room id must be between 1 and 11', $result['errors']);
     }
 
     public function testRejectsMalformedInventory(): void
