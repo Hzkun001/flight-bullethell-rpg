@@ -208,6 +208,9 @@
                     width: 32,
                     height: 32,
                     vx: 40,
+                    vy: 0,
+                    wanderAngle: 0,
+                    state: 'wander',
                     hopTimer: 0,
                     hopVy: 0,
                     isHopping: false,
@@ -225,6 +228,9 @@
                     width: 32,
                     height: 32,
                     vx: -30,
+                    vy: 0,
+                    wanderAngle: Math.PI,
+                    state: 'wander',
                     floatTimer: 0,
                     alive: true,
                     defeated: false,
@@ -257,6 +263,9 @@
                 width: 28,
                 height: 28,
                 vx: -26,
+                vy: 0,
+                wanderAngle: Math.PI * 0.75,
+                state: 'wander',
                 floatTimer: 0,
                 alive: true,
                 defeated: false,
@@ -958,6 +967,10 @@
                     this.monsters.hopkins.y = 230;
                     this.monsters.hopkins.baseY = 230;
                     this.monsters.hopkins.isHopping = false;
+                    this.monsters.hopkins.vx = 40;
+                    this.monsters.hopkins.vy = 0;
+                    this.monsters.hopkins.wanderAngle = 0;
+                    this.monsters.hopkins.state = 'wander';
                 }
                 if (this.monsters.phantasma) {
                     this.monsters.phantasma.alive = true;
@@ -967,6 +980,10 @@
                     this.monsters.phantasma.x = 430;
                     this.monsters.phantasma.y = 260;
                     this.monsters.phantasma.baseY = 260;
+                    this.monsters.phantasma.vx = -30;
+                    this.monsters.phantasma.vy = 0;
+                    this.monsters.phantasma.wanderAngle = Math.PI;
+                    this.monsters.phantasma.state = 'wander';
                 }
             }
 
@@ -985,6 +1002,9 @@
                 this.wisp.x = 500;
                 this.wisp.baseY = 200;
                 this.wisp.vx = -26;
+                this.wisp.vy = 0;
+                this.wisp.wanderAngle = Math.PI * 0.75;
+                this.wisp.state = 'wander';
             }
 
             this.initRooms();
@@ -1288,6 +1308,115 @@
         }
 
         /**
+         * Autonomous Roaming Monster AI (Reynolds Steering Wander + Soft Repulsion + FSM)
+         *
+         * Implements a continuous 2D autonomous steering behavior:
+         * 1. Stochastic Wander: Updates wander angle smoothly via bounded angular perturbation
+         * 2. Obstacle & Boundary Repulsion: Inverse-distance repulsive forces away from boundaries and stone pillars
+         * 3. Entity Behavioral FSM:
+         *    - 'flee' (Hopkins): Reactive escape vector when player approaches within detection radius
+         *    - 'curious' (Phantasma & Lumen Wisp): Soft orbital glide towards player
+         */
+        updateMonsterAutonomousAI(entity, dt, options = {}) {
+            if (!entity || !entity.alive || entity.defeated || entity.spared) return;
+
+            const p = this.player;
+            const bounds = options.bounds || { minX: 80, maxX: 560, minY: 150, maxY: 380 };
+            const obstacles = options.obstacles || [];
+            const baseSpeed = options.speed || 32;
+            const turnSpeed = options.turnSpeed || 3.0;
+            const detectRadius = options.detectRadius || 80;
+            const behavior = options.behavior || 'wander';
+
+            if (entity.wanderAngle === undefined) {
+                entity.wanderAngle = Math.atan2(entity.vy || 0, entity.vx || 1);
+            }
+            if (entity.vx === undefined) entity.vx = 30;
+            if (entity.vy === undefined) entity.vy = 0;
+            if (entity.baseY === undefined) entity.baseY = entity.y;
+
+            // 1. Stochastic Wander Angle perturbation
+            entity.wanderAngle += (Math.random() - 0.5) * turnSpeed * dt * 2.0;
+
+            let targetVx = Math.cos(entity.wanderAngle) * baseSpeed;
+            let targetVy = Math.sin(entity.wanderAngle) * baseSpeed;
+
+            // 2. FSM Player Awareness (Flee vs Curious Seek)
+            const distToPlayer = distance(p.x, p.y, entity.x, entity.baseY);
+            let state = 'wander';
+
+            if (distToPlayer < detectRadius) {
+                if (behavior === 'flee') {
+                    // Nervous Frog: panics and leaps away from the human
+                    state = 'flee';
+                    const fleeAngle = Math.atan2(entity.baseY - p.y, entity.x - p.x);
+                    targetVx = Math.cos(fleeAngle) * (baseSpeed * 1.6);
+                    targetVy = Math.sin(fleeAngle) * (baseSpeed * 1.6);
+                    entity.wanderAngle = fleeAngle;
+                } else if (behavior === 'curious') {
+                    // Melancholic Ghost / Wisp: slowly glides towards / orbits human
+                    state = 'curious';
+                    const approachAngle = Math.atan2(p.y - entity.baseY, p.x - entity.x);
+                    const orbitAngle = approachAngle + 0.4;
+                    targetVx = Math.cos(orbitAngle) * (baseSpeed * 0.7);
+                    targetVy = Math.sin(orbitAngle) * (baseSpeed * 0.7);
+                    entity.wanderAngle = approachAngle;
+                }
+            }
+            entity.state = state;
+
+            // 3. Boundary Repulsion (Soft Wall Avoidance)
+            const margin = 35;
+            const repelStrength = 120;
+
+            if (entity.x < bounds.minX + margin) {
+                const f = (bounds.minX + margin - entity.x) / margin;
+                targetVx += repelStrength * f;
+            } else if (entity.x > bounds.maxX - margin) {
+                const f = (entity.x - (bounds.maxX - margin)) / margin;
+                targetVx -= repelStrength * f;
+            }
+
+            if (entity.baseY < bounds.minY + margin) {
+                const f = (bounds.minY + margin - entity.baseY) / margin;
+                targetVy += repelStrength * f;
+            } else if (entity.baseY > bounds.maxY - margin) {
+                const f = (entity.baseY - (bounds.maxY - margin)) / margin;
+                targetVy -= repelStrength * f;
+            }
+
+            // 4. Solid Obstacle Repulsion (e.g. Stone Pillars)
+            for (let i = 0; i < obstacles.length; i++) {
+                const obs = obstacles[i];
+                const obsCenterX = obs.x + obs.width / 2;
+                const obsCenterY = obs.y + obs.height / 2;
+                const distObs = distance(entity.x, entity.baseY, obsCenterX, obsCenterY);
+                const safeRadius = (Math.max(obs.width, obs.height) / 2) + 26;
+
+                if (distObs < safeRadius && distObs > 0.001) {
+                    const awayX = (entity.x - obsCenterX) / distObs;
+                    const awayY = (entity.baseY - obsCenterY) / distObs;
+                    const force = ((safeRadius - distObs) / safeRadius) * repelStrength * 1.4;
+                    targetVx += awayX * force;
+                    targetVy += awayY * force;
+                }
+            }
+
+            // Smooth steering interpolation (prevents jitter)
+            const steerWeight = Math.min(1.0, dt * 4.0);
+            entity.vx += (targetVx - entity.vx) * steerWeight;
+            entity.vy += (targetVy - entity.vy) * steerWeight;
+
+            // Apply displacement
+            entity.x += entity.vx * dt;
+            entity.baseY += entity.vy * dt;
+
+            // Hard clamp within physical room limits
+            entity.x = Math.max(bounds.minX, Math.min(bounds.maxX, entity.x));
+            entity.baseY = Math.max(bounds.minY, Math.min(bounds.maxY, entity.baseY));
+        }
+
+        /**
          * Update entities, puzzles, and roaming monsters in active room
          */
         updateRoomEntities(input, dt) {
@@ -1418,29 +1547,43 @@
 
             // === ROOM 3: Roaming Monsters ===
             if (this.currentRoomId === 3) {
+                const r3Pillars = [
+                    { x: 170, y: 130, width: 40, height: 60 },
+                    { x: 430, y: 130, width: 40, height: 60 },
+                    { x: 170, y: 310, width: 40, height: 60 },
+                    { x: 430, y: 310, width: 40, height: 60 }
+                ];
+
                 // 1. Hopkins (nervous frog)
                 const hop = this.monsters.hopkins;
                 if (hop.alive && !hop.defeated && !hop.spared) {
-                    // Left-right roaming
-                    hop.x += hop.vx * dt;
-                    if (hop.x < 180) { hop.x = 180; hop.vx = Math.abs(hop.vx); }
-                    if (hop.x > 340) { hop.x = 340; hop.vx = -Math.abs(hop.vx); }
+                    this.updateMonsterAutonomousAI(hop, dt, {
+                        bounds: { minX: 80, maxX: 340, minY: 150, maxY: 380 },
+                        obstacles: r3Pillars,
+                        speed: (hop.state === 'flee') ? 50 : 32,
+                        turnSpeed: 3.5,
+                        detectRadius: 85,
+                        behavior: 'flee'
+                    });
 
-                    // Little periodic hops
+                    // Little periodic hops (accelerates in flee state)
                     hop.hopTimer += dt;
-                    if (hop.hopTimer > 1.8) {
+                    const hopInterval = (hop.state === 'flee') ? 0.9 : 1.8;
+                    if (hop.hopTimer > hopInterval) {
                         hop.hopTimer = 0;
                         hop.isHopping = true;
-                        hop.hopVy = -60;
+                        hop.hopVy = (hop.state === 'flee') ? -80 : -60;
                     }
                     if (hop.isHopping) {
-                        hop.hopVy += 160 * dt;
+                        hop.hopVy += 170 * dt;
                         hop.y += hop.hopVy * dt;
                         if (hop.y >= hop.baseY) {
                             hop.y = hop.baseY;
                             hop.isHopping = false;
                             hop.hopVy = 0;
                         }
+                    } else {
+                        hop.y = hop.baseY;
                     }
 
                     // Touch encounter check (respects post-battle grace period)
@@ -1453,13 +1596,17 @@
                 // 2. Phantasma (melancholic ghost)
                 const ghost = this.monsters.phantasma;
                 if (ghost.alive && !ghost.defeated && !ghost.spared) {
-                    // Floating sine-wave roam
                     ghost.floatTimer += dt * 2.2;
-                    ghost.x += ghost.vx * dt;
-                    ghost.y = ghost.baseY + Math.sin(ghost.floatTimer) * 14;
+                    this.updateMonsterAutonomousAI(ghost, dt, {
+                        bounds: { minX: 340, maxX: 560, minY: 150, maxY: 380 },
+                        obstacles: r3Pillars,
+                        speed: 26,
+                        turnSpeed: 2.2,
+                        detectRadius: 80,
+                        behavior: 'curious'
+                    });
 
-                    if (ghost.x < 370) { ghost.x = 370; ghost.vx = Math.abs(ghost.vx); }
-                    if (ghost.x > 530) { ghost.x = 530; ghost.vx = -Math.abs(ghost.vx); }
+                    ghost.y = ghost.baseY + Math.sin(ghost.floatTimer) * 14;
 
                     // Touch encounter check (respects post-battle grace period)
                     if (this.encounterCooldown <= 0 && distance(p.x, p.y, ghost.x, ghost.y) < 26) {
@@ -1473,13 +1620,17 @@
             if (this.currentRoomId === 6) {
                 const wisp = this.wisp;
                 if (wisp.alive && !wisp.defeated && !wisp.spared) {
-                    // Slow sine-wave drift
                     wisp.floatTimer += dt * 1.6;
-                    wisp.x += wisp.vx * dt;
-                    wisp.y = wisp.baseY + Math.sin(wisp.floatTimer) * 18;
+                    this.updateMonsterAutonomousAI(wisp, dt, {
+                        bounds: { minX: 140, maxX: 540, minY: 150, maxY: 380 },
+                        obstacles: [],
+                        speed: 24,
+                        turnSpeed: 2.5,
+                        detectRadius: 70,
+                        behavior: 'curious'
+                    });
 
-                    if (wisp.x < 180) { wisp.x = 180; wisp.vx = Math.abs(wisp.vx); }
-                    if (wisp.x > 520) { wisp.x = 520; wisp.vx = -Math.abs(wisp.vx); }
+                    wisp.y = wisp.baseY + Math.sin(wisp.floatTimer) * 18;
 
                     if (this.encounterCooldown <= 0 && distance(p.x, p.y, wisp.x, wisp.y) < 26) {
                         this.triggerEncounter('wisp');

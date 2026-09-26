@@ -1164,5 +1164,43 @@ test('Input disambiguation: KeyZ opens dialogue, Enter advances/skips dialogue, 
     assert.strictEqual(ow.state, OVERWORLD_STATES.EXPLORING, 'Enter after dialogue finishes MUST NOT re-open dialogue');
 });
 
+// Test 31: Autonomous steering wander, FSM awareness, and obstacle repulsion
+test('Autonomous steering wander and obstacle repulsion for dungeon roaming monsters', () => {
+    const ow = new OverworldEngine();
+    ow.currentRoomId = 3;
+
+    const hop = ow.monsters.hopkins;
+    const ghost = ow.monsters.phantasma;
+
+    // Verify initial autonomous steering fields
+    assert.strictEqual(typeof hop.wanderAngle, 'number', 'Hopkins should have a numeric wanderAngle');
+    assert.strictEqual(hop.state, 'wander', 'Hopkins starts in wander state');
+    assert.strictEqual(ghost.state, 'wander', 'Phantasma starts in wander state');
+
+    // Simulate several frames without player in proximity: entities wander within bounds
+    for (let i = 0; i < 20; i++) {
+        ow.player.x = 20; // far away
+        ow.player.y = 20;
+        ow.update({}, 0.05);
+    }
+    assert.ok(hop.x >= 80 && hop.x <= 340, `Hopkins x (${hop.x}) clamped in bounds [80, 340]`);
+    assert.ok(hop.baseY >= 150 && hop.baseY <= 380, `Hopkins baseY (${hop.baseY}) clamped in bounds [150, 380]`);
+    assert.ok(ghost.x >= 340 && ghost.x <= 560, `Ghost x (${ghost.x}) clamped in bounds [340, 560]`);
+    assert.ok(ghost.baseY >= 150 && ghost.baseY <= 380, `Ghost baseY (${ghost.baseY}) clamped in bounds [150, 380]`);
+
+    // Place player near Hopkins (within detection radius of 85): Hopkins should enter 'flee' state
+    ow.player.x = hop.x - 40;
+    ow.player.y = hop.baseY;
+    ow.encounterCooldown = 2.0; // avoid triggering battle during AI check
+    ow.update({}, 0.05);
+    assert.strictEqual(hop.state, 'flee', 'Hopkins enters flee state when player is nearby');
+
+    // Place player near Phantasma (within detection radius of 80): Phantasma should enter 'curious' state
+    ow.player.x = ghost.x - 30;
+    ow.player.y = ghost.baseY;
+    ow.update({}, 0.05);
+    assert.strictEqual(ghost.state, 'curious', 'Phantasma enters curious state when player is nearby');
+});
+
 console.log(`\nAll ${passedTests} tests passed successfully!`);
 
