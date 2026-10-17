@@ -4,7 +4,9 @@
  */
 
 const { performance } = require('perf_hooks');
+const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 // Load Modules
@@ -20,14 +22,18 @@ console.log('===================================================================
 // -----------------------------------------------------------------------------
 console.log('--- 1. BENCHMARK KINERJA DANMAKU & DETEKSI TABRAKAN PELURU (BULLET ENGINE) ---');
 const bulletCounts = [20, 50, 100, 200, 500];
-const ITERATIONS = 120; // 120 frames (~2 seconds of game simulation)
+const WARMUP_ITERATIONS = 30;
+const ITERATIONS = 120;
+const REPETITIONS = 15;
 
-console.log('| Jumlah Peluru | Total Frame | Waktu Eksekusi (ms) | Rata-rata Frame Time (ms) | Estimasi Throughput FPS | Status Budget 16.6ms |');
-console.log('|:-------------:|:-----------:|:-------------------:|:-------------------------:|:-----------------------:|:--------------------:|');
+console.log(`Runtime: ${process.version} | ${os.type()} ${os.release()} ${process.arch} | ${os.cpus()[0].model}`);
+console.log(`Pemanasan: ${WARMUP_ITERATIONS} update | Pengukuran: ${ITERATIONS} update × ${REPETITIONS} ulangan`);
+console.log('| Jumlah Peluru | Ulangan | Median waktu/update (ms) | Rentang min–maks (ms) |');
+console.log('|:-------------:|:-------:|:-----------------------:|:---------------------:|');
 
 const bulletResults = [];
 
-bulletCounts.forEach(count => {
+function createBulletEngine(count) {
     const engine = new BulletEngine();
     engine.box.x = 200;
     engine.box.y = 200;
@@ -42,29 +48,42 @@ bulletCounts.forEach(count => {
         engine.spawnBullet({
             x: 320 + Math.cos(angle) * 80,
             y: 300 + Math.sin(angle) * 80,
-            vx: Math.cos(angle) * 2,
-            vy: Math.sin(angle) * 2,
+            vx: 0,
+            vy: 0,
             radius: 4,
             damage: 3,
             type: 'circle',
             color: 'white'
         });
     }
+    return engine;
+}
 
-    const t0 = performance.now();
-    for (let frame = 0; frame < ITERATIONS; frame++) {
-        engine.update({}, 0.016); // 16ms delta
+bulletCounts.forEach(count => {
+    const samples = [];
+    for (let repetition = 0; repetition < REPETITIONS; repetition++) {
+        const engine = createBulletEngine(count);
+        for (let frame = 0; frame < WARMUP_ITERATIONS; frame++) {
+            engine.update({}, 1 / 60);
+        }
+        assert.strictEqual(engine.bullets.length, count, 'warm-up must retain all benchmark projectiles');
+
+        const t0 = performance.now();
+        for (let frame = 0; frame < ITERATIONS; frame++) {
+            engine.update({}, 1 / 60);
+        }
+        samples.push((performance.now() - t0) / ITERATIONS);
+        assert.strictEqual(engine.bullets.length, count, 'measurement must retain all benchmark projectiles');
     }
-    const t1 = performance.now();
 
-    const totalTime = t1 - t0;
-    const avgFrameTime = totalTime / ITERATIONS;
-    const estimatedFps = Math.min(60, 1000 / avgFrameTime);
-    const budgetPassed = avgFrameTime <= 16.66 ? 'MEMENUHI (<16.6ms)' : 'MELEBIHI';
+    const sorted = samples.slice().sort((a, b) => a - b);
+    const medianMs = sorted[Math.floor(sorted.length / 2)];
+    const minMs = sorted[0];
+    const maxMs = sorted[sorted.length - 1];
 
-    bulletResults.push({ count, avgFrameTime, estimatedFps, budgetPassed });
+    bulletResults.push({ count, medianMs, minMs, maxMs });
 
-    console.log(`| ${String(count).padEnd(13)} | ${String(ITERATIONS).padEnd(11)} | ${totalTime.toFixed(3).padEnd(19)} | ${avgFrameTime.toFixed(4).padEnd(25)} | ${estimatedFps.toFixed(1).padEnd(23)} | ${budgetPassed.padEnd(20)} |`);
+    console.log(`| ${String(count).padEnd(13)} | ${String(REPETITIONS).padEnd(7)} | ${medianMs.toFixed(4).padEnd(23)} | ${minMs.toFixed(4)}–${maxMs.toFixed(4)} |`);
 });
 
 console.log('\n');
@@ -119,5 +138,5 @@ console.log(`| Web Audio API Sintesis   | ${synthSizeKb.toFixed(2)} KB          
 console.log(`| File Konvensional (.MP3) | ~${(estimatedMp3SizeKb / 1024).toFixed(1)} MB (12,288 KB)    | 16 Media Files                     | ~9.83 detik                               | Baseline (0%)       |`);
 
 console.log('\n================================================================================');
-console.log('HASIL BENCHMARK SELESAI — Data di atas dapat langsung disalin ke Naskah Jurnal!');
+console.log('HASIL BENCHMARK SELESAI');
 console.log('================================================================================\n');

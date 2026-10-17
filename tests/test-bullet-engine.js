@@ -29,7 +29,7 @@ console.log('=== RUNNING BULLET ENGINE & DANMAKU CCD TEST SUITE ===\n');
 // -----------------------------------------------------------------------------
 // Test 1: Continuous Collision Detection (CCD) Eliminates High-Speed Tunneling
 // -----------------------------------------------------------------------------
-test('CCD Swept-Ray eliminates projectile tunneling at high speed (14 px/frame)', () => {
+test('CCD swept segment detects a 60 px projectile path crossing the player', () => {
     const engine = new BulletEngine();
     engine.box = { x: 100, y: 100, width: 400, height: 300, borderWidth: 4 };
     engine.player.x = 320;
@@ -39,17 +39,15 @@ test('CCD Swept-Ray eliminates projectile tunneling at high speed (14 px/frame)'
     engine.player.coreRadius = 3;
     engine.hp = 20;
 
-    // Bullet starts at x=305, moving at vx=15 px/frame to x=320 -> x=335.
-    // In discrete collision detection, at tick 0 bullet is at 305 (dist = 15 > 3+2=5).
-    // At tick 1, bullet is at 335 (dist = 15 > 5).
-    // Without CCD, the projectile completely skips over the 3px core hitbox (tunneling bug).
-    // With swept-ray CCD (distancePointToSegment), the swept segment [305, 335] intersects (320, 200) at dist=0!
+    // The collision update advances this projectile 30 px. The test positions it at x=335 first,
+    // so the detector evaluates the swept segment from prevX=305 to the resulting x=365 (60 px).
+    // Both endpoints are outside the 5 px core threshold, while the segment crosses the player.
     engine.spawnBullet({
         type: 'needle',
         color: 'white',
         x: 305,
         y: 200,
-        vx: 30, // 30 px/frame!
+        vx: 30,
         vy: 0,
         radius: 2,
         damage: 5
@@ -59,7 +57,7 @@ test('CCD Swept-Ray eliminates projectile tunneling at high speed (14 px/frame)'
     const b = engine.bullets[0];
     b.prevX = 305;
     b.prevY = 200;
-    b.x = 335; // Moved across player in a single frame
+    b.x = 335; // Staged position; the collision update advances it to x=365.
 
     // Update collisions
     engine.updateProjectilesAndCollisions(0.016);
@@ -118,6 +116,30 @@ test('Dual-Layer Hitbox: Graze sensor awards DP without damage, Core takes damag
 
     assert.strictEqual(engine.stats.hitsTaken, 1, 'Core contact must register hit');
     assert.strictEqual(engine.hp, 16, 'HP must be deducted (20 - 4 = 16)');
+});
+
+test('CCD handles a zero-length projectile segment at the core', () => {
+    const engine = new BulletEngine();
+    engine.player.x = 320;
+    engine.player.y = 250;
+    engine.hp = 20;
+    engine.iframeTimer = 0;
+
+    engine.spawnBullet({
+        type: 'circle',
+        color: 'white',
+        x: 320,
+        y: 250,
+        vx: 0,
+        vy: 0,
+        radius: 2,
+        damage: 5
+    });
+
+    engine.updateProjectilesAndCollisions(1 / 60);
+
+    assert.strictEqual(engine.stats.hitsTaken, 1, 'Zero-length segment must still detect core contact');
+    assert.strictEqual(engine.hp, 15, 'Core contact must apply projectile damage');
 });
 
 // -----------------------------------------------------------------------------

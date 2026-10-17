@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Legacy DOCX generator for the superseded draft; do not run for submission."""
+
 import zipfile
 import os
 import shutil
@@ -981,4 +983,7 @@ def build_article_docx():
     print(f"Clean rebuild complete: {OUTPUT_DOCX}")
 
 if __name__ == "__main__":
-    build_article_docx()
+    raise SystemExit(
+        "This generator contains the superseded draft and is disabled to protect the current article. "
+        "Rewrite it to read docs/NASKAH-JURNAL-CCD-BULLET-HELL.md before using it again."
+    )
