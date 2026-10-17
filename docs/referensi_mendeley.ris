@@ -1,0 +1,231 @@
+TY  - JOUR
+TI  - Collision detection in 2D games
+AU  - Mileff, Peter
+JO  - Production Systems and Information Engineering
+VL  - 11
+IS  - 3
+SP  - 12
+EP  - 31
+PY  - 2023
+DO  - 10.32968/psaie.2023.3.2
+ER  - 
+
+TY  - JOUR
+TI  - Implicit swept volume SDF: Enabling continuous collision-free trajectory generation for arbitrary shapes
+AU  - Wang, J.
+JO  - ACM Transactions on Graphics
+VL  - 43
+IS  - 4
+SP  - 110
+PY  - 2024
+DO  - 10.1145/3658181
+ER  - 
+
+TY  - JOUR
+TI  - Fast and exact root parity for continuous collision detection
+AU  - Wang, B.
+JO  - Computer Graphics Forum
+VL  - 41
+IS  - 2
+SP  - 355
+EP  - 363
+PY  - 2022
+DO  - 10.1111/cgf.14479
+ER  - 
+
+TY  - JOUR
+TI  - Linear dynamic separating axis algorithm for continuous collision detection
+AU  - Zhang, R.
+JO  - Journal of Computer-Aided Design & Computer Graphics
+VL  - 36
+IS  - 10
+SP  - 1647
+EP  - 1652
+PY  - 2024
+DO  - 10.3724/SP.J.1089.2024.20070
+ER  - 
+
+TY  - BOOK
+TI  - Real-Time Collision Detection
+AU  - Ericson, Christer
+PB  - Morgan Kaufmann
+CY  - San Francisco, CA
+PY  - 2004
+ER  - 
+
+TY  - JOUR
+TI  - Application of collision detection in Arjuna's Adventure game
+AU  - Pahruddin, P.
+AU  - Lailiyah, S.
+AU  - Setiawan, D. A.
+JO  - TEPIAN
+VL  - 4
+IS  - 1
+SP  - 45
+EP  - 51
+PY  - 2023
+DO  - 10.51967/tepian.v4i1.2232
+ER  - 
+
+TY  - JOUR
+TI  - Development of the 3D game ‘Lavender’s Warmth’ using the collision detection method
+AU  - Nayottama, N. A.
+AU  - Wahyuni, F. S.
+AU  - Zahro, H. Z.
+JO  - Jurnal Informatika dan Sains
+VL  - 8
+IS  - 2
+SP  - 246
+EP  - 252
+PY  - 2025
+DO  - 10.31326/jisa.v8i2.2558
+ER  - 
+
+TY  - JOUR
+TI  - Game development ‘Kill Corona Virus’ for education about vaccination using finite state machine and collision detection
+AU  - Andi
+JO  - KINETIK: Game Technology, Information System, Computer Network, Computing, Electronics, and Control
+VL  - 7
+IS  - 4
+SP  - 317
+EP  - 326
+PY  - 2022
+DO  - 10.22219/kinetik.v7i4.1470
+ER  - 
+
+TY  - JOUR
+TI  - Implementasi algoritma collision detection dan A* (A Star) pada non-player character game World of New Normal
+AU  - Yohanes, D. N.
+AU  - Rochmawati, N.
+JO  - Journal of Informatics and Computer Science
+VL  - 3
+IS  - 3
+SP  - 322
+EP  - 333
+PY  - 2022
+DO  - 10.26740/jinacs.v3n03.p322-333
+ER  - 
+
+TY  - JOUR
+TI  - Permainan Monster Defence dengan metode collision detection dan boids sebagai media edukasi pengenalan warna bagi anak-anak
+AU  - Chandra
+JO  - Jurnal Armada Informatika
+VL  - 8
+IS  - 1
+SP  - 1
+EP  - 7
+PY  - 2024
+DO  - 10.36520/jai.v8i1.94
+ER  - 
+
+TY  - JOUR
+TI  - Pengembangan game Up 2 Down Birdie melalui integrasi algoritma Circle Collision Detection menggunakan platform Scratch
+AU  - Ardiansyah, F.
+JO  - JATI: Jurnal Mahasiswa Teknik Informatika
+VL  - 10
+IS  - 3
+SP  - 4353
+EP  - 4358
+PY  - 2026
+DO  - 10.36040/jati.v10i3.18028
+ER  - 
+
+TY  - JOUR
+TI  - ARGo: Augmented reality-based mobile Go stone collision game
+AU  - Lee, D.
+JO  - Virtual Reality
+VL  - 28
+SP  - 37
+PY  - 2024
+DO  - 10.1007/s10055-023-00919-4
+ER  - 
+
+TY  - JOUR
+TI  - Penerapan finite state machine pada Alpha Utopia menggunakan metode Game Development Life Cycle
+AU  - Fatimah, D. D. S.
+AU  - Satria, E.
+AU  - Hermawan, F.
+JO  - Jurnal Algoritma
+VL  - 20
+IS  - 1
+SP  - 120
+EP  - 128
+PY  - 2023
+DO  - 10.33364/algoritma/v.20-1.1269
+ER  - 
+
+TY  - JOUR
+TI  - Implementasi Game Development Life Cycle dalam pembuatan game Buana Ruh
+AU  - Fauzy, S. R.
+AU  - Asriyanik
+AU  - Azzahra, F. F.
+JO  - Indexia
+VL  - 5
+IS  - 1
+SP  - 19
+EP  - 34
+PY  - 2023
+DO  - 10.30587/indexia.v5i01.5215
+ER  - 
+
+TY  - JOUR
+TI  - Utilizing Game Development Life Cycle method to develop an educational game for basic mathematics using Unity 2D game engine
+AU  - Widjaja, J. A.
+JO  - International Journal of Computer Science and Information Technology
+VL  - 1
+IS  - 1
+SP  - 20
+EP  - 30
+PY  - 2024
+DO  - 10.55123/ijisit.v1i1.6
+ER  - 
+
+TY  - JOUR
+TI  - Perancangan game FPP Mountain Climbing Life Simulation menggunakan metode GDLC
+AU  - Micheal, M.
+AU  - Simanjuntak, F.
+JO  - Computer Based Information System Journal
+VL  - 12
+IS  - 1
+SP  - 1
+EP  - 11
+PY  - 2024
+DO  - 10.33884/cbis.v12i1.8167
+ER  - 
+
+TY  - JOUR
+TI  - Rancang bangun game Aim Trainer untuk pemain game FPS menggunakan game engine Unity
+AU  - Giandhani, M. R.
+AU  - Elsen, R.
+JO  - Jurnal Algoritma
+VL  - 22
+IS  - 1
+SP  - 434
+EP  - 446
+PY  - 2025
+DO  - 10.33364/algoritma/v.22-1.1725
+ER  - 
+
+TY  - ELEC
+TI  - Fix Your Timestep!
+AU  - Fiedler, Glenn
+JO  - Gaffer on Games
+PY  - 2004
+UR  - https://gafferongames.com/post/fix_your_timestep/
+ER  - 
+
+TY  - ELEC
+TI  - Performance measurement APIs
+AU  - Node.js contributors
+JO  - Node.js v24.21.0 Documentation
+PY  - 2026
+UR  - https://nodejs.org/download/release/v24.21.0/docs/api/perf_hooks.html
+ER  - 
+
+TY  - ELEC
+TI  - OS and Process APIs
+AU  - Node.js contributors
+JO  - Node.js v24.21.0 Documentation
+PY  - 2026
+UR  - https://nodejs.org/download/release/v24.21.0/docs/api/os.html
+ER  - 
