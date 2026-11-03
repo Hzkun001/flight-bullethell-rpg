@@ -1,0 +1,459 @@
+{
+  "executedAt": "2026-11-03T10:18:50.158Z",
+  "revision": "018e3bd9714da342b7af423bce9e05ba01536bca",
+  "node": "v24.21.0",
+  "platform": "linux",
+  "arch": "x64",
+  "metrics": [
+    "hitsTaken",
+    "HP (awal 20)",
+    "grazeCount",
+    "DP (awal 0)"
+  ],
+  "note": "Expected memakai kontak geometris selama interval, termasuk kontak pada t=0. BATASAN berarti tidak memenuhi kriteria CCD dua objek bergerak; bukan hasil lulus.",
+  "passed": 15,
+  "limitations": 2,
+  "results": [
+    {
+      "id": "F01",
+      "name": "Sapuan horizontal 60 px",
+      "a": [
+        305,
+        250
+      ],
+      "b": [
+        365,
+        250
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F02",
+      "name": "Graze d=10",
+      "a": [
+        330,
+        250
+      ],
+      "b": [
+        330,
+        250
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F03",
+      "name": "Inti d=2",
+      "a": [
+        322,
+        250
+      ],
+      "b": [
+        322,
+        250
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F04",
+      "name": "Segmen nol di pusat",
+      "a": [
+        320,
+        250
+      ],
+      "b": [
+        320,
+        250
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F05",
+      "name": "Sapuan batas d=4.99",
+      "a": [
+        290,
+        254.99
+      ],
+      "b": [
+        350,
+        254.99
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F06",
+      "name": "Sapuan batas d=5",
+      "a": [
+        290,
+        255
+      ],
+      "b": [
+        350,
+        255
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F07",
+      "name": "Sapuan batas d=5.01",
+      "a": [
+        290,
+        255.01
+      ],
+      "b": [
+        350,
+        255.01
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F08",
+      "name": "Sapuan batas d=15.99",
+      "a": [
+        290,
+        265.99
+      ],
+      "b": [
+        350,
+        265.99
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F09",
+      "name": "Sapuan batas d=16",
+      "a": [
+        290,
+        266
+      ],
+      "b": [
+        350,
+        266
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F10",
+      "name": "Sapuan batas d=16.01",
+      "a": [
+        290,
+        266.01
+      ],
+      "b": [
+        350,
+        266.01
+      ],
+      "expected": [
+        0,
+        20,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        20,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F11",
+      "name": "Diagonal melintasi pusat",
+      "a": [
+        290,
+        220
+      ],
+      "b": [
+        350,
+        280
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F12",
+      "name": "Diagonal pada zona graze",
+      "a": [
+        290,
+        230
+      ],
+      "b": [
+        350,
+        290
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F13",
+      "name": "Lintasan meleset d=30",
+      "a": [
+        290,
+        280
+      ],
+      "b": [
+        350,
+        280
+      ],
+      "expected": [
+        0,
+        20,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        20,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F14",
+      "name": "Pemain bergerak masuk inti",
+      "a": [
+        328,
+        250
+      ],
+      "b": [
+        328,
+        250
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "moving": true,
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "LULUS"
+    },
+    {
+      "id": "F15",
+      "name": "Pemain dan proyektil bergerak sejajar",
+      "a": [
+        326,
+        250
+      ],
+      "b": [
+        329.2,
+        250
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "moving": true,
+      "knownActual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "actual": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "status": "BATASAN"
+    },
+    {
+      "id": "F16",
+      "name": "Pemain meninggalkan kontak awal",
+      "a": [
+        315,
+        250
+      ],
+      "b": [
+        315,
+        250
+      ],
+      "expected": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "moving": true,
+      "knownActual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "BATASAN"
+    },
+    {
+      "id": "F17",
+      "name": "Graze tidak berulang untuk proyektil sama",
+      "a": [
+        330,
+        250
+      ],
+      "b": [
+        330,
+        250
+      ],
+      "expected": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "repeat": true,
+      "actual": [
+        0,
+        20,
+        1,
+        2.5
+      ],
+      "status": "LULUS"
+    }
+  ]
+}

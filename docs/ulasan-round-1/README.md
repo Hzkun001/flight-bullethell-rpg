@@ -1,0 +1,59 @@
+# Ulasan pertama — Jurnal Algoritma
+
+Status: **DRAF, belum siap dikirim ke OJS**. Folder ini memisahkan pekerjaan
+tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
+
+## Berkas
+
+- `naskah-dengan-komentar.docx`: salinan persis DOCX reviewer.
+- `naskah-revisi-DRAF.docx`: revisi format, abstrak, metode, tabel hasil,
+  pembahasan, dan kesimpulan; memuat penanda konfirmasi jumlah penguji.
+- `naskah-revisi-teks.md`: salinan teks untuk memudahkan peninjauan;
+  format cetak dan huruf miring mengacu pada DOCX.
+- `tanggapan-reviewer.md`: tanggapan per butir, termasuk komentar dalam DOCX.
+- `komentar-docx.md`: lima komentar internal yang diekstrak dari DOCX sumber.
+- `uji-tambahan.js` dan `hasil-uji.json`: pengujian tahap ulasan dan hasil aktual.
+- `gambar/`: dua diagram dari sumber SVG, diekspor ulang menjadi 2400 × 1300
+  piksel dan dimasukkan ke DOCX. Koordinat Gambar 1 disesuaikan dengan F01.
+
+## Yang harus diselesaikan sebelum pengiriman
+
+1. Konfirmasi jumlah orang dan peran dalam pengujian awal. Cari penanda
+   `[PERLU KONFIRMASI PENULIS: ...]` pada subbab 2.3, lalu isi berdasarkan
+   pelaksanaan sebenarnya. Jumlah kasus otomatis bukan jumlah partisipan.
+2. Buka DOCX di Word/LibreOffice untuk memeriksa pemenggalan halaman, tabel
+   panjang, persamaan, dan keterbacaan gambar. `keep_with_next` telah
+   diterapkan pada judul dan paragraf kosong di antara judul dan isi,
+   tetapi tata letak cetak belum diverifikasi secara visual.
+3. Tangkapan layar Gambar 3–4 masih 640 × 480 piksel pada lebar 5,4 inci
+   (sekitar 119 ppi). Ambil ulang dari aplikasi pada resolusi lebih tinggi
+   bila diwajibkan editor; pembesaran bitmap tidak menambah detail.
+4. Finalkan tanggapan reviewer setelah konfirmasi di atas. Dua kasus gerak
+   relatif masih tidak memenuhi kriteria dan harus tetap dilaporkan.
+
+## Bukti pengujian
+
+Jalankan dari root repositori:
+
+```bash
+node docs/ulasan-round-1/uji-tambahan.js
+node tests/test-bullet-engine.js
+node tests/test-overworld-engine.js
+```
+
+Keluaran pengujian tambahan mencatat commit aplikasi, runtime, waktu eksekusi,
+koordinat, hasil harapan, dan hasil aktual. Matriks nilai adalah
+`[jumlah tabrakan, HP akhir, jumlah graze, DP akhir]`; HP awal 20, DP awal 0.
+Semua proyektil putih, radius 2, damage 4. Terdapat 17 kasus: 15 lulus dan
+2 berstatus `BATASAN` terhadap kriteria kontak geometris selama interval.
+Skrip keluar sukses bila hasil lulus dan dua keterbatasan yang didokumentasikan
+sesuai observasi; ini **bukan** bukti bahwa 17 kasus memenuhi kriteria fisika.
+
+F15 mempertahankan jarak relatif 6 piksel tetapi mesin menghasilkan hit.
+F16 menyentuh inti pada awal interval tetapi mesin hanya menghasilkan graze.
+F14–F16 memakai `stepPhysics` dengan gerak kanan bawaan 3,2 piksel per langkah.
+Pengujian ini mendokumentasikan implementasi saat ini; algoritma aplikasi
+tidak diubah. Tidak ada klaim uji pengguna atau uji ketahanan menyeluruh.
+
+Angka benchmark tetap berasal dari naskah awal. Benchmark tidak diukur ulang;
+hasil tambahan tahap ulasan tidak boleh disebut pengukuran historis tersebut.
