@@ -63,10 +63,12 @@ Skrip menggunakan persiapan dan pengujian yang sama dengan pemeriksaan
 browser sebelumnya. Semua konteks/sesi ditutup setelah tiap konfigurasi.
 Hash mesin yang dimuat browser dicocokkan dengan berkas sumber lokal.
 
-## Batas yang belum diuji
+## Batas cakupan pengujian
 
-- **HP/tablet/komputer fisik kedua belum diuji.** ADB kosong; informasi
-  perangkat yang dapat dihubungkan masih diminta kepada penulis.
+- **Cakupan ditetapkan pada satu komputer fisik**, sesuai keputusan penulis
+  pada 4 November 2026. HP/tablet/komputer kedua tidak diuji dan tidak lagi
+  menjadi pekerjaan tertunda. Reviewer meminta variasi skenario tanpa
+  menetapkan jumlah perangkat.
 - Semua konfigurasi memakai satu OS/CPU. Mengubah viewport, DPR atau user
   agent tidak menggantikan perangkat keras lain.
 - Handler pointer virtual diperiksa dengan kejadian sintetis. Runtime

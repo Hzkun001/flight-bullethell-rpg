@@ -100,8 +100,9 @@ bukan bukti ketahanan terhadap seluruh variasi permainan.
   tabel lama disimpan terpisah sebagai `validasi-lanjutan/benchmark-historis.json`.
 - **Lintas mesin peramban selesai:** Chromium, Firefox, dan WebKit pada
   enam viewport; 306 eksekusi dari 17 skenario yang sama, seluruhnya lulus.
-- **Perangkat fisik tambahan belum diuji:** semua konfigurasi berjalan
-  pada satu komputer Linux. Emulasi tidak dihitung sebagai Android/iOS nyata.
+- **Cakupan perangkat ditetapkan pada satu komputer Linux oleh penulis.**
+  Tidak ada pekerjaan perangkat kedua yang tertunda. Emulasi tidak dihitung
+  sebagai Android/iOS nyata; hasil tidak digeneralisasi ke perangkat lain.
 - **Audit 20 referensi selesai** untuk keberadaan, metadata dan relevansi
   sitiran. Koreksi disinkronkan ke naskah, BibTeX dan RIS. Empat varian
   ejaan/urutan penulis dicatat; pembatasan akses sumber dilaporkan.
