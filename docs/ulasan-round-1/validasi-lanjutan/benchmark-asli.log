@@ -1,0 +1,31 @@
+================================================================================
+       EMPIRICAL PERFORMANCE BENCHMARK — UNDERTALE: THE SUNKEN RUINS
+================================================================================
+
+--- 1. BENCHMARK KINERJA DANMAKU & DETEKSI TABRAKAN PELURU (BULLET ENGINE) ---
+Runtime: v24.21.0 | Linux 7.2.9-arch1-1 x64 | Intel(R) Core(TM) i3-1005G1 CPU @ 1.20GHz
+Pemanasan: 30 update | Pengukuran: 120 update × 15 ulangan
+| Jumlah Peluru | Ulangan | Median waktu/update (ms) | Rentang min–maks (ms) |
+|:-------------:|:-------:|:-----------------------:|:---------------------:|
+| 20            | 15      | 0.0029                  | 0.0015–0.0216 |
+| 50            | 15      | 0.0019                  | 0.0015–0.0064 |
+| 100           | 15      | 0.0035                  | 0.0030–0.0090 |
+| 200           | 15      | 0.0053                  | 0.0041–0.0090 |
+| 500           | 15      | 0.0164                  | 0.0129–0.0268 |
+
+
+--- 2. BENCHMARK EFISIENSI STATE PERSISTENCE (SERIALIZE & DESERIALIZE) ---
+- Ukuran Payload Save Lengkap (Nested State): 1454 Bytes (~1.42 KB)
+- Pengujian 1000 kali Operasi Serialize: Total 1.15 ms | Rata-rata: 0.0012 ms/op
+- Pengujian 1000 kali Operasi Deserialize: Total 3.95 ms | Rata-rata: 0.0039 ms/op
+- Throughput Operasi State: 867784 serialize/detik dan 253212 deserialize/detik.
+
+--- 3. ANALISIS PERBANDINGAN EFISIENSI ASET MULTIMEDIA ---
+| Metode Pengelolaan Audio | Ukuran Aset (Payload) | Permintaan Jaringan (HTTP Request) | Estimasi Waktu Download (Koneksi 10 Mbps) | Efisiensi Bandwidth |
+|:------------------------:|:---------------------:|:----------------------------------:|:-----------------------------------------:|:-------------------:|
+| Web Audio API Sintesis   | 25.47 KB               | 1 Script File                      | < 0.03 detik                              | HEMAT 99.79%         |
+| File Konvensional (.MP3) | ~12.0 MB (12,288 KB)    | 16 Media Files                     | ~9.83 detik                               | Baseline (0%)       |
+
+================================================================================
+HASIL BENCHMARK SELESAI
+================================================================================
