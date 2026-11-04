@@ -12,7 +12,8 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
   format cetak dan huruf miring mengacu pada DOCX.
 - `tanggapan-reviewer.md`: tanggapan per butir, termasuk komentar dalam DOCX.
 - `komentar-docx.md`: lima komentar internal yang diekstrak dari DOCX sumber.
-- `uji-tambahan.js` dan `hasil-uji.json`: pengujian tahap ulasan dan hasil aktual.
+- `uji-tambahan.js` dan `hasil-uji.json`: 17 kasus setelah perbaikan gerak relatif.
+- `hasil-uji-sebelum-perbaikan.json`: hasil awal, disimpan sebagai jejak evaluasi.
 - `gambar/`: dua diagram SVG/PNG 2400 × 1300 piksel, serta tangkapan ulang
   arena dan eksplorasi 2560 × 1920 piksel yang sudah dimasukkan ke DOCX.
   Koordinat Gambar 1 disesuaikan dengan F01. Metadata tangkapan mencatat
@@ -24,8 +25,8 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
    panjang, persamaan, dan keterbacaan gambar. `keep_with_next` telah
    diterapkan pada judul dan paragraf kosong di antara judul dan isi,
    tetapi tata letak cetak belum diverifikasi secara visual.
-2. Finalkan tanggapan reviewer setelah pemeriksaan di atas. Dua kasus gerak
-   relatif masih tidak memenuhi kriteria dan harus tetap dilaporkan.
+2. Finalkan tanggapan reviewer setelah pemeriksaan di atas. Pengujian ulang
+   sudah memenuhi 17 kriteria; cakupan dan asumsi metode tetap harus dijelaskan.
 
 Jumlah penguji awal telah dikonfirmasi penulis: **satu orang**, dengan
 bantuan skrip otomatis. Banyaknya skenario atau pengulangan skrip tidak
@@ -57,16 +58,26 @@ node tests/test-overworld-engine.js
 Keluaran pengujian tambahan mencatat commit aplikasi, runtime, waktu eksekusi,
 koordinat, hasil harapan, dan hasil aktual. Matriks nilai adalah
 `[jumlah tabrakan, HP akhir, jumlah graze, DP akhir]`; HP awal 20, DP awal 0.
-Semua proyektil putih, radius 2, damage 4. Terdapat 17 kasus: 15 lulus dan
-2 berstatus `BATASAN` terhadap kriteria kontak geometris selama interval.
-Skrip keluar sukses bila hasil lulus dan dua keterbatasan yang didokumentasikan
-sesuai observasi; ini **bukan** bukti bahwa 17 kasus memenuhi kriteria fisika.
+Semua proyektil putih, radius 2, damage 4. Terdapat 17 kasus: seluruhnya lulus setelah perbaikan gerak relatif
+pada commit `f0aeb1840c50`. Skrip memeriksa hasil aktual terhadap harapan tanpa
+pengecualian untuk kegagalan yang sebelumnya diketahui. Hasil awal (15 lulus,
+2 batasan) disimpan pada `hasil-uji-sebelum-perbaikan.json` sebagai data historis.
 
-F15 mempertahankan jarak relatif 6 piksel tetapi mesin menghasilkan hit.
-F16 menyentuh inti pada awal interval tetapi mesin hanya menghasilkan graze.
-F14–F16 memakai `stepPhysics` dengan gerak kanan bawaan 3,2 piksel per langkah.
-Pengujian ini mendokumentasikan implementasi saat ini; algoritma aplikasi
-tidak diubah. Tidak ada klaim uji pengguna atau uji ketahanan menyeluruh.
+F15 kini mempertahankan jarak relatif 6 piksel dan menghasilkan graze,
+bukan hit. F16 kini mendeteksi kontak inti pada awal interval meskipun pemain
+kemudian menjauh. F14–F16 memakai `stepPhysics` dengan gerak kanan bawaan
+3,2 piksel per langkah. Empat regresi dalam suite aplikasi meliputi gerak
+sejajar horizontal, vertikal, diagonal, dan kontak awal saat menjauh; keempatnya
+gagal sebelum perbaikan dan lulus sesudahnya. Suite Bullet Engine menjadi
+19/19 dan Overworld tetap 31/31, disertai PHPUnit 59 tes dan PHPStan lulus.
+
+Perbaikan membentuk segmen relatif dari selisih posisi proyektil dan pemain
+pada awal serta akhir interval yang sama, lalu mengukur jaraknya ke titik asal.
+Gerak diaproksimasi linier per langkah. Pemeriksaan AABB tetap memakai posisi
+akhir; lintasan melengkung belum diuji secara eksak. Jumlah kasus yang lulus
+bukan bukti ketahanan terhadap seluruh variasi permainan.
 
 Angka benchmark tetap berasal dari naskah awal. Benchmark tidak diukur ulang;
 hasil tambahan tahap ulasan tidak boleh disebut pengukuran historis tersebut.
+Angka historis menggambarkan implementasi sebelum perbaikan gerak relatif,
+bukan biaya pembaruan mesin pada implementasi baru.

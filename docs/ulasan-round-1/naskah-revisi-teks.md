@@ -3,14 +3,14 @@
 Implementasi Continuous Collision Detection dan Sistem Hitbox Dua Zona pada gim Bullet-Hell Berbasis Web
 
 Info Artikel |  | ABSTRAK
-Dikirim: 30 September 2026Diterima: Diterbitkan:  |  | Pada simulasi diskret, proyektil dapat melintasi hitbox pemain sebelum posisi berikutnya diperiksa (tunneling). Penelitian ini mendokumentasikan penerapan continuous collision detection (CCD) berbasis jarak titik-ke-segmen untuk proyektil lingkaran dengan hitbox inti dan sensor graze pada gim bullet-hell berbasis web. Radius proyektil diperhitungkan pada kedua ambang kontak. Pada tahap ulasan, 17 kasus deterministik diuji melalui assertion, meliputi sapuan 60 piksel, kontak inti dan graze, segmen nol, batas kedua zona, lintasan diagonal, lintasan meleset, perpindahan pemain, dan pencegahan graze berulang. Sebanyak 15 kasus memenuhi kriteria; dua kasus gerak pemain menunjukkan kontak semu atau kontak awal yang terlewat karena metode belum menghitung lintasan relatif. Benchmark historis pada 20–500 proyektil diam menggunakan 30 pembaruan pemanasan dan 15 ulangan, masing-masing 120 pembaruan. Pada Node.js 24.21.0, Linux 7.2.7-arch1-1 x86-64, dan Intel Core i3-1005G1 1,20 GHz, median untuk 500 proyektil adalah 0,0186 ms per pembaruan (rentang 0,0116–0,0491 ms). Hasil ini terbatas pada konfigurasi tersebut dan tidak mengukur lintasan sapuan bergerak atau render peramban. Kontribusi penelitian berupa dokumentasi implementasi dua ambang kontak beserta pengujian dan batasannya.
+Dikirim: 30 September 2026Diterima: Diterbitkan:  |  | Pada simulasi diskret, proyektil dapat melintasi hitbox pemain sebelum posisi berikutnya diperiksa (tunneling). Penelitian ini mendokumentasikan penerapan continuous collision detection (CCD) berbasis jarak titik-ke-segmen dalam koordinat relatif pemain dan proyektil lingkaran pada gim bullet-hell berbasis web. Radius proyektil diperhitungkan pada ambang hitbox inti dan sensor graze. Gerak diaproksimasi sebagai linier di antara posisi awal dan akhir setiap langkah. Setelah perbaikan gerak relatif, seluruh 17 kasus deterministik memenuhi kriteria, meliputi sapuan 60 piksel, kontak inti dan graze, segmen nol, batas kedua zona, lintasan diagonal, lintasan meleset, perpindahan pemain, dan pencegahan graze berulang. Pemeriksaan relatif mengatasi kontak semu pada gerak sejajar dan kontak awal yang terlewat ketika pemain menjauh pada kasus uji. Benchmark historis sebelum perbaikan pada 20–500 proyektil diam menggunakan 30 pembaruan pemanasan dan 15 ulangan, masing-masing 120 pembaruan. Pada Node.js 24.21.0, Linux 7.2.7-arch1-1 x86-64, dan Intel Core i3-1005G1 1,20 GHz, median untuk 500 proyektil adalah 0,0186 ms per pembaruan (rentang 0,0116–0,0491 ms). Angka ini bukan pengukuran kinerja implementasi baru dan tidak mengukur render peramban. Kontribusi penelitian berupa dokumentasi implementasi dua ambang kontak, pengujian, dan batas validasinya.
 Kata kunci:Bullet-hell;Continuous collision detection;Game web;Graze;Hitbox. |  |
 
 1. PENDAHULUAN
 
 Pada simulasi game dua dimensi, interaksi objek sering ditentukan dengan memeriksa apakah bentuk atau batasnya saling tumpang tindih [1]. Pemeriksaan itu hanya memberi informasi pada posisi yang sedang diperiksa. Jika proyektil bergerak melampaui ukuran hitbox di antara dua langkah simulasi, lintasannya bisa melewati pemain tanpa kedua posisi ujung menunjukkan tumpang tindih. Kejadian ini disebut tunneling dan menjadi perhatian saat permainan memakai proyektil kecil dengan kecepatan tinggi [2], [3], [4], [5].
 
-CCD memeriksa gerak selama interval simulasi sehingga evaluasi tidak terbatas pada posisi akhir. Pendekatan yang dirujuk mencakup swept-volume signed distance field, pengujian paritas akar eksak, dan sumbu pemisah dinamis [2], [3], [4]. Implementasi dalam penelitian ini dibatasi pada proyektil lingkaran yang bergerak translasi terhadap pusat pemain yang diperlakukan tetap pada posisi saat pemeriksaan. Jarak titik-ke-segmen digunakan untuk membedakan kontak inti dan graze, tanpa pustaka fisika eksternal. Dengan demikian, kontribusinya adalah penerapan dan pengujian dua ambang kontak pada mesin gim web, bukan algoritma umum untuk semua bentuk objek atau CCD relatif dua objek bergerak.
+CCD memeriksa gerak selama interval simulasi sehingga evaluasi tidak terbatas pada posisi akhir. Pendekatan yang dirujuk mencakup swept-volume signed distance field, pengujian paritas akar eksak, dan sumbu pemisah dinamis [2], [3], [4]. Implementasi penelitian ini dibatasi pada proyektil lingkaran dan pemain berbentuk lingkaran dengan gerak linier di antara posisi awal dan akhir setiap langkah. Pada tahap revisi, jarak titik-ke-segmen dihitung dalam koordinat relatif kedua objek untuk mengklasifikasikan kontak inti dan graze tanpa pustaka fisika eksternal. Kontribusinya berupa dokumentasi penerapan dan pengujian dua ambang kontak pada mesin gim web, bukan algoritma umum untuk semua bentuk objek atau lintasan melengkung.
 
 Publikasi tentang collision detection dalam game menerapkannya pada mekanik dan konteks permainan yang beragam [6], [7], [8], [9], [10], [11], [12]. Rujukan lain membahas pengembangan game melalui GDLC, termasuk game edukasi dan permainan peran [13], [14], [15], [16]; satu studi berfokus pada perancangan aim trainer [17]. Naskah ini memusatkan kajian pada lintasan proyektil terhadap dua zona di sekitar posisi pemain. Zona inti menjalankan respons kontak sesuai tipe proyektil, sementara zona luar mencatat graze paling banyak satu kali per proyektil.
 
@@ -20,23 +20,23 @@ Pertanyaan penelitian yang dijawab ialah apakah pemeriksaan segmen mendeteksi li
 
 2.1 Rancangan sistem
 
-Objek yang dikaji adalah pembaruan mesin proyektil pada game web berbasis JavaScript melalui implementasi dan pengujian perangkat lunak. Waktu simulasi dikelola dengan akumulator dan langkah fisika tetap Δt = 1/60 detik [18]. Sebelum proyektil dipindahkan, koordinat lamanya dicatat; setelah posisi baru dihitung, kedua koordinat itu menjadi ujung segmen yang diperiksa untuk tabrakan pada langkah tersebut.
+Objek yang dikaji adalah pembaruan mesin proyektil pada game web berbasis JavaScript melalui implementasi dan pengujian perangkat lunak. Waktu simulasi dikelola dengan akumulator dan langkah fisika tetap Δt = 1/60 detik [18]. Pada awal setiap langkah, posisi pemain dan proyektil dicatat. Setelah keduanya diperbarui, pemeriksaan tabrakan menggunakan posisi awal dan akhir dari interval yang sama. Gerak dalam interval diaproksimasi sebagai translasi linier.
 
 2.2 Perhitungan jarak lintasan proyektil
 
-Misalkan posisi proyektil sebelum dan sesudah pembaruan berturut-turut adalah A=(x₀,y₀) dan B=(x₁,y₁), sedangkan pusat pemain adalah P=(pₓ,pᵧ). Vektor perpindahan proyektil adalah:
+Misalkan posisi proyektil pada awal dan akhir langkah adalah B₀=(x₀,y₀) dan B₁=(x₁,y₁), sedangkan posisi pemain adalah P₀ dan P₁. Ujung segmen relatif ditentukan sebagai A=B₀−P₀ dan B=B₁−P₁. Pemain kemudian direpresentasikan oleh titik asal O=(0,0). Vektor perpindahan relatif adalah:
 
-v = B − A = (x₁ − x₀, y₁ − y₀)  (1)
+v = B − A = (B₁ − B₀) − (P₁ − P₀)    (1)
 
-Proyeksi parametrik titik P pada garis yang melalui A dan B dihitung sebagai:
+Proyeksi parametrik titik asal O pada garis yang melalui A dan B dihitung sebagai:
 
-t = ((P − A) · v) / (v · v)  (2)
+t = −(A · v) / (v · v)    (2)
 
-Nilai proyeksi dibatasi ke interval segmen, t̂ = max(0,min(1,t)). Titik terdekat pada segmen adalah C=A+t̂v, sehingga jarak minimum menjadi:
+Nilai proyeksi dibatasi ke interval segmen, t̂ = max(0,min(1,t)). Titik terdekat adalah C=A+t̂v, sehingga jarak minimum relatif menjadi:
 
-d = |P − C| = √((pₓ − cₓ)² + (pᵧ − cᵧ)²) (3)
+d = |C| = √(cₓ² + cᵧ²)    (3)
 
-Ketika A=B, nilai penyebut pada Persamaan (2) menjadi nol; untuk kondisi ini, kode langsung menghitung jarak dari P ke A. Pada proyektil lingkaran berjari-jari rb, kontak inti dicatat bila d ≤ rc + rb, dengan radius inti rc=3 piksel. Kontak di zona luar menghasilkan graze bila rc + rb < d ≤ rg + rb, radius sensor rg=14 piksel, dan proyektil tersebut belum pernah memberi respons graze. Objek balok dan penghalang diperiksa memakai jarak terhadap AABB; pemeriksaan itu terpisah dari uji segmen terhadap lingkaran. Pada setiap pemeriksaan, P adalah posisi pemain saat ini. Implementasi menyapu lintasan proyektil, tetapi tidak memasukkan perpindahan pemain ke dalam segmen relatif.
+Ketika A=B, penyebut Persamaan (2) bernilai nol; kode langsung menghitung d=|A|. Kondisi ini mencakup dua objek diam atau dua objek dengan perpindahan yang sama. Pada proyektil lingkaran berjari-jari rb, kontak inti dicatat bila d ≤ rc + rb, dengan radius inti rc=3 piksel. Graze dicatat bila rc + rb < d ≤ rg + rb, radius sensor rg=14 piksel, dan proyektil belum pernah memberikan graze. Kontak pada awal interval termasuk dalam pemeriksaan karena t̂ dapat bernilai nol. Objek balok dan penghalang tetap diperiksa memakai jarak terhadap AABB pada posisi akhir; pemeriksaan relatif dalam penelitian ini dibatasi pada proyektil lingkaran. Lintasan melengkung di dalam satu langkah tidak dihitung secara eksak.
 
 Skema lintasan uji CCD dengan perpindahan sapuan 60 piksel ditunjukkan pada Gambar 1. Batas pusat proyektil untuk kontak inti dan graze, termasuk radius proyektil 2 piksel, ditunjukkan pada Gambar 2.
 
@@ -48,19 +48,19 @@ Gambar 2: Batas pusat proyektil untuk kontak inti dan graze setelah radius proye
 
 Pengujian fungsional dilakukan secara otomatis menggunakan modul assert pada Node.js, bukan melalui survei pengguna atau pengujian kegunaan. Pengujian melibatkan satu orang penguji yang menjalankan skrip otomatis dan memeriksa hasilnya. Jumlah skenario dan pengulangan eksekusi skrip dibedakan dari jumlah orang yang melakukan pengujian. Pada tahap ulasan, pengujian diperluas menjadi 17 kasus deterministik yang dijalankan terhadap BulletEngine. Empat kasus dasar mencakup sapuan horizontal 60 piksel, graze pada jarak 10 piksel, kontak inti pada jarak 2 piksel, dan segmen nol di pusat pemain. Seluruh kasus menggunakan HP awal 20, DP awal 0, radius inti 3 piksel, radius graze 14 piksel, radius proyektil 2 piksel, serta proyektil putih dengan damage 4. Segmen sapuan 60 piksel pada pengujian tambahan dibentuk langsung dari (305,250) ke (365,250) dalam satu pembaruan; konfigurasi ini menggantikan penataan posisi bertahap pada pengujian awal.
 
-Kasus tambahan memeriksa jarak pada kedua sisi ambang kontak dengan selisih 0,01 piksel, lintasan diagonal, lintasan meleset, gerak pemain dalam satu langkah 1/60 detik, serta graze berulang. Untuk pemain bergerak, kriteria kontak didasarkan pada jarak relatif selama interval, termasuk kontak pada awal interval. Hasil aktual diperiksa melalui jumlah tabrakan, HP, jumlah graze, dan DP. Skrip serta keluaran lengkap disediakan sebagai lampiran pengujian tahap ulasan; dua ketidaksesuaian terhadap kriteria relatif dicatat secara terpisah sebagai batasan.
+Kasus tambahan memeriksa jarak pada kedua sisi ambang kontak dengan selisih 0,01 piksel, lintasan diagonal, lintasan meleset, gerak pemain dalam satu langkah 1/60 detik, serta graze berulang. Untuk pemain bergerak, kriteria kontak didasarkan pada jarak relatif selama interval, termasuk kontak pada awal interval. Hasil aktual diperiksa melalui jumlah tabrakan, HP, jumlah graze, dan DP. Dua ketidaksesuaian pada evaluasi awal tahap ulasan diperbaiki dengan pemeriksaan relatif, kemudian seluruh 17 kasus dijalankan kembali. Skrip dan hasil sebelum serta sesudah perbaikan disertakan dalam lampiran tahap ulasan.
 
-Benchmark dijalankan dengan tests/benchmark-engine.js. Untuk jumlah 20, 50, 100, 200, dan 500 proyektil, skrip menempatkan objek secara radial sejauh 80 piksel dari pemain. Kecepatan proyektil nol menjaga jumlah objek tetap konstan. Konsekuensinya, setiap pembaruan memeriksa segmen berpanjang nol; benchmark ini tidak mengukur biaya proyeksi untuk lintasan sapuan bergerak. Tiap ulangan mencakup 30 pembaruan pemanasan dan 120 pembaruan terukur, dengan 15 ulangan per jumlah objek. Durasi diukur memakai performance.now() dari modul node:perf_hooks [19]. Nilai tabel adalah median waktu rata-rata per pembaruan dari 15 ulangan serta rentang minimum–maksimum. Assertion memastikan jumlah proyektil tetap utuh selama pengukuran.
+Benchmark dijalankan dengan tests/benchmark-engine.js. Untuk jumlah 20, 50, 100, 200, dan 500 proyektil, skrip menempatkan objek secara radial sejauh 80 piksel dari pemain. Kecepatan proyektil nol menjaga jumlah objek tetap konstan. Konsekuensinya, setiap pembaruan memeriksa segmen berpanjang nol; benchmark ini tidak mengukur biaya proyeksi untuk lintasan sapuan bergerak. Tiap ulangan mencakup 30 pembaruan pemanasan dan 120 pembaruan terukur, dengan 15 ulangan per jumlah objek. Durasi diukur memakai performance.now() dari modul node:perf_hooks [19]. Nilai tabel adalah median waktu rata-rata per pembaruan dari 15 ulangan serta rentang minimum–maksimum. Assertion memastikan jumlah proyektil tetap utuh selama pengukuran. Angka benchmark yang dilaporkan berasal dari pengukuran sebelum perbaikan gerak relatif dan dipertahankan sebagai data historis.
 
 2.4 Lingkungan pengukuran
 
-Pengukuran dilakukan pada Node.js 24.21.0, Linux 7.2.7-arch1-1 x86-64, dengan prosesor Intel Core i3-1005G1 1,20 GHz. Versi runtime, sistem operasi, arsitektur, dan model CPU dicatat oleh skrip benchmark [20]. Beban proses lain dan konfigurasi browser tidak dikendalikan; hasil ini hanya menggambarkan satu eksekusi benchmark pada lingkungan tersebut.
+Pengukuran dilakukan pada Node.js 24.21.0, Linux 7.2.7-arch1-1 x86-64, dengan prosesor Intel Core i3-1005G1 1,20 GHz. Versi runtime, sistem operasi, arsitektur, dan model CPU dicatat oleh skrip benchmark [20]. Beban proses lain dan konfigurasi browser tidak dikendalikan; hasil ini hanya menggambarkan satu eksekusi benchmark pada lingkungan tersebut. Lingkungan tersebut merujuk pengukuran benchmark historis; versi runtime pengujian ulang fungsional dicatat pada hasil-uji.json.
 
 3. HASIL DAN PEMBAHASAN
 
 3.1 Pengujian fungsional
 
-Hasil 17 kasus pengujian pada tahap ulasan dirangkum pada Tabel 1. Sebanyak 15 kasus memenuhi kriteria kontak geometris yang ditentukan, sedangkan dua kasus gerak pemain menunjukkan keterbatasan implementasi. Kolom nilai menyatakan (jumlah tabrakan, HP akhir, jumlah graze, DP akhir), dengan HP awal 20 dan DP awal 0.
+Hasil pengujian ulang setelah perbaikan gerak relatif dirangkum pada Tabel 1. Seluruh 17 kasus memenuhi kriteria kontak geometris yang ditentukan. Kolom nilai menyatakan (jumlah tabrakan, HP akhir, jumlah graze, DP akhir), dengan HP awal 20 dan DP awal 0. Hasil ini berlaku pada kasus deterministik yang diuji dan tidak membuktikan ketahanan untuk seluruh konfigurasi permainan.
 
 Tabel 1. Skenario dan kriteria pengujian fungsional
 
@@ -79,15 +79,15 @@ F11 Diagonal melintasi pusat | [1, 16, 0, 0] | [1, 16, 0, 0] / LULUS
 F12 Diagonal pada zona graze | [0, 20, 1, 2.5] | [0, 20, 1, 2.5] / LULUS
 F13 Lintasan meleset d=30 | [0, 20, 0, 0] | [0, 20, 0, 0] / LULUS
 F14 Pemain bergerak masuk inti | [1, 16, 0, 0] | [1, 16, 0, 0] / LULUS
-F15 Pemain dan proyektil bergerak sejajar | [0, 20, 1, 2.5] | [1, 16, 0, 0] / BATASAN
-F16 Pemain meninggalkan kontak awal | [1, 16, 0, 0] | [0, 20, 1, 2.5] / BATASAN
+F15 Pemain dan proyektil bergerak sejajar | [0, 20, 1, 2.5] | [0, 20, 1, 2.5] / LULUS
+F16 Pemain meninggalkan kontak awal | [1, 16, 0, 0] | [1, 16, 0, 0] / LULUS
 F17 Graze tidak berulang untuk proyektil sama | [0, 20, 1, 2.5] | [0, 20, 1, 2.5] / LULUS
 
 Kasus F05–F10 memeriksa jarak minimum 4,99; 5,00; 5,01; 15,99; 16,00; dan 16,01 piksel. Kontak tepat pada ambang inti 5 piksel dicatat sebagai hit, sedangkan kontak tepat pada ambang luar 16 piksel dicatat sebagai graze. Kasus F11–F13 mencakup lintasan diagonal yang mengenai inti, diagonal pada zona graze, dan lintasan meleset. F17 memastikan satu proyektil tidak memberikan graze berulang. Seluruh kasus deterministik; tidak digunakan sampel lintasan acak atau analisis statistik.
 
 3.2 Hasil benchmark mesin proyektil
 
-Median waktu pembaruan dan rentang antarulangan untuk lima jumlah proyektil dirangkum pada Tabel 2.
+Median waktu pembaruan dan rentang antarulangan untuk lima jumlah proyektil dirangkum pada Tabel 2. Tabel ini mempertahankan data historis sebelum perbaikan gerak relatif.
 
 Tabel 2. Waktu pembaruan mesin pada benchmark Node.js (15 ulangan)
 
@@ -98,13 +98,13 @@ Jumlah proyektil | Ulangan | Median waktu per pembaruan (ms) | Rentang min.–ma
 200 | 15 | 0,0077 | 0,0047–0,0099
 500 | 15 | 0,0186 | 0,0116–0,0491
 
-Median waktu tidak naik secara monoton pada beban rendah: nilai 50 proyektil lebih kecil daripada nilai 20 proyektil. Median kemudian meningkat menjadi 0,0186 ms pada 500 proyektil. Rentang antarulangan cukup lebar, terutama untuk beban rendah yang memiliki waktu ukur singkat. Angka ini mengukur keseluruhan BulletEngine.update dengan proyektil diam; karena semua lintasan yang diperiksa berpanjang nol, hasilnya tidak mengukur cabang proyeksi lintasan bergerak secara terpisah. Pengukuran ini juga bukan waktu render browser dan tidak menetapkan batas kapasitas atau jaminan 60 FPS.
+Median waktu tidak naik secara monoton pada beban rendah: nilai 50 proyektil lebih kecil daripada nilai 20 proyektil. Median kemudian meningkat menjadi 0,0186 ms pada 500 proyektil. Rentang antarulangan cukup lebar, terutama untuk beban rendah yang memiliki waktu ukur singkat. Angka ini mengukur keseluruhan BulletEngine.update dengan proyektil diam; karena semua lintasan yang diperiksa berpanjang nol, hasilnya tidak mengukur cabang proyeksi lintasan bergerak secara terpisah. Pengukuran ini juga bukan waktu render browser dan tidak menetapkan batas kapasitas atau jaminan 60 FPS. Nilai tersebut tidak mengukur biaya pemeriksaan relatif pada implementasi baru.
 
 3.3 Pembahasan dan keterbatasan
 
-Pada kasus pemain tetap, pemeriksaan segmen mendeteksi lintasan yang melintasi pemain meskipun kedua ujungnya berada di luar inti. Pengujian di sekitar dua ambang juga sesuai dengan aturan d ≤ 5 piksel untuk inti dan 5 < d ≤ 16 piksel untuk graze. Namun, pemeriksaan hanya menggunakan posisi pemain setelah pembaruan. Pada F15, pemain bergerak dari (320,250) ke (323,2;250) dan proyektil dari (326,250) ke (329,2;250); jarak relatif tetap 6 piksel, sehingga semestinya graze, tetapi mesin mencatat hit. Pada F16, proyektil diam di (315,250) semula menyentuh ambang inti pemain pada (320,250). Pemain bergerak ke (323,2;250), sehingga mesin hanya mencatat graze dan melewatkan kontak inti pada awal interval. Kedua kasus ini tidak memenuhi kriteria CCD relatif dan dilaporkan sebagai batasan, bukan keberhasilan pengujian.
+Pada kasus pemain tetap, pemeriksaan segmen mendeteksi lintasan yang melintasi pemain meskipun kedua ujungnya berada di luar inti. Pengujian di sekitar dua ambang juga sesuai dengan aturan d ≤ 5 piksel untuk inti dan 5 < d ≤ 16 piksel untuk graze. Pada F15, pemain bergerak dari (320;250) ke (323,2;250) dan proyektil dari (326;250) ke (329,2;250). Jarak relatif tetap 6 piksel; setelah perbaikan, mesin mencatat satu graze, HP tetap 20, dan DP bertambah menjadi 2,5. Pada F16, proyektil diam di (315;250) menyentuh ambang inti pemain pada awal langkah. Walaupun pemain kemudian bergerak ke (323,2;250), pemeriksaan relatif tetap mencatat satu tabrakan dengan HP akhir 16. Implementasi sebelum perbaikan masing-masing menghasilkan kontak semu dan melewatkan kontak awal; hasil historis itu dipisahkan dari hasil pengujian ulang.
 
-Kesimpulan pengujian terbatas pada 17 kasus deterministik dengan radius proyektil 2 piksel dan proyektil putih. Kasus gerak pemain dijalankan melalui satu stepPhysics dengan masukan ke kanan dan kecepatan bawaan 3,2 piksel per langkah. F14 memenuhi kriteria saat pemain masuk ke inti, sedangkan F15 dan F16 menunjukkan bahwa hasil tersebut tidak dapat digeneralisasi ke seluruh gerak pemain. Benchmark tetap merupakan pengukuran historis keseluruhan BulletEngine.update pada satu perangkat dengan proyektil diam; pengujian tambahan tahap ulasan bukan pengukuran ulang benchmark. Hasil benchmark tidak mencakup biaya lintasan nonnol, render Canvas, atau variasi peramban. Pengembangan berikutnya perlu memakai lintasan relatif pemain–proyektil serta menguji variasi radius, kecepatan, dan perangkat.
+Kesimpulan pengujian artikel terbatas pada 17 kasus deterministik dengan radius proyektil 2 piksel dan proyektil putih. F14–F16 memakai satu stepPhysics dengan masukan ke kanan dan kecepatan bawaan 3,2 piksel per langkah. Suite regresi aplikasi juga memeriksa gerak sejajar vertikal dan diagonal. Metode mengaproksimasi gerak sebagai linier di antara dua posisi, tidak menghitung lintasan melengkung secara eksak, dan tidak menerapkan sapuan relatif pada objek AABB. Benchmark pada Tabel 2 merupakan pengukuran historis implementasi sebelum perbaikan gerak relatif, pada satu perangkat dengan proyektil diam. Angkanya tidak boleh ditafsirkan sebagai pengukuran kinerja implementasi baru. Belum dilakukan pengukuran ulang benchmark, render Canvas, atau variasi peramban. Pengembangan berikutnya perlu menguji variasi radius, kecepatan, bentuk objek, dan perangkat.
 
 Gambar 3 dan Gambar 4 memperlihatkan konteks aplikasi tempat mesin proyektil digunakan: arena pertempuran dan area eksplorasi. Keduanya mendokumentasikan tampilan game, bukan keluaran pengujian fungsional atau benchmark.
 
@@ -114,9 +114,9 @@ Gambar 4: Area eksplorasi overworld pada game yang sama.
 
 4. KESIMPULAN
 
-Penelitian ini mendokumentasikan penerapan CCD jarak titik-ke-segmen untuk proyektil lingkaran dengan dua ambang hitbox yang memperhitungkan radius proyektil. Pada tahap ulasan, 15 dari 17 kasus deterministik memenuhi kriteria, mencakup sapuan 60 piksel, kontak inti, graze, segmen nol, batas kontak, lintasan diagonal, lintasan meleset, dan pencegahan graze berulang. Dua kasus gerak pemain memperlihatkan kontak semu dan kontak awal yang terlewat karena perpindahan relatif belum dihitung. Pada benchmark historis proyektil diam, median pembaruan untuk 500 objek adalah 0,0186 ms (rentang 0,0116–0,0491 ms) di Node.js 24.21.0 pada Linux 7.2.7-arch1-1. Nilai tersebut tidak mengukur lintasan sapuan bergerak atau kinerja render peramban.
+Penelitian ini mendokumentasikan penerapan CCD jarak titik-ke-segmen dalam koordinat relatif pemain dan proyektil lingkaran, dengan dua ambang hitbox yang memperhitungkan radius proyektil. Setelah perbaikan gerak relatif, seluruh 17 kasus deterministik memenuhi kriteria, termasuk gerak sejajar dan kontak awal ketika pemain menjauh. Cakupan validasi tetap terbatas pada kasus yang diuji dan asumsi gerak linier per langkah. Benchmark historis sebelum perbaikan, dengan proyektil diam, mencatat median pembaruan 500 objek sebesar 0,0186 ms (rentang 0,0116–0,0491 ms) di Node.js 24.21.0 pada Linux 7.2.7-arch1-1. Angka tersebut bukan pengukuran ulang implementasi baru dan tidak mengukur render peramban.
 
-Penelitian selanjutnya perlu membandingkan CCD dengan deteksi diskret pada lintasan terkontrol, memasukkan gerak pemain ke dalam pemeriksaan relatif, dan mengukur render browser pada perangkat yang ditentukan.
+Penelitian selanjutnya perlu membandingkan CCD dengan deteksi diskret pada lintasan terkontrol, memperluas validasi gerak relatif pada variasi radius dan lintasan, serta mengukur ulang pembaruan mesin dan render peramban pada perangkat yang ditentukan.
 
 REFERENSI
 

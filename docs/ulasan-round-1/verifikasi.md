@@ -41,3 +41,23 @@ tes di atas tetap merupakan hasil eksekusi sebelumnya.
 
 Tidak ada perubahan kode aplikasi. Tes aplikasi tidak diulang untuk
 perubahan gambar dan dokumentasi ini. Tata letak halaman DOCX belum dirender.
+
+## Perbaikan gerak relatif — 2026-11-04
+
+Bagian verifikasi awal di atas merupakan riwayat sebelum perbaikan.
+Status terbaru:
+
+- Implementasi: commit `f0aeb1840c50`.
+- Empat regresi gerak sejajar horizontal, vertikal, diagonal, dan kontak
+  awal saat menjauh terbukti gagal pada implementasi lama.
+- Sesudah perbaikan: Bullet Engine 19/19 dan Overworld 31/31 lulus.
+- PHPUnit: 59 tes, 181 assertion, lulus; PHPStan tanpa error.
+- Pengujian artikel: seluruh 17 hasil aktual sesuai harapan; tidak ada
+  pengecualian knownActual. Hasil awal 15/17 tetap disimpan terpisah.
+- Rumus koordinat relatif, abstrak, metode, hasil, dan kesimpulan disesuaikan.
+- Benchmark historis dipertahankan dan secara eksplisit dibatasi pada
+  implementasi sebelum perbaikan. Benchmark tidak diukur ulang.
+- Gambar resolusi tinggi, ukuran cetak, dan caption dipertahankan.
+
+Metode tetap mengasumsikan gerak linier per langkah dan tidak memperluas
+sapuan relatif ke AABB. Tata letak cetak DOCX belum diperiksa.

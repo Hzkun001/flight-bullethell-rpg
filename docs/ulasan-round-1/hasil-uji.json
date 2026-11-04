@@ -1,6 +1,6 @@
 {
-  "executedAt": "2026-11-03T10:18:50.158Z",
-  "revision": "018e3bd9714da342b7af423bce9e05ba01536bca",
+  "executedAt": "2026-11-04T01:59:35.025Z",
+  "revision": "f0aeb1840c50e4ce0f5cae4958cd8ec7abeaa13d",
   "node": "v24.21.0",
   "platform": "linux",
   "arch": "x64",
@@ -10,9 +10,9 @@
     "grazeCount",
     "DP (awal 0)"
   ],
-  "note": "Expected memakai kontak geometris selama interval, termasuk kontak pada t=0. BATASAN berarti tidak memenuhi kriteria CCD dua objek bergerak; bukan hasil lulus.",
-  "passed": 15,
-  "limitations": 2,
+  "note": "Expected memakai kontak geometris selama interval dengan gerak linier relatif, termasuk kontak pada t=0. Semua hasil aktual harus sama dengan expected.",
+  "passed": 17,
+  "limitations": 0,
   "results": [
     {
       "id": "F01",
@@ -383,19 +383,13 @@
         2.5
       ],
       "moving": true,
-      "knownActual": [
-        1,
-        16,
-        0,
-        0
-      ],
       "actual": [
-        1,
-        16,
         0,
-        0
+        20,
+        1,
+        2.5
       ],
-      "status": "BATASAN"
+      "status": "LULUS"
     },
     {
       "id": "F16",
@@ -415,19 +409,13 @@
         0
       ],
       "moving": true,
-      "knownActual": [
-        0,
-        20,
-        1,
-        2.5
-      ],
       "actual": [
-        0,
-        20,
         1,
-        2.5
+        16,
+        0,
+        0
       ],
-      "status": "BATASAN"
+      "status": "LULUS"
     },
     {
       "id": "F17",
