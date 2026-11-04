@@ -7,8 +7,8 @@ Penulis terdaftar: Akhmad Hafidz Ardianto
 
 Terima kasih atas masukan para reviewer. Revisi berikut mengacu pada subbab
 agar tetap dapat ditelusuri setelah penomoran halaman berubah.
-**Dokumen ini masih draf:** pemeriksaan tata letak akhir dan kualitas
-tangkapan layar masih perlu diselesaikan sebelum pengiriman.
+**Dokumen ini masih draf:** pemeriksaan tata letak akhir masih perlu
+diselesaikan sebelum pengiriman.
 
 ## Mitra Bestari A
 
@@ -26,7 +26,7 @@ tangkapan layar masih perlu diselesaikan sebelum pengiriman.
 | Tambahkan lintasan diagonal. | F11 mengenai inti dan F12 melewati zona graze secara diagonal. Keduanya sesuai kriteria. | Selesai. |
 | Tambahkan proyektil yang tidak mengenai pemain. | F10 berada tepat di luar sensor dan F13 melintas pada jarak 30 piksel; tidak ada hit, penurunan HP, graze, atau tambahan DP. | Selesai. |
 | Tambahkan perpindahan pemain selama langkah simulasi. | F14–F16 menjalankan satu langkah fisika dengan pemain bergerak. F14 sesuai kriteria, F15 menghasilkan kontak semu, dan F16 melewatkan kontak inti awal. Subbab 3.3 dan kesimpulan menjelaskan dua keterbatasan ini. | Pengujian ditambahkan; keterbatasan algoritma belum diperbaiki dan tidak dinyatakan lulus. |
-| Gambar perlu ditingkatkan resolusinya (penilaian P). | Diagram Gambar 1–2 diekspor ulang dari SVG menjadi 2400 × 1300 piksel, sekitar 422 ppi pada lebar cetak yang digunakan. | Sebagian: tangkapan layar Gambar 3–4 masih perlu sumber beresolusi lebih tinggi bila editor mewajibkannya. |
+| Gambar perlu ditingkatkan resolusinya (penilaian P). | Diagram Gambar 1–2 diekspor ulang dari SVG menjadi 2400 × 1300 piksel (sekitar 422 ppi). Gambar 3–4 ditangkap ulang dari renderer aplikasi pada kanvas 2560 × 1920 piksel dan dimasukkan ke DOCX pada lebar 5,4 inci (sekitar 474 ppi), dengan rasio aspek tetap. | Selesai; kedua tangkapan diperiksa secara visual dan payload gambar dalam DOCX diverifikasi. |
 | Bantuan penyuntingan bahasa diperlukan (penilaian O). | Abstrak, metode, hasil, pembahasan, dan kesimpulan disunting untuk memperjelas kontribusi, hasil aktual, serta cakupan klaim. | Penyuntingan dilakukan; bukan klaim penyuntingan profesional. |
 
 ## Komentar di dalam DOCX

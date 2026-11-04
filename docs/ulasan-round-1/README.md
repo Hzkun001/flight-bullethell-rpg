@@ -13,8 +13,10 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
 - `tanggapan-reviewer.md`: tanggapan per butir, termasuk komentar dalam DOCX.
 - `komentar-docx.md`: lima komentar internal yang diekstrak dari DOCX sumber.
 - `uji-tambahan.js` dan `hasil-uji.json`: pengujian tahap ulasan dan hasil aktual.
-- `gambar/`: dua diagram dari sumber SVG, diekspor ulang menjadi 2400 × 1300
-  piksel dan dimasukkan ke DOCX. Koordinat Gambar 1 disesuaikan dengan F01.
+- `gambar/`: dua diagram SVG/PNG 2400 × 1300 piksel, serta tangkapan ulang
+  arena dan eksplorasi 2560 × 1920 piksel yang sudah dimasukkan ke DOCX.
+  Koordinat Gambar 1 disesuaikan dengan F01. Metadata tangkapan mencatat
+  sumber aplikasi, metode render, ukuran cetak, dan checksum gambar.
 
 ## Yang harus diselesaikan sebelum pengiriman
 
@@ -22,10 +24,7 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
    panjang, persamaan, dan keterbacaan gambar. `keep_with_next` telah
    diterapkan pada judul dan paragraf kosong di antara judul dan isi,
    tetapi tata letak cetak belum diverifikasi secara visual.
-2. Tangkapan layar Gambar 3–4 masih 640 × 480 piksel pada lebar 5,4 inci
-   (sekitar 119 ppi). Ambil ulang dari aplikasi pada resolusi lebih tinggi
-   bila diwajibkan editor; pembesaran bitmap tidak menambah detail.
-3. Finalkan tanggapan reviewer setelah pemeriksaan di atas. Dua kasus gerak
+2. Finalkan tanggapan reviewer setelah pemeriksaan di atas. Dua kasus gerak
    relatif masih tidak memenuhi kriteria dan harus tetap dilaporkan.
 
 Jumlah penguji awal telah dikonfirmasi penulis: **satu orang**, dengan
@@ -33,6 +32,17 @@ bantuan skrip otomatis. Banyaknya skenario atau pengulangan skrip tidak
 menambah jumlah penguji. Jumlah pengulangan fungsional historis yang pasti
 belum dicatat pada paket ini; angka 15 ulangan dalam benchmark merujuk
 pengukuran kinerja, bukan jumlah penguji atau ulangan pengujian fungsional.
+
+## Gambar 3–4: selesai
+
+Kedua adegan ditangkap ulang melalui renderer aplikasi dengan kanvas
+2560 × 1920 piksel dan transformasi konteks 4×. Pada ukuran cetak tetap
+5,4 × 4,05 inci, resolusi efektifnya sekitar 474 ppi. Teks dan geometri
+digambar ulang; sprite tetap mengikuti aset pixel art aplikasi.
+Adegan disiapkan lewat halaman capture dan API mesin yang sudah tersedia.
+Gambar merupakan ilustrasi aplikasi, bukan pengukuran kinerja atau hasil
+pengujian fungsional. Pemeriksaan visual kedua PNG dan kesesuaian payload
+gambar di dalam DOCX sudah dilakukan; tata letak halaman DOCX belum.
 
 ## Bukti pengujian
 

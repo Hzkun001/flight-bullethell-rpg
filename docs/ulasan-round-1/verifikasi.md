@@ -22,3 +22,22 @@ Jumlah penguji awal dikonfirmasi penulis pada 2026-11-04: satu orang
 dengan bantuan skrip otomatis. Subbab 2.3 dan tanggapan reviewer diperbarui;
 penanda konfirmasi dihapus. Perubahan ini hanya menyangkut dokumen; hasil
 tes di atas tetap merupakan hasil eksekusi sebelumnya.
+
+## Pembaruan resolusi Gambar 3–4
+
+- Tangkapan ulang menggunakan Chrome for Testing headless dalam sesi
+  agent-browser terpisah, dengan aset aplikasi selesai dimuat.
+- Kedua PNG berukuran 2560 × 1920, bukan hasil resize bitmap lama.
+- Teks dan bentuk dirender ulang pada konteks kanvas berskala 4×;
+  pixel art tetap menggunakan aset asli dengan smoothing dimatikan.
+- Kedua gambar diperiksa secara visual: adegan utuh dan tidak ada margin
+  halaman browser di luar kanvas. Arena menampilkan 188 proyektil.
+- Gambar terpasang pada ukuran 5,4 × 4,05 inci (sekitar 474 ppi).
+- Perbandingan arsip membuktikan hanya dua payload gambar DOCX berubah;
+  XML dokumen, caption, tabel, relasi, dan format tidak berubah.
+- Payload gambar dalam DOCX identik byte per byte dengan kedua PNG baru.
+- Naskah sumber reviewer tetap identik dengan salinan aslinya.
+- Metadata dan SHA-256 terdapat pada `gambar/metadata-tangkapan.json`.
+
+Tidak ada perubahan kode aplikasi. Tes aplikasi tidak diulang untuk
+perubahan gambar dan dokumentasi ini. Tata letak halaman DOCX belum dirender.

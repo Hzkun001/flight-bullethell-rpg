@@ -1,0 +1,48 @@
+{
+  "captured_at": "2026-11-04T09:49:19+08:00",
+  "application_commit": "7607fd3ccaff5facb275db1a56321761824307d0",
+  "browser": "HeadlessChrome/156.0.0.0 (Chrome for Testing, agent-browser isolated session)",
+  "method": "Render aplikasi pada kanvas 2560x1920, context transform 4x; screenshot elemen canvas, bukan resize PNG 640x480.",
+  "scene_source": "public/capture_gameplay.html",
+  "battle": {
+    "encounter": "ignis_overdrive",
+    "enemy_turn": 4,
+    "steps": 150,
+    "dt": 0.016666666666666666,
+    "pattern": "pattern_ignis_overdrive",
+    "bullets": 188,
+    "hp": 14
+  },
+  "overworld": {
+    "player_x": 240,
+    "player_y": 220,
+    "direction": "down"
+  },
+  "purpose": "Ilustrasi aplikasi; bukan bukti FPS, benchmark, atau kelulusan CCD.",
+  "images": [
+    {
+      "file": "gambar-3-battle.png",
+      "sha256": "fb1f32de647431756690b045e3b6093075daa4fc9053ca8a7fd4f26ac9001f5e",
+      "pixels": [
+        2560,
+        1920
+      ],
+      "width_inches": 5.4,
+      "height_inches": 4.05,
+      "effective_ppi": 474.074074074074,
+      "docx_part": "/word/media/image3.png"
+    },
+    {
+      "file": "gambar-4-overworld.png",
+      "sha256": "0447cb65d08f8cc07b32640a6e708a50bdbd79e07505b8fbfd8f802211d490ab",
+      "pixels": [
+        2560,
+        1920
+      ],
+      "width_inches": 5.4,
+      "height_inches": 4.05,
+      "effective_ppi": 474.074074074074,
+      "docx_part": "/word/media/image4.png"
+    }
+  ]
+}
