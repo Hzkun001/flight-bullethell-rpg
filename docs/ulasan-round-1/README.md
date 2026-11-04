@@ -7,7 +7,7 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
 
 - `naskah-dengan-komentar.docx`: salinan persis DOCX reviewer.
 - `naskah-revisi-DRAF.docx`: revisi format, abstrak, metode, tabel hasil,
-  pembahasan, dan kesimpulan; memuat penanda konfirmasi jumlah penguji.
+  pembahasan, dan kesimpulan; menjelaskan keterlibatan satu orang penguji.
 - `naskah-revisi-teks.md`: salinan teks untuk memudahkan peninjauan;
   format cetak dan huruf miring mengacu pada DOCX.
 - `tanggapan-reviewer.md`: tanggapan per butir, termasuk komentar dalam DOCX.
@@ -18,18 +18,21 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
 
 ## Yang harus diselesaikan sebelum pengiriman
 
-1. Konfirmasi jumlah orang dan peran dalam pengujian awal. Cari penanda
-   `[PERLU KONFIRMASI PENULIS: ...]` pada subbab 2.3, lalu isi berdasarkan
-   pelaksanaan sebenarnya. Jumlah kasus otomatis bukan jumlah partisipan.
-2. Buka DOCX di Word/LibreOffice untuk memeriksa pemenggalan halaman, tabel
+1. Buka DOCX di Word/LibreOffice untuk memeriksa pemenggalan halaman, tabel
    panjang, persamaan, dan keterbacaan gambar. `keep_with_next` telah
    diterapkan pada judul dan paragraf kosong di antara judul dan isi,
    tetapi tata letak cetak belum diverifikasi secara visual.
-3. Tangkapan layar Gambar 3–4 masih 640 × 480 piksel pada lebar 5,4 inci
+2. Tangkapan layar Gambar 3–4 masih 640 × 480 piksel pada lebar 5,4 inci
    (sekitar 119 ppi). Ambil ulang dari aplikasi pada resolusi lebih tinggi
    bila diwajibkan editor; pembesaran bitmap tidak menambah detail.
-4. Finalkan tanggapan reviewer setelah konfirmasi di atas. Dua kasus gerak
+3. Finalkan tanggapan reviewer setelah pemeriksaan di atas. Dua kasus gerak
    relatif masih tidak memenuhi kriteria dan harus tetap dilaporkan.
+
+Jumlah penguji awal telah dikonfirmasi penulis: **satu orang**, dengan
+bantuan skrip otomatis. Banyaknya skenario atau pengulangan skrip tidak
+menambah jumlah penguji. Jumlah pengulangan fungsional historis yang pasti
+belum dicatat pada paket ini; angka 15 ulangan dalam benchmark merujuk
+pengukuran kinerja, bukan jumlah penguji atau ulangan pengujian fungsional.
 
 ## Bukti pengujian
 

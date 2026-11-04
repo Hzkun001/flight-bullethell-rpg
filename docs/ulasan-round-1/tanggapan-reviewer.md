@@ -7,8 +7,8 @@ Penulis terdaftar: Akhmad Hafidz Ardianto
 
 Terima kasih atas masukan para reviewer. Revisi berikut mengacu pada subbab
 agar tetap dapat ditelusuri setelah penomoran halaman berubah.
-**Dokumen ini masih draf:** jumlah penguji dan pemeriksaan tata letak akhir
-belum selesai. Jangan mengirimkan dokumen ini sebelum catatan tersebut diisi.
+**Dokumen ini masih draf:** pemeriksaan tata letak akhir dan kualitas
+tangkapan layar masih perlu diselesaikan sebelum pengiriman.
 
 ## Mitra Bestari A
 
@@ -16,7 +16,7 @@ belum selesai. Jangan mengirimkan dokumen ini sebelum catatan tersebut diisi.
 | --- | --- | --- |
 | Istilah asing belum dimiringkan, termasuk hitbox, graze, benchmark dalam abstrak. | Istilah asing dimiringkan dalam abstrak, kata kunci, isi, dan tabel DOCX. Data bibliografis dipertahankan. | Diterapkan; pemeriksaan editorial akhir tetap diperlukan. |
 | Judul subbab terpisah halaman dari isinya. | Judul dan paragraf kosong di antara judul dan isi diberi pengaturan agar tetap bersama paragraf selanjutnya. | Pengaturan diterapkan; hasil pagination perlu dibuka di Word/LibreOffice. |
-| Berapa orang yang terlibat dalam functional testing? | Subbab 2.3 membedakan pengujian otomatis berbasis assertion dari survei atau pengujian kegunaan. Jumlah orang dan peran harus diisi berdasarkan pelaksanaan sebenarnya. | Menunggu konfirmasi penulis; belum dijawab dengan angka. |
+| Berapa orang yang terlibat dalam functional testing? | Subbab 2.3 menjelaskan bahwa pengujian melibatkan satu orang penguji yang menjalankan skrip otomatis berbasis assert pada Node.js dan memeriksa hasilnya. Jumlah skenario dan pengulangan eksekusi dibedakan dari jumlah orang yang menguji. | Selesai berdasarkan konfirmasi penulis. |
 
 ## Mitra Bestari B
 

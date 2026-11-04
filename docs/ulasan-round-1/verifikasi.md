@@ -18,4 +18,7 @@ Waktu pencatatan: 2026-11-03T18:22:29+08:00.
 
 Tata letak hasil cetak belum diperiksa karena Word/LibreOffice tidak tersedia.
 Tidak ada pengukuran ulang benchmark atau pengujian partisipan baru.
-Jumlah penguji awal masih menunggu konfirmasi penulis.
+Jumlah penguji awal dikonfirmasi penulis pada 2026-11-04: satu orang
+dengan bantuan skrip otomatis. Subbab 2.3 dan tanggapan reviewer diperbarui;
+penanda konfirmasi dihapus. Perubahan ini hanya menyangkut dokumen; hasil
+tes di atas tetap merupakan hasil eksekusi sebelumnya.
