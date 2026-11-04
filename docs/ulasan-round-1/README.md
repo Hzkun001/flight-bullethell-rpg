@@ -1,13 +1,15 @@
 # Ulasan pertama — Jurnal Algoritma
 
-Status: **DRAF, belum siap dikirim ke OJS**. Folder ini memisahkan pekerjaan
+Status: **penyuntingan akhir dan pemeriksaan tata letak selesai; belum dikirim ke OJS**. Folder ini memisahkan pekerjaan
 tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
 
 ## Berkas
 
 - `naskah-dengan-komentar.docx`: salinan persis DOCX reviewer.
-- `naskah-revisi-DRAF.docx`: revisi format, abstrak, metode, tabel hasil,
+- `naskah-revisi.docx`: revisi format, abstrak, metode, tabel hasil,
   pembahasan, dan kesimpulan; menjelaskan keterlibatan satu orang penguji.
+- `naskah-revisi.pdf`: hasil render delapan halaman yang sudah diperiksa.
+- `pemeriksaan-editorial.md`: perubahan bahasa dan pemeriksaan tiap halaman.
 - `naskah-revisi-teks.md`: salinan teks untuk memudahkan peninjauan;
   format cetak dan huruf miring mengacu pada DOCX.
 - `tanggapan-reviewer.md`: tanggapan per butir, termasuk komentar dalam DOCX.
@@ -19,14 +21,18 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
   Koordinat Gambar 1 disesuaikan dengan F01. Metadata tangkapan mencatat
   sumber aplikasi, metode render, ukuran cetak, dan checksum gambar.
 
-## Yang harus diselesaikan sebelum pengiriman
+## Hasil pemeriksaan akhir
 
-1. Buka DOCX di Word/LibreOffice untuk memeriksa pemenggalan halaman, tabel
-   panjang, persamaan, dan keterbacaan gambar. `keep_with_next` telah
-   diterapkan pada judul dan paragraf kosong di antara judul dan isi,
-   tetapi tata letak cetak belum diverifikasi secara visual.
-2. Finalkan tanggapan reviewer setelah pemeriksaan di atas. Pengujian ulang
-   sudah memenuhi 17 kriteria; cakupan dan asumsi metode tetap harus dijelaskan.
+DOCX dirender dengan LibreOffice 26.8.2.2 dan seluruh delapan halaman PDF
+sudah diperiksa. Judul subbab tetap bersama awal isi, caption bersama gambar,
+header tabel diulang saat tabel berlanjut, dan entri referensi tidak terbelah
+antarhalaman. Istilah asing, padanan bahasa, singkatan, dan angka diseragamkan.
+
+Nomor edisi, tahun terbit, halaman publikasi, dan DOI contoh pada header
+templat dibersihkan. DOI ditandai untuk diisi penerbit; tanggal penerimaan
+dan penerbitan tetap menunggu penerbit. Tidak dibuat nomor publikasi baru.
+Pemeriksaan ini mencakup bahasa dan tata letak, bukan sertifikasi penyunting
+profesional atau audit ulang seluruh sumber referensi.
 
 Jumlah penguji awal telah dikonfirmasi penulis: **satu orang**, dengan
 bantuan skrip otomatis. Banyaknya skenario atau pengulangan skrip tidak
@@ -43,7 +49,8 @@ digambar ulang; sprite tetap mengikuti aset pixel art aplikasi.
 Adegan disiapkan lewat halaman capture dan API mesin yang sudah tersedia.
 Gambar merupakan ilustrasi aplikasi, bukan pengukuran kinerja atau hasil
 pengujian fungsional. Pemeriksaan visual kedua PNG dan kesesuaian payload
-gambar di dalam DOCX sudah dilakukan; tata letak halaman DOCX belum.
+gambar di dalam DOCX sudah dilakukan. Gambar dan caption juga sudah
+diperiksa pada PDF final.
 
 ## Validasi pada game
 

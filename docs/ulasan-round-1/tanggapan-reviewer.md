@@ -1,4 +1,4 @@
-# Draf tanggapan kepada reviewer
+# Tanggapan kepada reviewer
 
 Judul: Implementasi Continuous Collision Detection dan Sistem Hitbox Dua Zona
 pada Gim Bullet-Hell Berbasis Web
@@ -7,15 +7,16 @@ Penulis terdaftar: Akhmad Hafidz Ardianto
 
 Terima kasih atas masukan para reviewer. Revisi berikut mengacu pada subbab
 agar tetap dapat ditelusuri setelah penomoran halaman berubah.
-**Dokumen ini masih draf:** pemeriksaan tata letak akhir masih perlu
-diselesaikan sebelum pengiriman.
+Penyuntingan bahasa dan pemeriksaan visual seluruh delapan halaman PDF
+telah diselesaikan pada 4 November 2026. Naskah revisi tersedia dalam
+format DOCX dan PDF.
 
 ## Mitra Bestari A
 
 | Masukan | Tanggapan dan lokasi revisi | Status |
 | --- | --- | --- |
-| Istilah asing belum dimiringkan, termasuk hitbox, graze, benchmark dalam abstrak. | Istilah asing dimiringkan dalam abstrak, kata kunci, isi, dan tabel DOCX. Data bibliografis dipertahankan. | Diterapkan; pemeriksaan editorial akhir tetap diperlukan. |
-| Judul subbab terpisah halaman dari isinya. | Judul dan paragraf kosong di antara judul dan isi diberi pengaturan agar tetap bersama paragraf selanjutnya. | Pengaturan diterapkan; hasil pagination perlu dibuka di Word/LibreOffice. |
+| Istilah asing belum dimiringkan, termasuk hitbox, graze, benchmark dalam abstrak. | Istilah asing dimiringkan dalam abstrak, kata kunci, isi, dan tabel DOCX. Data bibliografis dipertahankan. | Selesai; istilah diperiksa pada teks dan diagram serta PDF final. |
+| Judul subbab terpisah halaman dari isinya. | Judul dan paragraf kosong di antara judul dan isi diberi pengaturan agar tetap bersama paragraf selanjutnya. | Selesai; setiap judul diperiksa bersama awal isinya pada PDF final. |
 | Berapa orang yang terlibat dalam functional testing? | Subbab 2.3 menjelaskan bahwa pengujian melibatkan satu orang penguji yang menjalankan skrip otomatis berbasis assert pada Node.js dan memeriksa hasilnya. Jumlah skenario dan pengulangan eksekusi dibedakan dari jumlah orang yang menguji. | Selesai berdasarkan konfirmasi penulis. |
 
 ## Mitra Bestari B
@@ -25,15 +26,15 @@ diselesaikan sebelum pengiriman.
 | Tambahkan kasus sekitar batas inti dan graze. | Subbab 2.3 dan Tabel 1 menambahkan F05–F10: jarak 4,99; 5; 5,01; 15,99; 16; 16,01 piksel. Keenam kasus sesuai kriteria dua ambang. | Selesai. |
 | Tambahkan lintasan diagonal. | F11 mengenai inti dan F12 melewati zona graze secara diagonal. Keduanya sesuai kriteria. | Selesai. |
 | Tambahkan proyektil yang tidak mengenai pemain. | F10 berada tepat di luar sensor dan F13 melintas pada jarak 30 piksel; tidak ada hit, penurunan HP, graze, atau tambahan DP. | Selesai. |
-| Tambahkan perpindahan pemain selama langkah simulasi. | F14–F16 menjalankan satu langkah fisika dengan pemain bergerak. Pemeriksaan kini menggunakan segmen relatif dari posisi awal dan akhir kedua objek. Setelah perbaikan, F15 menghasilkan graze yang benar dan F16 mendeteksi kontak inti awal. Rumus pada 2.2, hasil pada 3.1, serta pembahasan dan kesimpulan diperbarui. | Selesai; seluruh 17 kasus lulus setelah perbaikan. Validasi terbatas pada gerak linier per langkah dan kasus yang diuji. |
+| Tambahkan perpindahan pemain selama langkah simulasi. | F14–F16 menjalankan satu langkah fisika dengan pemain bergerak. Pemeriksaan kini menggunakan segmen relatif dari posisi awal dan akhir kedua objek. Setelah perbaikan, F15 menghasilkan graze yang benar dan F16 mendeteksi kontak inti awal. Rumus pada 2.2, hasil pada 3.1, serta pembahasan dan kesimpulan diperbarui. | Selesai; seluruh 17 kasus lulus setelah perbaikan. Validasi terbatas pada gerak linear per langkah dan kasus yang diuji. |
 | Gambar perlu ditingkatkan resolusinya (penilaian P). | Diagram Gambar 1–2 diekspor ulang dari SVG menjadi 2400 × 1300 piksel (sekitar 422 ppi). Gambar 3–4 ditangkap ulang dari renderer aplikasi pada kanvas 2560 × 1920 piksel dan dimasukkan ke DOCX pada lebar 5,4 inci (sekitar 474 ppi), dengan rasio aspek tetap. | Selesai; kedua tangkapan diperiksa secara visual dan payload gambar dalam DOCX diverifikasi. |
-| Bantuan penyuntingan bahasa diperlukan (penilaian O). | Abstrak, metode, hasil, pembahasan, dan kesimpulan disunting untuk memperjelas kontribusi, hasil aktual, serta cakupan klaim. | Penyuntingan dilakukan; bukan klaim penyuntingan profesional. |
+| Bantuan penyuntingan bahasa diperlukan (penilaian O). | Abstrak, metode, hasil, pembahasan, dan kesimpulan disunting untuk memperjelas kontribusi, hasil aktual, serta cakupan klaim. | Selesai; konsistensi istilah, singkatan, desimal, kalimat, dan tata letak diperiksa. Tidak diklaim sebagai sertifikasi penyunting profesional. |
 
 ## Komentar di dalam DOCX
 
 | ID komentar | Tanggapan dan lokasi revisi |
 | --- | --- |
-| 0 — Hasil fungsional dan kontribusi pada abstrak | Abstrak kini menyebut seluruh 17 kasus memenuhi kriteria setelah perbaikan gerak relatif, serta asumsi gerak linier per langkah. Kontribusi dibatasi pada dokumentasi penerapan dua ambang untuk proyektil lingkaran. |
+| 0 — Hasil fungsional dan kontribusi pada abstrak | Abstrak kini menyebut seluruh 17 kasus memenuhi kriteria setelah perbaikan gerak relatif, serta asumsi gerak linear per langkah. Kontribusi dibatasi pada dokumentasi penerapan dua ambang untuk proyektil lingkaran. |
 | 1 — Perbedaan terhadap pendekatan terdahulu | Pendahuluan membedakan fokus metode yang dirujuk dan penerapan jarak titik-ke-segmen untuk klasifikasi inti/graze. Tidak ditambahkan klaim kebaruan universal. |
 | 2 — Perpindahan pemain | Subbab 2.2 kini mendefinisikan segmen relatif A=B₀−P₀ dan B=B₁−P₁. Subbab 2.3, 3.1, dan 3.3 menyajikan pengujian ulang, hasil perbaikan, serta batas asumsi linier dan pengecualian AABB. |
 | 3 — Hasil aktual dan harapan | Tabel 1 memuat 17 kasus dengan tuple jumlah tabrakan, HP, graze, DP untuk harapan dan aktual, serta status LULUS untuk seluruh kasus setelah perbaikan. Hasil awal yang memuat dua batasan tetap diarsipkan terpisah. Semua kondisi awal dan damage dijelaskan. |

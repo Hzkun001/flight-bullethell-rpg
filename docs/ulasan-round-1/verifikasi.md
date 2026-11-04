@@ -72,3 +72,16 @@ galat JavaScript tercatat. Detail, hash mesin, dan screenshot terdapat
 pada `browser/hasil-browser.json` dan `browser/README.md`.
 Pengujian satu peramban ini tidak menggantikan uji manusia atau pengukuran
 FPS. Paragraf metode ditambahkan tanpa mengubah hasil benchmark historis.
+
+## Pemeriksaan editorial akhir — 2026-11-04
+
+Catatan sebelumnya tentang tata letak yang belum diperiksa merupakan
+riwayat. Status terbaru: penyuntingan bahasa dan pemeriksaan visual delapan
+halaman selesai. Berkas final: `naskah-revisi.docx` dan `naskah-revisi.pdf`.
+Detail pemeriksaan per halaman dan batasnya pada `pemeriksaan-editorial.md`.
+
+Nilai pada Tabel 1 dicocokkan kembali dengan JSON hasil 17 kasus; hanya
+penyajian desimal dan pemisah tuple yang diubah. Tabel benchmark historis
+identik nilainya. Gambar 3–4 tetap identik byte per byte. Diagram 2 hanya
+disunting label dan huruf miring, lalu diekspor ulang dengan ukuran sama.
+Tidak ada perubahan aplikasi atau pengukuran baru pada tahap editorial.
