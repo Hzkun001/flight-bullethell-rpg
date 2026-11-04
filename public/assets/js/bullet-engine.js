@@ -633,8 +633,10 @@
                     distToCore = distancePointToAABB(px, py, b.x, b.y, b.width, b.height);
                     effectiveRadius = 0; // Geometry already accounts for dimensions
                 } else {
-                    // Continuous swept-ray line-segment to circle intersection
-                    distToCore = distancePointToSegment(px, py, b.prevX, b.prevY, b.x, b.y);
+                    // Subtract each player's endpoint to sweep both objects over the same interval.
+                    distToCore = distancePointToSegment(0, 0,
+                        b.prevX - this.player.prevX, b.prevY - this.player.prevY,
+                        b.x - px, b.y - py);
                 }
 
                 const coreHitThreshold = coreR + effectiveRadius;

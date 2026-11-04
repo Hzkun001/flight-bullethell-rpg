@@ -73,6 +73,8 @@ test('Dual-Layer Hitbox: Graze sensor awards DP without damage, Core takes damag
     const engine = new BulletEngine();
     engine.player.x = 320;
     engine.player.y = 250;
+    engine.player.prevX = 320;
+    engine.player.prevY = 250;
     engine.player.coreRadius = 3;   // Core: 3px
     engine.player.grazeRadius = 14; // Graze: 14px
     engine.hp = 20;
@@ -122,6 +124,8 @@ test('CCD handles a zero-length projectile segment at the core', () => {
     const engine = new BulletEngine();
     engine.player.x = 320;
     engine.player.y = 250;
+    engine.player.prevX = 320;
+    engine.player.prevY = 250;
     engine.hp = 20;
     engine.iframeTimer = 0;
 
@@ -141,6 +145,30 @@ test('CCD handles a zero-length projectile segment at the core', () => {
     assert.strictEqual(engine.stats.hitsTaken, 1, 'Zero-length segment must still detect core contact');
     assert.strictEqual(engine.hp, 15, 'Core contact must apply projectile damage');
 });
+
+// Relative sweeps must use both positions from the same physics step.
+for (const scenario of [
+    { name: 'parallel horizontal motion stays in graze', input: { right: true },
+        x: 326, y: 250, vx: 3.2, vy: 0, expected: [0, 20, 1, 2.5] },
+    { name: 'initial core contact is retained when the player moves away', input: { right: true },
+        x: 315, y: 250, vx: 0, vy: 0, expected: [1, 16, 0, 0] },
+    { name: 'parallel vertical motion stays in graze', input: { down: true },
+        x: 320, y: 256, vx: 0, vy: 3.2, expected: [0, 20, 1, 2.5] },
+    { name: 'parallel diagonal motion stays in graze', input: { right: true, down: true },
+        x: 324, y: 254, vx: 3.2 / Math.sqrt(2), vy: 3.2 / Math.sqrt(2), expected: [0, 20, 1, 2.5] }
+]) {
+    test(`Relative CCD: ${scenario.name}`, () => {
+        const engine = new BulletEngine({ hp: 20, maxHp: 20, dp: 0 });
+        engine.box = { x: 100, y: 100, width: 400, height: 300, borderWidth: 4 };
+        engine.player.x = 320;
+        engine.player.y = 250;
+        engine.spawnBullet({ type: 'circle', color: 'white', x: scenario.x, y: scenario.y,
+            vx: scenario.vx, vy: scenario.vy, radius: 2, damage: 4 });
+        engine.stepPhysics(scenario.input, 1 / 60);
+        assert.deepStrictEqual([engine.stats.hitsTaken, engine.hp, engine.stats.grazeCount, engine.dp],
+            scenario.expected);
+    });
+}
 
 // -----------------------------------------------------------------------------
 // Test 3: High-Density Danmaku Spiral Pattern Generation
@@ -446,4 +474,4 @@ test('GameMain accepts remapped keyboard and touch actions', () => {
     assert.strictEqual(game.input.up, true, 'Touch input should keep working independently of keyboard remapping');
 });
 
-console.log(`\nAll ${passed}/${total} Bullet Engine and Danmaku tests passed successfully!`);
+console.log(`\nAll ${passed}/${total} Bullet Engine and Danmaku tests passed.`);

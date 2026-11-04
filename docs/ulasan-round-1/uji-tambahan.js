@@ -21,12 +21,12 @@ add('F11', 'Diagonal melintasi pusat', [290, 220], [350, 280], hit);
 add('F12', 'Diagonal pada zona graze', [290, 230], [350, 290], graze);
 add('F13', 'Lintasan meleset d=30', [290, 280], [350, 280], miss);
 add('F14', 'Pemain bergerak masuk inti', [328, 250], [328, 250], hit, { moving: true });
-// Gerak sejajar menjaga jarak relatif 6 px; pemeriksaan posisi akhir menghasilkan kontak semu.
+// Gerak sejajar harus mempertahankan jarak relatif 6 px.
 add('F15', 'Pemain dan proyektil bergerak sejajar', [326, 250], [329.2, 250], graze,
-    { moving: true, knownActual: hit });
-// Pada t=0 sudah kontak inti (d=5); pemain menjauh, kontak awal terlewat.
+    { moving: true });
+// Kontak inti pada t=0 tetap harus tercatat walaupun pemain menjauh.
 add('F16', 'Pemain meninggalkan kontak awal', [315, 250], [315, 250], hit,
-    { moving: true, knownActual: graze });
+    { moving: true });
 add('F17', 'Graze tidak berulang untuk proyektil sama', [330, 250], [330, 250], graze,
     { repeat: true });
 const results = cases.map(c => {
@@ -44,16 +44,15 @@ const results = cases.map(c => {
     }
     if (c.repeat) e.updateProjectilesAndCollisions(1 / 60);
     const actual = [e.stats.hitsTaken, e.hp, e.stats.grazeCount, e.dp];
-    // Batasan yang diketahui tetap diperiksa agar perubahan perilaku tidak disamarkan.
-    assert.deepEqual(actual, c.knownActual || c.expected, c.id);
-    return { ...c, actual, status: c.knownActual ? 'BATASAN' : 'LULUS' };
+    assert.deepEqual(actual, c.expected, c.id);
+    return { ...c, actual, status: 'LULUS' };
 });
 console.log(JSON.stringify({
     executedAt: new Date().toISOString(),
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: __dirname, encoding: 'utf8' }).trim(),
     node: process.version, platform: process.platform, arch: process.arch,
     metrics: ['hitsTaken', 'HP (awal 20)', 'grazeCount', 'DP (awal 0)'],
-    note: 'Expected memakai kontak geometris selama interval, termasuk kontak pada t=0. BATASAN berarti tidak memenuhi kriteria CCD dua objek bergerak; bukan hasil lulus.',
+    note: 'Expected memakai kontak geometris selama interval dengan gerak linier relatif, termasuk kontak pada t=0. Semua hasil aktual harus sama dengan expected.',
     passed: results.filter(r => r.status === 'LULUS').length,
     limitations: results.filter(r => r.status === 'BATASAN').length,
     results
