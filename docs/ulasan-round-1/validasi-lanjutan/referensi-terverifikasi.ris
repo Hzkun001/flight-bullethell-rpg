@@ -1,0 +1,317 @@
+TY  - JOUR
+AU  - Péter Mileff
+TI  - Collision detection in 2D games
+JO  - Production Systems and Information Engineering
+VL  - 11
+IS  - 3
+PY  - 2023
+DO  - 10.32968/psaie.2023.3.2
+UR  - https://ojs.uni-miskolc.hu/index.php/psaie/article/view/2167
+N1  - Rentang 12–31 cocok dengan PDF penerbit. Salinan pada situs penulis memiliki pagination 10–26; versi penerbit diprioritaskan.
+SP  - 12
+EP  - 31
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Jingping Wang
+AU  - Tingrui Zhang
+AU  - Qixuan Zhang
+AU  - Chuxiao Zeng
+AU  - Jingyi Yu
+AU  - Chao Xu
+AU  - Lan Xu
+AU  - Fei Gao
+TI  - Implicit Swept Volume SDF: Enabling Continuous Collision-Free Trajectory Generation for Arbitrary Shapes
+JO  - ACM Transactions on Graphics
+VL  - 43
+IS  - 4
+PY  - 2024
+DO  - 10.1145/3658181
+UR  - https://dl.acm.org/doi/10.1145/3658181
+N1  - Nomor artikel 110 dan panjang 14 halaman; seluruh delapan penulis dicatat. Metadata Crossref tersedia; akses langsung ACM dibatasi HTTP 403.
+SP  - 1
+EP  - 14
+C7  - 110
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Bolun Wang
+AU  - Zachary Ferguson
+AU  - Xin Jiang
+AU  - Marco Attene
+AU  - Daniele Panozzo
+AU  - Teseo Schneider
+TI  - Fast and Exact Root Parity for Continuous Collision Detection
+JO  - Computer Graphics Forum
+VL  - 41
+IS  - 2
+PY  - 2022
+DO  - 10.1111/cgf.14479
+UR  - https://onlinelibrary.wiley.com/doi/10.1111/cgf.14479
+N1  - Enam penulis dilengkapi dan metadata dicocokkan dengan PDF Eurographics.
+SP  - 355
+EP  - 363
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Ran Zhang
+AU  - Zihui Yang
+AU  - Guomin Sun
+AU  - Guihua Tao
+AU  - Qianchao Huo
+AU  - Jianye Wang
+TI  - Linear Dynamic Separating Axis Algorithm for Continuous Collision Detection
+JO  - Journal of Computer-Aided Design & Computer Graphics
+VL  - 36
+IS  - 10
+PY  - 2024
+DO  - 10.3724/SP.J.1089.2024.20070
+UR  - https://www.sciengine.com/doi/10.3724/SP.J.1089.2024.20070
+N1  - Enam penulis dilengkapi; judul Inggris, volume, tahun dan halaman cocok dengan laman/PDF jurnal.
+SP  - 1647
+EP  - 1652
+Y2  - 2026/11/04
+ER  -
+
+TY  - BOOK
+AU  - Christer Ericson
+TI  - Real-Time Collision Detection
+PY  - 2005
+UR  - https://realtimecollisiondetection.net/
+PB  - Morgan Kaufmann
+SN  - 9781558607323
+N1  - Tahun 2004 diganti 2005 sesuai penerbit dan situs penulis; prakata Desember 2004 bukan tahun penerbitan buku.
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Pajar Pahruddin
+AU  - Siti Lailiyah
+AU  - Dicky Ary Setiawan
+TI  - Application of Collision Detection in Arjuna's Adventure Game
+JO  - TEPIAN
+VL  - 4
+IS  - 1
+PY  - 2023
+DO  - 10.51967/tepian.v4i1.2232
+UR  - https://e-journal.politanisamarinda.ac.id/index.php/tepian/article/view/2232
+N1  - PDF versi terbit menulis Pajar Pahruddin; metadata OJS/Crossref menulis Pajar Pahrudin. Naskah memilih ejaan PDF versi terbit; perbedaan dicatat, bukan disembunyikan.
+SP  - 45
+EP  - 51
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Nayaka Apta Nayottama
+AU  - Febriana Santi Wahyuni
+AU  - Hani Zulfia Zahro'
+TI  - Development of the 3D Game “Lavender's Warmth” Using the Collision Detection Method
+JO  - JISA(Jurnal Informatika dan Sains)
+VL  - 8
+IS  - 2
+PY  - 2025
+DO  - 10.31326/jisa.v8i2.2558
+UR  - https://ojs.trilogi.ac.id/index.php/JISA/article/view/2558
+N1  - Nama Zahro memakai apostrof pada PDF; metadata menuliskannya tanpa apostrof. Ejaan PDF dipakai.
+SP  - 246
+EP  - 252
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Andi
+AU  - Juan Charles
+AU  - Octara Pribadi
+AU  - Carles Juliandy
+AU  - Robet
+TI  - Game Development "Kill Corona Virus" For Education About Vaccination Using Finite State Machine and Collision Detection
+JO  - Kinetik: Game Technology, Information System, Computer Network, Computing, Electronics, and Control
+VL  - 7
+IS  - 4
+PY  - 2022
+DO  - 10.22219/kinetik.v7i4.1470
+UR  - https://kinetik.umm.ac.id/index.php/kinetik/article/view/1470
+N1  - Lima penulis dilengkapi; mononim Andi dan Robet tidak diduplikasi seperti pada beberapa metadata registry.
+SP  - 317
+EP  - 326
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Dian Novita Yohanes
+AU  - Naim Rochmawati
+TI  - Implementasi Algoritma Collision Detection dan A*(A Star) pada Non Player Character Game World Of New Normal
+JO  - Journal of Informatics and Computer Science (JINACS)
+VL  - 3
+IS  - 3
+PY  - 2022
+DO  - 10.26740/jinacs.v3n03.p322-333
+UR  - https://ejournal.unesa.ac.id/index.php/jinacs/article/view/44513
+N1  - Judul, penulis, tanggal dan halaman cocok dengan metadata OJS primer. Permintaan Crossref terkena HTTP 429; PDF langsung tidak terbuka pada sesi audit. Tidak diklaim dibaca penuh.
+SP  - 322
+EP  - 333
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Chandra
+AU  - Johanes Terang Kita Perangin-Angin
+AU  - Pieter Octaviandy
+AU  - Robby Wijaya
+TI  - Permainan Monster Defence Dengan Metode Collision Detection Dan Boids Sebagai Media Edukasi Pengenalan Warna Bagi Anak-Anak
+JO  - Jurnal Armada Informatika
+VL  - 8
+IS  - 1
+PY  - 2024
+DO  - 10.36520/jai.v8i1.94
+UR  - https://jurnal.stmikmethodistbinjai.ac.id/jai/article/view/94
+N1  - Empat penulis dilengkapi dari OJS dan metadata DOI; URL PDF yang dicoba tidak dapat diunduh. Relevansi diperiksa dari abstrak primer.
+SP  - 1
+EP  - 7
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Firman Adhi Ardiansyah
+AU  - Agung Kharisma Hidayah
+AU  - Ardi Wijaya
+AU  - Muhammad Imanullah
+TI  - PENGEMBANGAN GAME UP 2 DOWN BIRDIE MELALUI INTEGRASI ALGORITMA CIRCLE COLLISION DETECTION MENGGUNAKAN PLATFORM SCRATCH
+JO  - JATI (Jurnal Mahasiswa Teknik Informatika)
+VL  - 10
+IS  - 3
+PY  - 2026
+DO  - 10.36040/jati.v10i3.18028
+UR  - https://ejournal.itn.ac.id/jati/article/view/18028
+N1  - PDF versi terbit menyebut Firman Adhi Ardiansyah; OJS/Crossref menyebut Firman Ardiansyah. Dipilih nama lengkap pada PDF; empat penulis dicatat.
+SP  - 4353
+EP  - 4358
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Dohui Lee
+AU  - Sohyun Won
+AU  - Jiwon Kim
+AU  - Hyuk-Yoon Kwon
+TI  - ARGo: augmented reality-based mobile Go stone collision game
+JO  - Virtual Reality
+VL  - 28
+IS  - 1
+PY  - 2024
+DO  - 10.1007/s10055-023-00919-4
+UR  - https://link.springer.com/article/10.1007/s10055-023-00919-4?error=cookies_not_supported&code=864d0970-3c42-45f9-ba58-177690bb800e
+N1  - 37 adalah nomor artikel, bukan nomor halaman. Empat penulis dilengkapi.
+C7  - 37
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Dini Destiani Siti Fatimah
+AU  - Eri Satria
+AU  - Fujia Hermawan
+TI  - Penerapan Finite State Machine pada Alpha Utopia Menggunakan Metode Game Development Life Cycle
+JO  - Jurnal Algoritma
+VL  - 20
+IS  - 1
+PY  - 2023
+DO  - 10.33364/algoritma/v.20-1.1269
+UR  - https://jurnal.itg.ac.id/index.php/algoritma/article/view/1269
+SP  - 120
+EP  - 128
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Syah Rizal Fauzy
+AU  - Asriyanik
+AU  - Fathia Frazna Azzahra
+TI  - IMPLEMENTASI GAME DEVELOPMENT LIFE CYCLE DALAM PEMBUATAN GAME BUANA RUH
+JO  - INDEXIA
+VL  - 5
+IS  - 01
+PY  - 2023
+DO  - 10.30587/indexia.v5i01.5215
+UR  - http://journal.umg.ac.id/index.php/indexia/article/view/5215
+N1  - Halaman 19 pada Crossref tidak lengkap; rentang 19–34 dikonfirmasi dari PDF versi terbit. Mononim Asriyanik dibersihkan dari titik metadata.
+SP  - 19
+EP  - 34
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Joshua Austin Widjaja
+AU  - Louis Jefferson
+AU  - Miguel Ferdinand Binsar Siahaan
+AU  - Andrew Chow
+TI  - Utilizing Game Development Life Cycle Method to Develop an Educational Game for Basic Mathematics Using Unity 2D Game Engine
+JO  - IJISIT: International Journal of Computer Science and Information Technology
+VL  - 1
+IS  - 1
+PY  - 2024
+DO  - 10.55123/ijisit.v1i1.6
+UR  - https://ojs.literasisains.id/index.php/ijisit/article/view/6
+N1  - Empat penulis dilengkapi dari OJS dan PDF versi terbit; varian nama pada indeks sekunder tidak dipakai.
+SP  - 20
+EP  - 30
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Fredian Simajuntak
+AU  - Micheal
+TI  - PERANCANGAN GAME FPP MOUNTAIN CLIMBING LIFE SIMULATION MENGGUNAKAN METODE GDLC
+JO  - Computer Based Information System Journal
+VL  - 12
+IS  - 1
+PY  - 2024
+DO  - 10.33884/cbis.v12i1.8167
+UR  - https://ejournal.upbatam.ac.id/index.php/cbis/en/article/view/8167
+N1  - PDF versi terbit menampilkan Fredian Simajuntak lalu Micheal. Metadata OJS/Crossref menampilkan Micheal Micheal lalu Fredian Simanjuntak. Dipilih urutan dan ejaan PDF versi terbit; perbedaan tetap didokumentasikan.
+SP  - 1
+EP  - 11
+Y2  - 2026/11/04
+ER  -
+
+TY  - JOUR
+AU  - Mochammad Rizky Giandhani
+AU  - Rickard Elsen
+TI  - Rancang Bangun Game Aim Trainer Untuk Pemain Game FPS Menggunakan Game Engine Unity
+JO  - Jurnal Algoritma
+VL  - 22
+IS  - 1
+PY  - 2025
+DO  - 10.33364/algoritma/v.22-1.1725
+UR  - https://jurnal.itg.ac.id/index.php/algoritma/article/view/1725
+SP  - 434
+EP  - 446
+Y2  - 2026/11/04
+ER  -
+
+TY  - ELEC
+AU  - Glenn Fiedler
+TI  - Fix Your Timestep!
+PY  - 2004
+UR  - https://gafferongames.com/post/fix_your_timestep/
+N1  - Tanggal sumber 10 Juni 2004; menjelaskan langkah tetap dan akumulator.
+Y2  - 2026/11/04
+ER  -
+
+TY  - ELEC
+AU  - Node.js contributors
+TI  - Performance measurement APIs
+UR  - https://nodejs.org/download/release/v24.21.0/docs/api/perf_hooks.html
+N1  - Dokumentasi resmi versi 24.21.0; tanggal akses dibedakan dari tanggal publikasi.
+Y2  - 2026/11/04
+ER  -
+
+TY  - ELEC
+AU  - Node.js contributors
+TI  - OS
+UR  - https://nodejs.org/download/release/v24.21.0/docs/api/os.html
+N1  - Dokumentasi resmi versi 24.21.0; tanggal akses dibedakan dari tanggal publikasi. Judul sebelumnya OS and Process APIs tidak sama dengan judul halaman OS; judul diperbaiki. Dokumen Process diperiksa terpisah: https://nodejs.org/download/release/v24.21.0/docs/api/process.html
+Y2  - 2026/11/04
+ER  -

@@ -1,0 +1,507 @@
+{
+  "auditedAt": "2026-11-04",
+  "policy": "Metadata dan relevansi diperiksa terhadap sumber primer. Bila PDF terbit berbeda dengan metadata, ejaan/urutan PDF diprioritaskan dan varian dicatat. Tidak berarti semua hasil eksperimen sumber direplikasi.",
+  "references": [
+    {
+      "id": 1,
+      "type": "article",
+      "title": "Collision detection in 2D games",
+      "authors": [
+        "Péter Mileff"
+      ],
+      "journal": "Production Systems and Information Engineering",
+      "volume": "11",
+      "number": "3",
+      "pages": "12-31",
+      "year": 2023,
+      "doi": "10.32968/psaie.2023.3.2",
+      "url": "https://ojs.uni-miskolc.hu/index.php/psaie/article/view/2167",
+      "sourceUrls": [
+        "https://doi.org/10.32968/psaie.2023.3.2",
+        "https://api.crossref.org/works/10.32968/psaie.2023.3.2",
+        "https://ojs.uni-miskolc.hu/index.php/psaie/article/download/2167/2938"
+      ],
+      "status": "TERVERIFIKASI",
+      "notes": "Rentang 12–31 cocok dengan PDF penerbit. Salinan pada situs penulis memiliki pagination 10–26; versi penerbit diprioritaskan.",
+      "relevance": "Definisi dan keluarga metode deteksi tabrakan 2D.",
+      "citation": "[1] P. Mileff, “Collision detection in 2D games,” Production Systems and Information Engineering, vol. 11, no. 3, pp. 12–31, 2023, doi: 10.32968/psaie.2023.3.2."
+    },
+    {
+      "id": 2,
+      "type": "article",
+      "title": "Implicit Swept Volume SDF: Enabling Continuous Collision-Free Trajectory Generation for Arbitrary Shapes",
+      "authors": [
+        "Jingping Wang",
+        "Tingrui Zhang",
+        "Qixuan Zhang",
+        "Chuxiao Zeng",
+        "Jingyi Yu",
+        "Chao Xu",
+        "Lan Xu",
+        "Fei Gao"
+      ],
+      "journal": "ACM Transactions on Graphics",
+      "volume": "43",
+      "number": "4",
+      "pages": "1-14",
+      "year": 2024,
+      "doi": "10.1145/3658181",
+      "url": "https://dl.acm.org/doi/10.1145/3658181",
+      "sourceUrls": [
+        "https://doi.org/10.1145/3658181",
+        "https://api.crossref.org/works/10.1145/3658181",
+        "https://dl.acm.org/doi/10.1145/3658181"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Nomor artikel 110 dan panjang 14 halaman; seluruh delapan penulis dicatat. Metadata Crossref tersedia; akses langsung ACM dibatasi HTTP 403.",
+      "articleNumber": "110",
+      "relevance": "SDF volume sapuan untuk penghindaran tabrakan kontinu bentuk umum; bukan metode titik-ke-segmen 2D yang sama.",
+      "citation": "[2] J. Wang et al., “Implicit Swept Volume SDF: Enabling Continuous Collision-Free Trajectory Generation for Arbitrary Shapes,” ACM Transactions on Graphics, vol. 43, no. 4, Art. no. 110, pp. 1–14, 2024, doi: 10.1145/3658181."
+    },
+    {
+      "id": 3,
+      "type": "article",
+      "title": "Fast and Exact Root Parity for Continuous Collision Detection",
+      "authors": [
+        "Bolun Wang",
+        "Zachary Ferguson",
+        "Xin Jiang",
+        "Marco Attene",
+        "Daniele Panozzo",
+        "Teseo Schneider"
+      ],
+      "journal": "Computer Graphics Forum",
+      "volume": "41",
+      "number": "2",
+      "pages": "355-363",
+      "year": 2022,
+      "doi": "10.1111/cgf.14479",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1111/cgf.14479",
+      "sourceUrls": [
+        "https://diglib.eg.org/items/d72767c6-6f5c-4651-ab42-3c4ab009cb2b",
+        "https://diglib.eg.org/bitstream/handle/10.1111/cgf14479/v41i2pp355-363.pdf"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Enam penulis dilengkapi dan metadata dicocokkan dengan PDF Eurographics.",
+      "relevance": "Paritas akar eksak pada CCD; bukan pembuktian keakuratan implementasi artikel ini.",
+      "citation": "[3] B. Wang, Z. Ferguson, X. Jiang, M. Attene, D. Panozzo, and T. Schneider, “Fast and Exact Root Parity for Continuous Collision Detection,” Computer Graphics Forum, vol. 41, no. 2, pp. 355–363, 2022, doi: 10.1111/cgf.14479."
+    },
+    {
+      "id": 4,
+      "type": "article",
+      "title": "Linear Dynamic Separating Axis Algorithm for Continuous Collision Detection",
+      "authors": [
+        "Ran Zhang",
+        "Zihui Yang",
+        "Guomin Sun",
+        "Guihua Tao",
+        "Qianchao Huo",
+        "Jianye Wang"
+      ],
+      "journal": "Journal of Computer-Aided Design & Computer Graphics",
+      "volume": "36",
+      "number": "10",
+      "pages": "1647-1652",
+      "year": 2024,
+      "doi": "10.3724/SP.J.1089.2024.20070",
+      "url": "https://www.sciengine.com/doi/10.3724/SP.J.1089.2024.20070",
+      "sourceUrls": [
+        "https://www.jcad.cn/en/article/doi/10.3724/SP.J.1089.2024.20070",
+        "https://www.jcad.cn/cn/article/pdf/preview/10.3724/SP.J.1089.2024.20070.pdf"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Enam penulis dilengkapi; judul Inggris, volume, tahun dan halaman cocok dengan laman/PDF jurnal.",
+      "relevance": "Sumbu pemisah dinamis untuk menyaring pasangan segitiga.",
+      "citation": "[4] R. Zhang, Z. Yang, G. Sun, G. Tao, Q. Huo, and J. Wang, “Linear Dynamic Separating Axis Algorithm for Continuous Collision Detection,” Journal of Computer-Aided Design & Computer Graphics, vol. 36, no. 10, pp. 1647–1652, 2024, doi: 10.3724/SP.J.1089.2024.20070."
+    },
+    {
+      "id": 5,
+      "type": "book",
+      "title": "Real-Time Collision Detection",
+      "authors": [
+        "Christer Ericson"
+      ],
+      "publisher": "Morgan Kaufmann",
+      "year": 2005,
+      "isbn": "9781558607323",
+      "url": "https://realtimecollisiondetection.net/",
+      "sourceUrls": [
+        "https://www.sciencedirect.com/book/monograph/9781558607323/real-time-collision-detection",
+        "https://realtimecollisiondetection.net/"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Tahun 2004 diganti 2005 sesuai penerbit dan situs penulis; prakata Desember 2004 bukan tahun penerbitan buku.",
+      "relevance": "Dasar geometri, kueri jarak dan ketahanan numerik.",
+      "citation": "[5] C. Ericson, Real-Time Collision Detection. Morgan Kaufmann, 2005. ISBN: 9781558607323."
+    },
+    {
+      "id": 6,
+      "type": "article",
+      "title": "Application of Collision Detection in Arjuna's Adventure Game",
+      "authors": [
+        "Pajar Pahruddin",
+        "Siti Lailiyah",
+        "Dicky Ary Setiawan"
+      ],
+      "journal": "TEPIAN",
+      "volume": "4",
+      "number": "1",
+      "pages": "45-51",
+      "year": 2023,
+      "doi": "10.51967/tepian.v4i1.2232",
+      "url": "https://e-journal.politanisamarinda.ac.id/index.php/tepian/article/view/2232",
+      "sourceUrls": [
+        "https://doi.org/10.51967/tepian.v4i1.2232",
+        "https://api.crossref.org/works/10.51967/tepian.v4i1.2232",
+        "https://e-journal.politanisamarinda.ac.id/index.php/tepian/article/download/2232/571"
+      ],
+      "status": "VARIAN TERCATAT",
+      "notes": "PDF versi terbit menulis Pajar Pahruddin; metadata OJS/Crossref menulis Pajar Pahrudin. Naskah memilih ejaan PDF versi terbit; perbedaan dicatat, bukan disembunyikan.",
+      "relevance": "Implementasi collision detection pada gim petualangan Android.",
+      "citation": "[6] P. Pahruddin, S. Lailiyah, and D. A. Setiawan, “Application of Collision Detection in Arjuna's Adventure Game,” TEPIAN, vol. 4, no. 1, pp. 45–51, 2023, doi: 10.51967/tepian.v4i1.2232."
+    },
+    {
+      "id": 7,
+      "type": "article",
+      "title": "Development of the 3D Game “Lavender's Warmth” Using the Collision Detection Method",
+      "authors": [
+        "Nayaka Apta Nayottama",
+        "Febriana Santi Wahyuni",
+        "Hani Zulfia Zahro'"
+      ],
+      "journal": "JISA(Jurnal Informatika dan Sains)",
+      "volume": "8",
+      "number": "2",
+      "pages": "246-252",
+      "year": 2025,
+      "doi": "10.31326/jisa.v8i2.2558",
+      "url": "https://ojs.trilogi.ac.id/index.php/JISA/article/view/2558",
+      "sourceUrls": [
+        "https://doi.org/10.31326/jisa.v8i2.2558",
+        "https://api.crossref.org/works/10.31326/jisa.v8i2.2558",
+        "https://ojs.trilogi.ac.id/index.php/JISA/article/download/2558/1382"
+      ],
+      "status": "VARIAN TERCATAT",
+      "notes": "Nama Zahro memakai apostrof pada PDF; metadata menuliskannya tanpa apostrof. Ejaan PDF dipakai.",
+      "relevance": "Bounding box dan FSM pada gim teka-teki/petualangan 3D.",
+      "citation": "[7] N. A. Nayottama, F. S. Wahyuni, and H. Z. Zahro', “Development of the 3D Game “Lavender's Warmth” Using the Collision Detection Method,” JISA(Jurnal Informatika dan Sains), vol. 8, no. 2, pp. 246–252, 2025, doi: 10.31326/jisa.v8i2.2558."
+    },
+    {
+      "id": 8,
+      "type": "article",
+      "title": "Game Development \"Kill Corona Virus\" For Education About Vaccination Using Finite State Machine and Collision Detection",
+      "authors": [
+        "Andi",
+        "Juan Charles",
+        "Octara Pribadi",
+        "Carles Juliandy",
+        "Robet"
+      ],
+      "journal": "Kinetik: Game Technology, Information System, Computer Network, Computing, Electronics, and Control",
+      "volume": "7",
+      "number": "4",
+      "pages": "317-326",
+      "year": 2022,
+      "doi": "10.22219/kinetik.v7i4.1470",
+      "url": "https://kinetik.umm.ac.id/index.php/kinetik/article/view/1470",
+      "sourceUrls": [
+        "https://doi.org/10.22219/kinetik.v7i4.1470",
+        "https://api.crossref.org/works/10.22219/kinetik.v7i4.1470",
+        "https://kinetik.umm.ac.id/index.php/kinetik/article/download/1470/124124322"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Lima penulis dilengkapi; mononim Andi dan Robet tidak diduplikasi seperti pada beberapa metadata registry.",
+      "relevance": "FSM dan deteksi tabrakan pada gim edukasi vaksinasi.",
+      "citation": "[8] Andi, J. Charles, O. Pribadi, C. Juliandy, and Robet, “Game Development \"Kill Corona Virus\" For Education About Vaccination Using Finite State Machine and Collision Detection,” Kinetik: Game Technology, Information System, Computer Network, Computing, Electronics, and Control, vol. 7, no. 4, pp. 317–326, 2022, doi: 10.22219/kinetik.v7i4.1470."
+    },
+    {
+      "id": 9,
+      "type": "article",
+      "title": "Implementasi Algoritma Collision Detection dan A*(A Star) pada Non Player Character Game World Of New Normal",
+      "authors": [
+        "Dian Novita Yohanes",
+        "Naim Rochmawati"
+      ],
+      "journal": "Journal of Informatics and Computer Science (JINACS)",
+      "volume": "3",
+      "number": "3",
+      "pages": "322-333",
+      "year": 2022,
+      "doi": "10.26740/jinacs.v3n03.p322-333",
+      "url": "https://ejournal.unesa.ac.id/index.php/jinacs/article/view/44513",
+      "sourceUrls": [
+        "https://doi.org/10.26740/jinacs.v3n03.p322-333",
+        "https://api.crossref.org/works/10.26740/jinacs.v3n03.p322-333",
+        "https://ejournal.unesa.ac.id/index.php/jinacs/article/download/44513/37859"
+      ],
+      "status": "TERVERIFIKASI",
+      "notes": "Judul, penulis, tanggal dan halaman cocok dengan metadata OJS primer. Permintaan Crossref terkena HTTP 429; PDF langsung tidak terbuka pada sesi audit. Tidak diklaim dibaca penuh.",
+      "relevance": "Deteksi tabrakan dan A* pada NPC World of New Normal.",
+      "citation": "[9] D. N. Yohanes and N. Rochmawati, “Implementasi Algoritma Collision Detection dan A*(A Star) pada Non Player Character Game World Of New Normal,” Journal of Informatics and Computer Science (JINACS), vol. 3, no. 3, pp. 322–333, 2022, doi: 10.26740/jinacs.v3n03.p322-333."
+    },
+    {
+      "id": 10,
+      "type": "article",
+      "title": "Permainan Monster Defence Dengan Metode Collision Detection Dan Boids Sebagai Media Edukasi Pengenalan Warna Bagi Anak-Anak",
+      "authors": [
+        "Chandra",
+        "Johanes Terang Kita Perangin-Angin",
+        "Pieter Octaviandy",
+        "Robby Wijaya"
+      ],
+      "journal": "Jurnal Armada Informatika",
+      "volume": "8",
+      "number": "1",
+      "pages": "1-7",
+      "year": 2024,
+      "doi": "10.36520/jai.v8i1.94",
+      "url": "https://jurnal.stmikmethodistbinjai.ac.id/jai/article/view/94",
+      "sourceUrls": [
+        "https://doi.org/10.36520/jai.v8i1.94",
+        "https://api.crossref.org/works/10.36520/jai.v8i1.94"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Empat penulis dilengkapi dari OJS dan metadata DOI; URL PDF yang dicoba tidak dapat diunduh. Relevansi diperiksa dari abstrak primer.",
+      "relevance": "Deteksi tabrakan serta Boids untuk gim pengenalan warna.",
+      "citation": "[10] Chandra, J. T. K. Perangin-Angin, P. Octaviandy, and R. Wijaya, “Permainan Monster Defence Dengan Metode Collision Detection Dan Boids Sebagai Media Edukasi Pengenalan Warna Bagi Anak-Anak,” Jurnal Armada Informatika, vol. 8, no. 1, pp. 1–7, 2024, doi: 10.36520/jai.v8i1.94."
+    },
+    {
+      "id": 11,
+      "type": "article",
+      "title": "PENGEMBANGAN GAME UP 2 DOWN BIRDIE MELALUI INTEGRASI ALGORITMA CIRCLE COLLISION DETECTION MENGGUNAKAN PLATFORM SCRATCH",
+      "authors": [
+        "Firman Adhi Ardiansyah",
+        "Agung Kharisma Hidayah",
+        "Ardi Wijaya",
+        "Muhammad Imanullah"
+      ],
+      "journal": "JATI (Jurnal Mahasiswa Teknik Informatika)",
+      "volume": "10",
+      "number": "3",
+      "pages": "4353-4358",
+      "year": 2026,
+      "doi": "10.36040/jati.v10i3.18028",
+      "url": "https://ejournal.itn.ac.id/jati/article/view/18028",
+      "sourceUrls": [
+        "https://doi.org/10.36040/jati.v10i3.18028",
+        "https://api.crossref.org/works/10.36040/jati.v10i3.18028",
+        "https://ejournal.itn.ac.id/jati/article/download/18028/9536"
+      ],
+      "status": "VARIAN TERCATAT",
+      "notes": "PDF versi terbit menyebut Firman Adhi Ardiansyah; OJS/Crossref menyebut Firman Ardiansyah. Dipilih nama lengkap pada PDF; empat penulis dicatat.",
+      "relevance": "Circle collision detection pada Scratch; MDLC, bukan GDLC.",
+      "citation": "[11] F. A. Ardiansyah, A. K. Hidayah, A. Wijaya, and M. Imanullah, “PENGEMBANGAN GAME UP 2 DOWN BIRDIE MELALUI INTEGRASI ALGORITMA CIRCLE COLLISION DETECTION MENGGUNAKAN PLATFORM SCRATCH,” JATI (Jurnal Mahasiswa Teknik Informatika), vol. 10, no. 3, pp. 4353–4358, 2026, doi: 10.36040/jati.v10i3.18028."
+    },
+    {
+      "id": 12,
+      "type": "article",
+      "title": "ARGo: augmented reality-based mobile Go stone collision game",
+      "authors": [
+        "Dohui Lee",
+        "Sohyun Won",
+        "Jiwon Kim",
+        "Hyuk-Yoon Kwon"
+      ],
+      "journal": "Virtual Reality",
+      "volume": "28",
+      "number": "1",
+      "pages": "",
+      "year": 2024,
+      "doi": "10.1007/s10055-023-00919-4",
+      "url": "https://link.springer.com/article/10.1007/s10055-023-00919-4?error=cookies_not_supported&code=864d0970-3c42-45f9-ba58-177690bb800e",
+      "sourceUrls": [
+        "https://doi.org/10.1007/s10055-023-00919-4",
+        "https://api.crossref.org/works/10.1007/s10055-023-00919-4",
+        "https://link.springer.com/content/pdf/10.1007/s10055-023-00919-4.pdf"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "37 adalah nomor artikel, bukan nomor halaman. Empat penulis dilengkapi.",
+      "articleNumber": "37",
+      "relevance": "Persamaan CCD pada tabrakan batu Go dalam augmented reality.",
+      "citation": "[12] D. Lee, S. Won, J. Kim, and H. Kwon, “ARGo: augmented reality-based mobile Go stone collision game,” Virtual Reality, vol. 28, no. 1, Art. no. 37, 2024, doi: 10.1007/s10055-023-00919-4."
+    },
+    {
+      "id": 13,
+      "type": "article",
+      "title": "Penerapan Finite State Machine pada Alpha Utopia Menggunakan Metode Game Development Life Cycle",
+      "authors": [
+        "Dini Destiani Siti Fatimah",
+        "Eri Satria",
+        "Fujia Hermawan"
+      ],
+      "journal": "Jurnal Algoritma",
+      "volume": "20",
+      "number": "1",
+      "pages": "120-128",
+      "year": 2023,
+      "doi": "10.33364/algoritma/v.20-1.1269",
+      "url": "https://jurnal.itg.ac.id/index.php/algoritma/article/view/1269",
+      "sourceUrls": [
+        "https://doi.org/10.33364/algoritma/v.20-1.1269",
+        "https://api.crossref.org/works/10.33364/algoritma/v.20-1.1269",
+        "https://jurnal.itg.ac.id/index.php/algoritma/article/download/1269/1034"
+      ],
+      "status": "TERVERIFIKASI",
+      "notes": "",
+      "relevance": "GDLC/FSM pada Alpha Utopia bertema budaya.",
+      "citation": "[13] D. D. S. Fatimah, E. Satria, and F. Hermawan, “Penerapan Finite State Machine pada Alpha Utopia Menggunakan Metode Game Development Life Cycle,” Jurnal Algoritma, vol. 20, no. 1, pp. 120–128, 2023, doi: 10.33364/algoritma/v.20-1.1269."
+    },
+    {
+      "id": 14,
+      "type": "article",
+      "title": "IMPLEMENTASI GAME DEVELOPMENT LIFE CYCLE DALAM PEMBUATAN GAME BUANA RUH",
+      "authors": [
+        "Syah Rizal Fauzy",
+        "Asriyanik",
+        "Fathia Frazna Azzahra"
+      ],
+      "journal": "INDEXIA",
+      "volume": "5",
+      "number": "01",
+      "pages": "19-34",
+      "year": 2023,
+      "doi": "10.30587/indexia.v5i01.5215",
+      "url": "http://journal.umg.ac.id/index.php/indexia/article/view/5215",
+      "sourceUrls": [
+        "https://journal.umg.ac.id/index.php/indexia/article/view/5215",
+        "https://journal.umg.ac.id/index.php/indexia/article/download/5215/3111/17880"
+      ],
+      "status": "TERVERIFIKASI",
+      "notes": "Halaman 19 pada Crossref tidak lengkap; rentang 19–34 dikonfirmasi dari PDF versi terbit. Mononim Asriyanik dibersihkan dari titik metadata.",
+      "relevance": "GDLC pada Buana Ruh bergenre horor/platformer; bukan bukti bahwa Buana Ruh adalah RPG.",
+      "citation": "[14] S. R. Fauzy, Asriyanik, and F. F. Azzahra, “IMPLEMENTASI GAME DEVELOPMENT LIFE CYCLE DALAM PEMBUATAN GAME BUANA RUH,” INDEXIA, vol. 5, no. 01, pp. 19–34, 2023, doi: 10.30587/indexia.v5i01.5215."
+    },
+    {
+      "id": 15,
+      "type": "article",
+      "title": "Utilizing Game Development Life Cycle Method to Develop an Educational Game for Basic Mathematics Using Unity 2D Game Engine",
+      "authors": [
+        "Joshua Austin Widjaja",
+        "Louis Jefferson",
+        "Miguel Ferdinand Binsar Siahaan",
+        "Andrew Chow"
+      ],
+      "journal": "IJISIT: International Journal of Computer Science and Information Technology",
+      "volume": "1",
+      "number": "1",
+      "pages": "20-30",
+      "year": 2024,
+      "doi": "10.55123/ijisit.v1i1.6",
+      "url": "https://ojs.literasisains.id/index.php/ijisit/article/view/6",
+      "sourceUrls": [
+        "https://doi.org/10.55123/ijisit.v1i1.6",
+        "https://api.crossref.org/works/10.55123/ijisit.v1i1.6",
+        "https://ojs.literasisains.id/index.php/ijisit/article/download/6/3"
+      ],
+      "status": "DIKOREKSI",
+      "notes": "Empat penulis dilengkapi dari OJS dan PDF versi terbit; varian nama pada indeks sekunder tidak dipakai.",
+      "relevance": "GDLC untuk gim edukasi matematika Unity 2D.",
+      "citation": "[15] J. A. Widjaja, L. Jefferson, M. F. B. Siahaan, and A. Chow, “Utilizing Game Development Life Cycle Method to Develop an Educational Game for Basic Mathematics Using Unity 2D Game Engine,” IJISIT: International Journal of Computer Science and Information Technology, vol. 1, no. 1, pp. 20–30, 2024, doi: 10.55123/ijisit.v1i1.6."
+    },
+    {
+      "id": 16,
+      "type": "article",
+      "title": "PERANCANGAN GAME FPP MOUNTAIN CLIMBING LIFE SIMULATION MENGGUNAKAN METODE GDLC",
+      "authors": [
+        "Fredian Simajuntak",
+        "Micheal"
+      ],
+      "journal": "Computer Based Information System Journal",
+      "volume": "12",
+      "number": "1",
+      "pages": "1-11",
+      "year": 2024,
+      "doi": "10.33884/cbis.v12i1.8167",
+      "url": "https://ejournal.upbatam.ac.id/index.php/cbis/en/article/view/8167",
+      "sourceUrls": [
+        "https://doi.org/10.33884/cbis.v12i1.8167",
+        "https://api.crossref.org/works/10.33884/cbis.v12i1.8167",
+        "https://ejournal.upbatam.ac.id/index.php/cbis/article/download/8167/3708"
+      ],
+      "status": "VARIAN TERCATAT",
+      "notes": "PDF versi terbit menampilkan Fredian Simajuntak lalu Micheal. Metadata OJS/Crossref menampilkan Micheal Micheal lalu Fredian Simanjuntak. Dipilih urutan dan ejaan PDF versi terbit; perbedaan tetap didokumentasikan.",
+      "relevance": "GDLC untuk simulasi pendakian; bukan klasifikasi role-playing game.",
+      "citation": "[16] F. Simajuntak and Micheal, “PERANCANGAN GAME FPP MOUNTAIN CLIMBING LIFE SIMULATION MENGGUNAKAN METODE GDLC,” Computer Based Information System Journal, vol. 12, no. 1, pp. 1–11, 2024, doi: 10.33884/cbis.v12i1.8167."
+    },
+    {
+      "id": 17,
+      "type": "article",
+      "title": "Rancang Bangun Game Aim Trainer Untuk Pemain Game FPS Menggunakan Game Engine Unity",
+      "authors": [
+        "Mochammad Rizky Giandhani",
+        "Rickard Elsen"
+      ],
+      "journal": "Jurnal Algoritma",
+      "volume": "22",
+      "number": "1",
+      "pages": "434-446",
+      "year": 2025,
+      "doi": "10.33364/algoritma/v.22-1.1725",
+      "url": "https://jurnal.itg.ac.id/index.php/algoritma/article/view/1725",
+      "sourceUrls": [
+        "https://doi.org/10.33364/algoritma/v.22-1.1725",
+        "https://api.crossref.org/works/10.33364/algoritma/v.22-1.1725",
+        "https://jurnal.itg.ac.id/index.php/algoritma/article/download/1725/1332"
+      ],
+      "status": "TERVERIFIKASI",
+      "notes": "",
+      "relevance": "Pengembangan aim trainer Unity.",
+      "citation": "[17] M. R. Giandhani and R. Elsen, “Rancang Bangun Game Aim Trainer Untuk Pemain Game FPS Menggunakan Game Engine Unity,” Jurnal Algoritma, vol. 22, no. 1, pp. 434–446, 2025, doi: 10.33364/algoritma/v.22-1.1725."
+    },
+    {
+      "id": 18,
+      "type": "misc",
+      "title": "Fix Your Timestep!",
+      "authors": [
+        "Glenn Fiedler"
+      ],
+      "year": 2004,
+      "url": "https://gafferongames.com/post/fix_your_timestep/",
+      "sourceUrls": [
+        "https://gafferongames.com/post/fix_your_timestep/"
+      ],
+      "status": "TERVERIFIKASI",
+      "notes": "Tanggal sumber 10 Juni 2004; menjelaskan langkah tetap dan akumulator.",
+      "relevance": "Langkah simulasi tetap dan akumulator.",
+      "citation": "[18] G. Fiedler, “Fix Your Timestep!,” 2004. [Online]. Available: https://gafferongames.com/post/fix_your_timestep/. Accessed: Nov. 4, 2026."
+    },
+    {
+      "id": 19,
+      "type": "misc",
+      "title": "Performance measurement APIs",
+      "authors": [
+        "Node.js contributors"
+      ],
+      "organization": "Node.js",
+      "version": "24.21.0",
+      "url": "https://nodejs.org/download/release/v24.21.0/docs/api/perf_hooks.html",
+      "sourceUrls": [
+        "https://nodejs.org/download/release/v24.21.0/docs/api/perf_hooks.html"
+      ],
+      "accessed": "2026-11-04",
+      "status": "TERVERIFIKASI",
+      "notes": "Dokumentasi resmi versi 24.21.0; tanggal akses dibedakan dari tanggal publikasi.",
+      "relevance": "performance.now() dan pengukuran waktu proses Node.js.",
+      "citation": "[19] Node.js contributors, “Performance measurement APIs,” Node.js v24.21.0 Documentation. [Online]. Available: https://nodejs.org/download/release/v24.21.0/docs/api/perf_hooks.html. Accessed: Nov. 4, 2026."
+    },
+    {
+      "id": 20,
+      "type": "misc",
+      "title": "OS",
+      "authors": [
+        "Node.js contributors"
+      ],
+      "organization": "Node.js",
+      "version": "24.21.0",
+      "url": "https://nodejs.org/download/release/v24.21.0/docs/api/os.html",
+      "sourceUrls": [
+        "https://nodejs.org/download/release/v24.21.0/docs/api/os.html"
+      ],
+      "accessed": "2026-11-04",
+      "status": "DIKOREKSI",
+      "notes": "Dokumentasi resmi versi 24.21.0; tanggal akses dibedakan dari tanggal publikasi. Judul sebelumnya OS and Process APIs tidak sama dengan judul halaman OS; judul diperbaiki. Dokumen Process diperiksa terpisah: https://nodejs.org/download/release/v24.21.0/docs/api/process.html",
+      "relevance": "Informasi OS dan CPU; metadata runtime aktual juga dicatat oleh skrip.",
+      "citation": "[20] Node.js contributors, “OS,” Node.js v24.21.0 Documentation. [Online]. Available: https://nodejs.org/download/release/v24.21.0/docs/api/os.html. Accessed: Nov. 4, 2026."
+    }
+  ]
+}
