@@ -45,6 +45,13 @@ Gambar merupakan ilustrasi aplikasi, bukan pengukuran kinerja atau hasil
 pengujian fungsional. Pemeriksaan visual kedua PNG dan kesesuaian payload
 gambar di dalam DOCX sudah dilakukan; tata letak halaman DOCX belum.
 
+## Validasi pada game
+
+Pemeriksaan browser sesudah perbaikan sudah dilakukan pada halaman `/game`.
+Seluruh 17 skenario lulus melalui alur permainan dan mesin pertempuran;
+gerak eksplorasi serta pola pertempuran berjalan juga diperiksa.
+Lihat [laporan dan batas pemeriksaan browser](browser/README.md).
+
 ## Bukti pengujian
 
 Jalankan dari root repositori:

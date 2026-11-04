@@ -47,3 +47,10 @@ Suite aplikasi: Bullet Engine 19/19, Overworld 31/31, PHPUnit 59 tes
 (181 assertion), serta PHPStan lulus. Data terbaru tersedia pada
 `hasil-uji.json`; hasil awal disimpan pada `hasil-uji-sebelum-perbaikan.json`.
 Tidak dilakukan studi pengguna baru atau pengukuran ulang benchmark.
+
+Validasi integrasi tambahan pada halaman game di Chromium 156/Linux juga
+memenuhi 17 kriteria yang sama, termasuk sinkronisasi HP/DP pada pertempuran.
+Gerak eksplorasi dan pola pertempuran diperiksa pada loop animasi berjalan;
+tidak ada galat JavaScript tercatat. Ini pemeriksaan otomatis pada satu
+peramban, bukan tambahan penguji manusia atau pengukuran FPS.
+Bukti dan batas pemeriksaan tersedia pada `browser/README.md`.

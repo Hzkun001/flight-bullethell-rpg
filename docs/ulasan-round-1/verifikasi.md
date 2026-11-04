@@ -61,3 +61,14 @@ Status terbaru:
 
 Metode tetap mengasumsikan gerak linier per langkah dan tidak memperluas
 sapuan relatif ke AABB. Tata letak cetak DOCX belum diperiksa.
+
+## Validasi integrasi browser setelah perbaikan
+
+Pada 2026-11-04, halaman `/game` dijalankan melalui server PHP lokal dan
+Chrome for Testing 156 headless. Seluruh 17 skenario lulus melalui
+GameMain/BattleEngine/BulletEngine dengan input tombol, serta HP/DP sinkron.
+Gerak eksplorasi dan pertempuran beranimasi juga diperiksa; tidak ada
+galat JavaScript tercatat. Detail, hash mesin, dan screenshot terdapat
+pada `browser/hasil-browser.json` dan `browser/README.md`.
+Pengujian satu peramban ini tidak menggantikan uji manusia atau pengukuran
+FPS. Paragraf metode ditambahkan tanpa mengubah hasil benchmark historis.
