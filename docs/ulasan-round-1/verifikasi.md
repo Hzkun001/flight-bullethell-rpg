@@ -1,5 +1,8 @@
 # Verifikasi lokal
 
+**Catatan berikut disusun kronologis. Bagian terakhir adalah status terbaru;
+pernyataan belum diuji pada bagian awal merupakan riwayat sebelum tindak lanjut.**
+
 Waktu pencatatan: 2026-11-03T18:22:29+08:00.
 
 - Sumber DOCX identik byte per byte dengan berkas reviewer di `docs/`.
@@ -85,3 +88,26 @@ penyajian desimal dan pemisah tuple yang diubah. Tabel benchmark historis
 identik nilainya. Gambar 3–4 tetap identik byte per byte. Diagram 2 hanya
 disunting label dan huruf miring, lalu diekspor ulang dengan ukuran sama.
 Tidak ada perubahan aplikasi atau pengukuran baru pada tahap editorial.
+
+## Validasi lanjutan dan naskah terkini — 2026-11-04
+
+- Benchmark asli dijalankan ulang; skrip tambahan mengukur tiga beban dengan
+  20/50/100/200/500 proyektil, 30 ulangan, 300 pemanasan dan 1.200 pembaruan
+  terukur per ulangan. Gerak nonnol dan invariannya diperiksa otomatis.
+  Seluruh 450 sampel tersimpan; Tabel 2 kini 15 baris hasil baru.
+- Chromium 156, Firefox 157.0 dan WebKit 27.2, enam viewport per mesin:
+  306 eksekusi dari 17 kasus yang sama memenuhi harapan. Semua sesi
+  memakai satu komputer Linux; perangkat fisik tambahan belum diuji.
+  Screenshot diambil sesudah layar sambutan ditutup, dan seluruh matriks
+  diulang setelah persiapan layar diperbaiki.
+- Seluruh 20 referensi diaudit keberadaan, metadata dan relevansinya.
+  Naskah dan ekspor BibTeX/RIS memakai manifest yang sama. Empat varian
+  sumber serta pembatasan akses PDF dicatat per referensi.
+- Suite aplikasi dijalankan kembali: Bullet Engine 19/19, Overworld 31/31,
+  PHPUnit 59 tes/181 assertion dan PHPStan lulus.
+- DOCX dan PDF terbaru memuat hasil tersebut; PDF **sembilan halaman**
+  diperiksa seluruhnya. Tabel fungsional tetap 17 kasus; empat gambar
+  dipertahankan. Tidak ada perubahan kode aplikasi pada tahap ini.
+
+Bukti dan batas pemeriksaan ada pada `validasi-lanjutan/README.md`;
+hash naskah serta pemeriksaan halaman ada pada `pemeriksaan-editorial.md`.

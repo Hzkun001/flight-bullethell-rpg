@@ -8,7 +8,7 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
 - `naskah-dengan-komentar.docx`: salinan persis DOCX reviewer.
 - `naskah-revisi.docx`: revisi format, abstrak, metode, tabel hasil,
   pembahasan, dan kesimpulan; menjelaskan keterlibatan satu orang penguji.
-- `naskah-revisi.pdf`: hasil render delapan halaman yang sudah diperiksa.
+- `naskah-revisi.pdf`: hasil render sembilan halaman yang sudah diperiksa.
 - `pemeriksaan-editorial.md`: perubahan bahasa dan pemeriksaan tiap halaman.
 - `naskah-revisi-teks.md`: salinan teks untuk memudahkan peninjauan;
   format cetak dan huruf miring mengacu pada DOCX.
@@ -23,7 +23,7 @@ tahap ulasan dari naskah sebelum review. Naskah sumber tidak ditimpa.
 
 ## Hasil pemeriksaan akhir
 
-DOCX dirender dengan LibreOffice 26.8.2.2 dan seluruh delapan halaman PDF
+DOCX dirender dengan LibreOffice 26.8.2.2 dan seluruh sembilan halaman PDF
 sudah diperiksa. Judul subbab tetap bersama awal isi, caption bersama gambar,
 header tabel diulang saat tabel berlanjut, dan entri referensi tidak terbelah
 antarhalaman. Istilah asing, padanan bahasa, singkatan, dan angka diseragamkan.
@@ -31,14 +31,16 @@ antarhalaman. Istilah asing, padanan bahasa, singkatan, dan angka diseragamkan.
 Nomor edisi, tahun terbit, halaman publikasi, dan DOI contoh pada header
 templat dibersihkan. DOI ditandai untuk diisi penerbit; tanggal penerimaan
 dan penerbitan tetap menunggu penerbit. Tidak dibuat nomor publikasi baru.
-Pemeriksaan ini mencakup bahasa dan tata letak, bukan sertifikasi penyunting
-profesional atau audit ulang seluruh sumber referensi.
+Pemeriksaan ini mencakup bahasa dan tata letak. Audit 20 referensi dilakukan
+terpisah dalam validasi lanjutan; tidak diklaim sebagai sertifikasi penyunting
+profesional.
 
 Jumlah penguji awal telah dikonfirmasi penulis: **satu orang**, dengan
 bantuan skrip otomatis. Banyaknya skenario atau pengulangan skrip tidak
 menambah jumlah penguji. Jumlah pengulangan fungsional historis yang pasti
-belum dicatat pada paket ini; angka 15 ulangan dalam benchmark merujuk
-pengukuran kinerja, bukan jumlah penguji atau ulangan pengujian fungsional.
+belum dicatat pada paket ini. Benchmark terbaru menggunakan 30 ulangan per
+kombinasi beban dan jumlah proyektil; angka ini bukan jumlah penguji atau
+ulangan pengujian fungsional historis.
 
 ## Gambar 3–4: selesai
 
@@ -91,7 +93,18 @@ Gerak diaproksimasi linier per langkah. Pemeriksaan AABB tetap memakai posisi
 akhir; lintasan melengkung belum diuji secara eksak. Jumlah kasus yang lulus
 bukan bukti ketahanan terhadap seluruh variasi permainan.
 
-Angka benchmark tetap berasal dari naskah awal. Benchmark tidak diukur ulang;
-hasil tambahan tahap ulasan tidak boleh disebut pengukuran historis tersebut.
-Angka historis menggambarkan implementasi sebelum perbaikan gerak relatif,
-bukan biaya pembaruan mesin pada implementasi baru.
+## Validasi lanjutan — 4 November 2026
+
+- **Benchmark ulang selesai:** tiga jenis beban, lima jumlah proyektil,
+  30 ulangan per kombinasi. Tabel 2 memakai hasil implementasi baru;
+  tabel lama disimpan terpisah sebagai `validasi-lanjutan/benchmark-historis.json`.
+- **Lintas mesin peramban selesai:** Chromium, Firefox, dan WebKit pada
+  enam viewport; 306 eksekusi dari 17 skenario yang sama, seluruhnya lulus.
+- **Perangkat fisik tambahan belum diuji:** semua konfigurasi berjalan
+  pada satu komputer Linux. Emulasi tidak dihitung sebagai Android/iOS nyata.
+- **Audit 20 referensi selesai** untuk keberadaan, metadata dan relevansi
+  sitiran. Koreksi disinkronkan ke naskah, BibTeX dan RIS. Empat varian
+  ejaan/urutan penulis dicatat; pembatasan akses sumber dilaporkan.
+
+Lihat [ringkasan dan bukti validasi lanjutan](validasi-lanjutan/README.md).
+Tidak ada klaim FPS, studi pengguna baru, atau replikasi seluruh makalah.
