@@ -1,0 +1,2564 @@
+{
+  "executedAt": "2026-11-04T15:06:57.210288+08:00",
+  "revision": "4221cd1ac89f0be701163b2aa20a2a440dbfa986",
+  "physicalDevicesTested": 1,
+  "note": "Chrome for Testing via agent-browser; mobile/tablet profiles are emulation, not physical hardware.",
+  "results": [
+    {
+      "engine": "chromium",
+      "configuration": "desktop-hd",
+      "preparation": {
+        "canvasCss": [
+          1024,
+          768
+        ],
+        "dpr": 1,
+        "errors": [],
+        "horizontalOverflow": false,
+        "overlayDismissed": true,
+        "physicalDevice": false,
+        "touchEmulation": false,
+        "viewport": [
+          1366,
+          768
+        ],
+        "virtualPointerInput": true
+      },
+      "physicalDevice": false,
+      "assetsLoaded": true,
+      "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "engineSha256": "9a38f2a65ff4d0b43bfe982888374fd931c27588d8679025657640dc3a69996a",
+      "executedAt": "2026-11-04T07:06:26.677Z",
+      "liveOverworld": {
+        "initialX": 160,
+        "movedX": 192.49999999999983,
+        "passed": true
+      },
+      "method": "Controlled scenes through GameMain.update with DOM keyboard events; live app engines, no mocks. Animation paused for deterministic steps.",
+      "passed": 17,
+      "results": [
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F01",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F02",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F03",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F04",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F05",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F06",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F07",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F08",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F09",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F10",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F11",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F12",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F13",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F14",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F15",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F16",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F17",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        }
+      ],
+      "total": 17,
+      "url": "/game",
+      "liveBattle": {
+        "battleState": "ENEMY_TURN",
+        "bullets": 161,
+        "dp": 57.5,
+        "hp": 15,
+        "initialX": 300,
+        "keyboardMovement": true,
+        "movedX": 354.3999999999998,
+        "pattern": "pattern_ignis_overdrive",
+        "patternTick": 108,
+        "rafRun": true,
+        "state": "BATTLE"
+      },
+      "pageErrors": [],
+      "status": "LULUS"
+    },
+    {
+      "engine": "chromium",
+      "configuration": "desktop-fhd",
+      "preparation": {
+        "canvasCss": [
+          1440,
+          1080
+        ],
+        "dpr": 1,
+        "errors": [],
+        "horizontalOverflow": false,
+        "overlayDismissed": true,
+        "physicalDevice": false,
+        "touchEmulation": false,
+        "viewport": [
+          1920,
+          1080
+        ],
+        "virtualPointerInput": true
+      },
+      "physicalDevice": false,
+      "assetsLoaded": true,
+      "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "engineSha256": "9a38f2a65ff4d0b43bfe982888374fd931c27588d8679025657640dc3a69996a",
+      "executedAt": "2026-11-04T07:06:32.394Z",
+      "liveOverworld": {
+        "initialX": 160,
+        "movedX": 188.16666666666657,
+        "passed": true
+      },
+      "method": "Controlled scenes through GameMain.update with DOM keyboard events; live app engines, no mocks. Animation paused for deterministic steps.",
+      "passed": 17,
+      "results": [
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F01",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F02",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F03",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F04",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F05",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F06",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F07",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F08",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F09",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F10",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F11",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F12",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F13",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F14",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F15",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F16",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F17",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        }
+      ],
+      "total": 17,
+      "url": "/game",
+      "liveBattle": {
+        "battleState": "ENEMY_TURN",
+        "bullets": 145,
+        "dp": 57.5,
+        "hp": 15,
+        "initialX": 300,
+        "keyboardMovement": true,
+        "movedX": 354.3999999999998,
+        "pattern": "pattern_ignis_overdrive",
+        "patternTick": 107,
+        "rafRun": true,
+        "state": "BATTLE"
+      },
+      "pageErrors": [],
+      "status": "LULUS"
+    },
+    {
+      "engine": "chromium",
+      "configuration": "mobile-small",
+      "preparation": {
+        "canvasCss": [
+          360,
+          270
+        ],
+        "dpr": 2,
+        "errors": [],
+        "horizontalOverflow": false,
+        "overlayDismissed": true,
+        "physicalDevice": false,
+        "touchEmulation": false,
+        "viewport": [
+          360,
+          640
+        ],
+        "virtualPointerInput": true
+      },
+      "physicalDevice": false,
+      "assetsLoaded": true,
+      "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      "engineSha256": "9a38f2a65ff4d0b43bfe982888374fd931c27588d8679025657640dc3a69996a",
+      "executedAt": "2026-11-04T07:06:37.869Z",
+      "liveOverworld": {
+        "initialX": 160,
+        "movedX": 194.66666666666652,
+        "passed": true
+      },
+      "method": "Controlled scenes through GameMain.update with DOM keyboard events; live app engines, no mocks. Animation paused for deterministic steps.",
+      "passed": 17,
+      "results": [
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F01",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F02",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F03",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F04",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F05",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F06",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F07",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F08",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F09",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F10",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F11",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F12",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F13",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F14",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F15",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F16",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F17",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        }
+      ],
+      "total": 17,
+      "url": "/game",
+      "liveBattle": {
+        "battleState": "ENEMY_TURN",
+        "bullets": 161,
+        "dp": 57.5,
+        "hp": 15,
+        "initialX": 300,
+        "keyboardMovement": true,
+        "movedX": 354.3999999999998,
+        "pattern": "pattern_ignis_overdrive",
+        "patternTick": 108,
+        "rafRun": true,
+        "state": "BATTLE"
+      },
+      "pageErrors": [],
+      "status": "LULUS"
+    },
+    {
+      "engine": "chromium",
+      "configuration": "mobile-portrait",
+      "preparation": {
+        "canvasCss": [
+          390,
+          293
+        ],
+        "dpr": 2,
+        "errors": [],
+        "horizontalOverflow": false,
+        "overlayDismissed": true,
+        "physicalDevice": false,
+        "touchEmulation": false,
+        "viewport": [
+          390,
+          844
+        ],
+        "virtualPointerInput": true
+      },
+      "physicalDevice": false,
+      "assetsLoaded": true,
+      "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      "engineSha256": "9a38f2a65ff4d0b43bfe982888374fd931c27588d8679025657640dc3a69996a",
+      "executedAt": "2026-11-04T07:06:43.728Z",
+      "liveOverworld": {
+        "initialX": 160,
+        "movedX": 188.16666666666657,
+        "passed": true
+      },
+      "method": "Controlled scenes through GameMain.update with DOM keyboard events; live app engines, no mocks. Animation paused for deterministic steps.",
+      "passed": 17,
+      "results": [
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F01",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F02",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F03",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F04",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F05",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F06",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F07",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F08",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F09",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F10",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F11",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F12",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F13",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F14",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F15",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F16",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F17",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        }
+      ],
+      "total": 17,
+      "url": "/game",
+      "liveBattle": {
+        "battleState": "ENEMY_TURN",
+        "bullets": 161,
+        "dp": 57.5,
+        "hp": 15,
+        "initialX": 300,
+        "keyboardMovement": true,
+        "movedX": 357.5999999999998,
+        "pattern": "pattern_ignis_overdrive",
+        "patternTick": 108,
+        "rafRun": true,
+        "state": "BATTLE"
+      },
+      "pageErrors": [],
+      "status": "LULUS"
+    },
+    {
+      "engine": "chromium",
+      "configuration": "mobile-landscape",
+      "preparation": {
+        "canvasCss": [
+          520,
+          390
+        ],
+        "dpr": 2,
+        "errors": [],
+        "horizontalOverflow": false,
+        "overlayDismissed": true,
+        "physicalDevice": false,
+        "touchEmulation": false,
+        "viewport": [
+          844,
+          390
+        ],
+        "virtualPointerInput": true
+      },
+      "physicalDevice": false,
+      "assetsLoaded": true,
+      "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      "engineSha256": "9a38f2a65ff4d0b43bfe982888374fd931c27588d8679025657640dc3a69996a",
+      "executedAt": "2026-11-04T07:06:49.339Z",
+      "liveOverworld": {
+        "initialX": 160,
+        "movedX": 185.9999999999999,
+        "passed": true
+      },
+      "method": "Controlled scenes through GameMain.update with DOM keyboard events; live app engines, no mocks. Animation paused for deterministic steps.",
+      "passed": 17,
+      "results": [
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F01",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F02",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F03",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F04",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F05",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F06",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F07",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F08",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F09",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F10",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F11",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F12",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F13",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F14",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F15",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F16",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F17",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        }
+      ],
+      "total": 17,
+      "url": "/game",
+      "liveBattle": {
+        "battleState": "ENEMY_TURN",
+        "bullets": 145,
+        "dp": 57.5,
+        "hp": 15,
+        "initialX": 300,
+        "keyboardMovement": true,
+        "movedX": 354.3999999999998,
+        "pattern": "pattern_ignis_overdrive",
+        "patternTick": 107,
+        "rafRun": true,
+        "state": "BATTLE"
+      },
+      "pageErrors": [],
+      "status": "LULUS"
+    },
+    {
+      "engine": "chromium",
+      "configuration": "tablet",
+      "preparation": {
+        "canvasCss": [
+          820,
+          615
+        ],
+        "dpr": 2,
+        "errors": [],
+        "horizontalOverflow": false,
+        "overlayDismissed": true,
+        "physicalDevice": false,
+        "touchEmulation": false,
+        "viewport": [
+          820,
+          1180
+        ],
+        "virtualPointerInput": true
+      },
+      "physicalDevice": false,
+      "assetsLoaded": true,
+      "browser": "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/604.1",
+      "engineSha256": "9a38f2a65ff4d0b43bfe982888374fd931c27588d8679025657640dc3a69996a",
+      "executedAt": "2026-11-04T07:06:54.844Z",
+      "liveOverworld": {
+        "initialX": 160,
+        "movedX": 188.16666666666657,
+        "passed": true
+      },
+      "method": "Controlled scenes through GameMain.update with DOM keyboard events; live app engines, no mocks. Animation paused for deterministic steps.",
+      "passed": 17,
+      "results": [
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F01",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F02",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F03",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F04",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F05",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F06",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F07",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F08",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F09",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F10",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F11",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F12",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            0,
+            0
+          ],
+          "id": "F13",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F14",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F15",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "battleDp": 0,
+          "battleHp": 16,
+          "expected": [
+            1,
+            16,
+            0,
+            0
+          ],
+          "id": "F16",
+          "player": {
+            "x": 323.2,
+            "y": 250
+          },
+          "status": "LULUS"
+        },
+        {
+          "actual": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "battleDp": 2.5,
+          "battleHp": 20,
+          "expected": [
+            0,
+            20,
+            1,
+            2.5
+          ],
+          "id": "F17",
+          "player": {
+            "x": 320,
+            "y": 250
+          },
+          "status": "LULUS"
+        }
+      ],
+      "total": 17,
+      "url": "/game",
+      "liveBattle": {
+        "battleState": "ENEMY_TURN",
+        "bullets": 161,
+        "dp": 57.5,
+        "hp": 15,
+        "initialX": 300,
+        "keyboardMovement": true,
+        "movedX": 351.1999999999998,
+        "pattern": "pattern_ignis_overdrive",
+        "patternTick": 108,
+        "rafRun": true,
+        "state": "BATTLE"
+      },
+      "pageErrors": [],
+      "status": "LULUS"
+    }
+  ]
+}
